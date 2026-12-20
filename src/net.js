@@ -32,5 +32,7 @@ export function connect(code, initialPlayer) {
     // One-off events.
     emote: room.makeAction('emote'),
     chat: room.makeAction('chat'),
+    // The shared save (see save.js).
+    save: room.makeAction('save'),
   };
 }

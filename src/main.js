@@ -3,6 +3,7 @@ import { PetHouseScene } from './PetHouseScene.js';
 import { ART, HAIR, SHIRT, drawToCanvas, playerPalette } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
+import { createStore } from './save.js';
 import { clockLabel } from './lighting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,6 +119,20 @@ async function start(code) {
   $('hud').hidden = false;
   $('room-code').textContent = code;
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
+  session.store = createStore(code, net);
+  session.store.onChange((store) => {
+    $('coins').textContent = store.balance('coins').toLocaleString();
+    $('tokens').textContent = store.balance('tokens').toLocaleString();
+  });
+  if (params.has('test')) {
+    // Dev helpers: C / T add coins / tokens, so syncing can be checked by hand.
+    window.slaiden = { session };
+    window.addEventListener('keydown', (e) => {
+      if (session.typing) return;
+      if (e.key === 'c') session.store.add('coins', 10);
+      if (e.key === 't') session.store.add('tokens', 1);
+    });
+  }
 
   $('copy-link').addEventListener('click', async () => {
     const invite = new URL(location.href);

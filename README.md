@@ -28,7 +28,8 @@ python3 -m http.server 8765
 ```
 
 Open <http://localhost:8765/?test> in two windows. `?test` gives each tab its own identity
-so one browser can play both players.
+so one browser can play both players. In test mode, `C` adds 10 coins and `T` adds a token,
+to check that the wallet syncs.
 
 ## Host on GitHub Pages
 
@@ -41,7 +42,11 @@ The game will be at `https://<your-user>.github.io/Slaiden/`.
    - ✅ Overworld valley (from `Slaiden overworld handoff.md`): 4× pixel art, y-sorting, shared day/night
      lighting, Pet House door with zoom transition.
    - ✅ Pet House interior at 7× (`src/interior.js`): egg shrine, pet beds, food counter, cat tree.
-2. Economy: coins, a first job (fishing), a shop, saves
+2. Economy
+   - ✅ Shared save (`src/save.js`): coins, tokens, items, pets and furniture, saved in each browser and
+     merged when you reconnect, so progress made while playing alone is never lost. Rooms start with
+     100 coins, 3 tokens and Mochi. Keep using the same room code: the save belongs to it.
+   - A first job (fishing), a shop
 3. Pets: eggs bought with tokens, rarities, traits, pets wandering the house
 4. Decorating: place furniture, comfort, pet happiness
 5. Adventures: turn-based battles with your pets
