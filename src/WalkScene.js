@@ -1,5 +1,6 @@
 import { playerTextures, petTexture, sparkleTexture } from './sprites.js';
 import { resolveBuddies, ownedPets } from './buddies.js';
+import { PIECES, ownsPiece, pieceTexture } from './decor.js';
 import { openAnimalCard } from './cards.js';
 
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
@@ -19,6 +20,8 @@ export class WalkScene extends Phaser.Scene {
     // Phaser reuses scene objects between visits, so reset per-visit flags.
     this.leaving = false;
     this.animalTags = [];
+    this.decorPlace = null;
+    this.nextPosSave = 0;
     this.wantsDoor = false;
     this.wantsHome = false;
   }
@@ -192,6 +195,11 @@ export class WalkScene extends Phaser.Scene {
       a.sprite.y = a.moving ? -Math.abs(Math.sin(time / 140 * Math.PI / 2)) : 0;
     }
     this.publish();
+    // Remember where you are, so a reload puts you back here.
+    if (time > (this.nextPosSave || 0) && this.session.code) {
+      this.nextPosSave = time + 2000;
+      try { localStorage.setItem(`slaiden.pos.${this.session.code}`, JSON.stringify({ scene: this.scene.key, x: Math.round(this.me.container.x), y: Math.round(this.me.container.y) })); } catch { /* ignore */ }
+    }
     return move;
   }
 
@@ -379,6 +387,62 @@ export class WalkScene extends Phaser.Scene {
     } else {
       m.setScale(1, 1 + Math.sin(time / 380) * 0.04);
     }
+  }
+
+  // ---------- things you've built or bought, shown where they belong ----------
+  setupDecor(place) {
+    this.decorPlace = place;
+    this.decorImgs = new Map(); // id -> { img, glow }
+    this.decorSolids = [];
+    this.decorSig = null;
+  }
+
+  updateDecor() {
+    if (!this.decorPlace) return;
+    const store = this.session.store;
+    const owned = Object.keys(PIECES).filter((id) => PIECES[id].place === this.decorPlace && ownsPiece(store, id));
+    const sig = owned.join(',');
+    if (sig === this.decorSig) return;
+    this.decorSig = sig;
+    for (const [id, d] of this.decorImgs) if (!owned.includes(id)) { d.img.destroy(); d.glow?.destroy(); this.decorImgs.delete(id); }
+    this.decorSolids = [];
+    for (const id of owned) {
+      const p = PIECES[id];
+      if (!this.decorImgs.has(id)) {
+        const img = this.add.image(p.x, p.by, pieceTexture(this, id)).setOrigin(0.5, 1).setDepth(p.depthOverride ?? p.by);
+        const glow = p.glow && this.textures.exists('light_glow')
+          ? this.add.image(p.x + p.glow[0], p.by + p.glow[1], 'light_glow').setDisplaySize(p.glow[2], p.glow[2]).setBlendMode(Phaser.BlendModes.ADD).setDepth(9003).setAlpha(0.5)
+          : null;
+        this.decorImgs.set(id, { img, glow });
+        if (this.decorSig !== null && this.time) this.tweens.add({ targets: img, scaleY: { from: 0.2, to: 1 }, duration: 380, ease: 'Back.Out' });
+      }
+      for (const s of p.solids || []) this.decorSolids.push({ x: p.x + s.dx, y: p.by + s.dy, w: s.w, h: s.h });
+    }
+  }
+
+  /** True if a feet box overlaps something you've built. */
+  decorBlocked(fx, fy, fw, fh) {
+    return (this.decorSolids || []).some((s) => fx < s.x + s.w && fx + fw > s.x && fy < s.y + s.h && fy + fh > s.y);
+  }
+
+  /** A prompt chip whose text can change. Returns { chip, set(text) }. */
+  makeDynamicPrompt(x, y, onTap) {
+    const z = this.zoom;
+    const t = this.uiText('', 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
+    const g = this.add.graphics();
+    const chip = this.add.container(x, y, [g, t]).setDepth(9600).setVisible(false);
+    let shown = null;
+    const set = (text) => {
+      if (text === shown) return;
+      shown = text;
+      t.setText(text);
+      const w = t.width + 18 / z, h = t.height + 10 / z, a = 10 / z;
+      g.clear().fillStyle(0x4a3a4f).fillRoundedRect(-w / 2, -h / 2, w, h, 8 / z).fillTriangle(-a / 2, h / 2, a / 2, h / 2, 0, h / 2 + a * 0.7);
+      chip.setSize(w, h);
+      if (!chip.input) chip.setInteractive({ useHandCursor: true }).on('pointerdown', () => onTap());
+      else chip.input.hitArea.setTo(0, 0, w, h);
+    };
+    return { chip, set };
   }
 
   makePrompt(text, x, y, onTap) {

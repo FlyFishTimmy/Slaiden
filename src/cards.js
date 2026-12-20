@@ -6,6 +6,8 @@ import { PETS, petCanvas, fishCanvas } from './sprites.js';
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { clockLabel } from './lighting.js';
 import { buddyStatus } from './buddies.js';
+import { bondHearts } from './catalog.js';
+import { foods, feedPet, petPet, bondProgress } from './care.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_NAME = 16;
@@ -42,7 +44,7 @@ function describe(type, data) {
   return {
     art: petCanvas(data.species, 8, !!data.shiny),
     species: `${data.shiny ? 'Shiny ' : ''}${p.name}`, rarity: data.rarity || p.rarity, traits: [...(data.shiny ? ['✨ Shiny'] : []), ...(data.traits || [])],
-    facts, bond: data.bond || 0,
+    facts, bond: bondHearts(data),
     fallback: p.name,
   };
 }
@@ -115,6 +117,37 @@ export function openAnimalCard(session, type, id, opts = {}) {
     for (let i = 0; i < 5; i++) hearts.append(el('span', i < info.bond ? 'heart on' : 'heart', '♥'));
     body.append(hearts);
   }
+  // Pets: pet them and feed them to grow your bond.
+  if (type === 'pets' && !naming) {
+    body.append(el('div', 'ac-fact', bondProgress(data)));
+    if (store.get('trips', id)) body.append(el('div', 'ac-fact ac-status', '🧭 Off on an adventure right now.'));
+    const care = el('div', 'ac-care');
+    const pat = el('button', 'btn small', '🤲 Pet');
+    pat.type = 'button';
+    pat.onclick = () => {
+      const res = petPet(session, id);
+      session.ui.toast?.(res.pts ? `${data.name} loves that! +${res.pts} bond` : `${data.name} leans into your hand ♥`);
+      reopen();
+      $('animal-card').querySelector('.ac-stage')?.classList.add('squish');
+    };
+    care.append(pat);
+    const have = foods(store);
+    if (!have.length) care.append(el('span', 'ac-hint', 'Buy kibble in the Shop or grow crops to feed them.'));
+    for (const f of have.slice(0, 4)) {
+      const b = el('button', 'btn small', `🍽 ${f.name} ×${f.amount}`);
+      b.type = 'button';
+      b.onclick = () => {
+        const res = feedPet(session, id, f.id);
+        if (res.error) return session.ui.toast?.(res.error);
+        session.ui.toast?.(`${data.name} munched the ${res.name.toLowerCase()}! +${res.pts} bond`);
+        reopen();
+      };
+      care.append(b);
+    }
+    body.append(care);
+  }
+  // Re-render with the new bond (the card restores typing state when it closes).
+  const reopen = () => { close(true); openAnimalCard(session, type, id, opts); };
   const facts = visitor ? [data.note] : info.facts;
   for (const f of facts) body.append(el('div', 'ac-fact', f));
   // Pets: walk together, or send home.

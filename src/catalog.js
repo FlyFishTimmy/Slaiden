@@ -1,0 +1,106 @@
+// Everything you can earn, build and unlock, in one place. Prices are coins
+// unless noted. `level` is the Home Level needed before it shows up for sale.
+// Ownership lives in the shared save (see the helpers at the bottom), so it
+// syncs to both of you and survives reloads.
+
+// ---------- Home Level ----------
+// XP to go from level L to L+1: 100, 150, 200, …
+export const xpToNext = (level) => 100 + 50 * (level - 1);
+export function levelFromXp(xp) {
+  let level = 1, floor = 0;
+  while (xp >= floor + xpToNext(level)) { floor += xpToNext(level); level++; }
+  return { level, into: xp - floor, need: xpToNext(level) };
+}
+
+export const XP = {
+  catch: 4, catchBonus: { Common: 0, Uncommon: 2, Rare: 5, Epic: 10, Legendary: 20 },
+  keep: 8, hatch: 40, build: 60, decor: 20, upgrade: 30, harvest: 6, trip: 20, daily: 30, feed: 3, pet: 1,
+};
+
+// ---------- habitats: they unlock which animals can hatch ----------
+export const STARTER_SPECIES = ['mochi', 'hamster', 'bun', 'pip'];
+export const HABITATS = {
+  pond: { name: 'Pond Corner', price: 150, level: 2, unlocks: ['duck', 'frog', 'turtle'], hint: 'loves splashing in shallow water', desc: 'A little pond in the pet yard.' },
+  spring: { name: 'Hot Spring', price: 400, level: 4, unlocks: ['capy', 'redpanda', 'ember'], hint: 'loves warm, steamy water', desc: 'A steamy pool for cozy soaks.' },
+  ice: { name: 'Ice Nook', price: 500, level: 5, unlocks: ['penguin'], hint: 'loves snow and ice', desc: 'A tiny igloo that never melts.' },
+  grotto: { name: 'Axolotl Grotto', price: 700, level: 6, unlocks: ['axolotl'], hint: 'lives in an underwater grotto', desc: 'A grotto in the aquarium, and room for 20 more fish.' },
+  cloud: { name: 'Cloud Nest', price: 1500, level: 8, unlocks: ['nimbus'], hint: 'sleeps high up on a cloud', desc: 'A nest on a fluffy cloud.' },
+  stars: { name: 'Star Garden', price: 2000, level: 9, unlocks: ['unicorn'], hint: 'visits gardens full of stars', desc: 'Flowers that glow like stars.' },
+};
+
+// ---------- decor: things that make home cozier ----------
+export const DECOR = {
+  picnic: { name: 'Picnic Blanket', price: 120, level: 2, where: 'Valley', desc: 'Snacks for two by the path.' },
+  tent: { name: 'Pet Tent', price: 200, level: 3, where: 'Pet House', desc: 'A striped tent to nap in.' },
+  arch: { name: 'Flower Arch', price: 250, level: 3, where: 'Valley', desc: 'Walk under flowers on the way up.' },
+  records: { name: 'Record Player', price: 300, level: 4, where: 'Cottage', desc: 'Soft songs for slow evenings.' },
+  fountain: { name: 'Bubble Fountain', price: 450, level: 5, where: 'Aquarium hall', desc: 'It bubbles and sparkles.' },
+  starlamp: { name: 'Star Lamp', price: 600, level: 7, where: 'Cottage', desc: 'Stars on the walls at night.' },
+};
+
+// ---------- upgrades ----------
+export const RODS = [
+  { name: 'Bamboo Rod', zone: 1, luck: 1 },
+  { name: 'Sturdy Rod', price: 200, level: 2, zone: 1.2, luck: 1.25, desc: 'Bigger catch zone, a bit luckier.' },
+  { name: 'Lucky Rod', price: 600, level: 4, zone: 1.35, luck: 1.6, desc: 'Rare fish bite more often.' },
+  { name: 'Starry Rod', price: 1500, level: 7, zone: 1.5, luck: 2.2, desc: 'The best rod in the valley.' },
+];
+export const GARDEN = [
+  { plots: 2 },
+  { plots: 4, price: 150, level: 2, name: 'Two more garden plots' },
+  { plots: 6, price: 400, level: 4, name: 'Two more garden plots' },
+];
+
+// ---------- garden crops ----------
+export const CROPS = {
+  carrot: { name: 'Carrot', seed: 10, min: 4, value: 22, level: 1, food: 10, color: '#ff9f45' },
+  strawberry: { name: 'Strawberry', seed: 25, min: 8, value: 50, level: 2, food: 15, color: '#ff5a6e' },
+  pumpkin: { name: 'Pumpkin', seed: 60, min: 15, value: 120, level: 4, food: 20, color: '#f2a93b' },
+  moonberry: { name: 'Moonberry', seed: 120, min: 24, value: 240, level: 6, food: 40, color: '#9f8fff' },
+};
+export const HARVEST = 2; // crops per plot
+
+// ---------- pet food ----------
+export const KIBBLE = { name: 'Kibble', price: 8, food: 8 };
+export const BOND_HEARTS = [20, 60, 120, 200, 300]; // bond points for ♥1 … ♥5
+
+// ---------- adventures ----------
+export const TRIPS = {
+  meadow: { name: 'Meadow Stroll', min: 10, level: 1, coins: [30, 60], token: 0.03, find: 'carrot', desc: 'A gentle walk through the flowers.' },
+  woods: { name: 'Whisper Woods', min: 30, level: 3, coins: [90, 160], token: 0.1, find: 'strawberry', desc: 'Old trees that hum softly.' },
+  caves: { name: 'Crystal Caves', min: 60, level: 5, coins: [220, 360], token: 0.25, find: 'pumpkin', desc: 'Glittering tunnels. Brave pets do best.' },
+  sky: { name: 'Sky Isles', min: 120, level: 8, coins: [450, 700], token: 0.6, find: 'moonberry', desc: 'Islands above the clouds.' },
+};
+export const RARITY_BOOST = { Common: 1, Uncommon: 1.15, Rare: 1.3, Epic: 1.5, Legendary: 1.8 };
+
+// ---------- token exchange ----------
+export const EXCHANGE = { coins: 250, perDay: 3 };
+
+// ---------- helpers over the shared save ----------
+export const homeXp = (store) => store.balance('xp');
+export const homeLevel = (store) => levelFromXp(homeXp(store)).level;
+export const hasHabitat = (store, id) => !!store.get('habitats', id);
+export const hasDecor = (store, id) => !!store.get('decor', id);
+export const rodLevel = (store) => Math.min(RODS.length - 1, store.get('upgrades', 'rod')?.level || 0);
+export const gardenLevel = (store) => Math.min(GARDEN.length - 1, store.get('upgrades', 'garden')?.level || 0);
+export const plotCount = (store) => GARDEN[gardenLevel(store)].plots;
+export const tankCapacity = (store) => 40 + (hasHabitat(store, 'grotto') ? 20 : 0);
+
+export function unlockedSpecies(store) {
+  const set = new Set(STARTER_SPECIES);
+  for (const [id, h] of Object.entries(HABITATS)) if (hasHabitat(store, id)) h.unlocks.forEach((s) => set.add(s));
+  return set;
+}
+export const habitatOf = (species) => Object.entries(HABITATS).find(([, h]) => h.unlocks.includes(species)) || null;
+
+/** Day key shared across time zones, for daily things. */
+export const todayKey = () => new Date().toISOString().slice(0, 10);
+
+/** Gives XP (shared Home Level). */
+export const gainXp = (store, n) => { if (n > 0) store.add('xp', n); };
+
+/** Bond hearts (0–5) from a pet's bond points; never less than hearts it started with. */
+export function bondHearts(pet) {
+  const pts = pet.bondXp || 0;
+  return Math.max(pet.bond || 0, BOND_HEARTS.filter((n) => pts >= n).length);
+}

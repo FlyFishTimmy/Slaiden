@@ -9,6 +9,11 @@ import { setupBag } from './bag.js';
 import { setupBuddies, setupPetsPanel } from './buddies.js';
 import { setupShrine, shrineEgg, eggTimes } from './hatching.js';
 import { clockLabel } from './lighting.js';
+import { setupProgress } from './progress.js';
+import { setupShop } from './shop.js';
+import { setupGarden } from './garden.js';
+import { setupAdventures } from './adventures.js';
+import { setupBook } from './book.js';
 
 const $ = (id) => document.getElementById(id);
 const PROFILE_KEY = 'slaiden.profile';
@@ -123,6 +128,7 @@ async function start(code) {
   $('hud').hidden = false;
   $('room-code').textContent = code;
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
+  session.code = code;
   session.store = createStore(code, net);
   setupBuddies(session, code);
   session.store.onChange((store) => {
@@ -165,11 +171,19 @@ async function start(code) {
   const pets = setupPetsPanel(session);
   const settings = setupSettings(session);
   setupShrine(session);
+  setupProgress(session);
+  setupGarden(session);
+  setupBook(session);
+  const shop = setupShop(session);
+  const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.textContent === 'Bag') bag.toggle();
-      else if (btn.textContent === 'Pets') pets.toggle();
-      else toast(`${btn.textContent} is coming soon!`);
+      const name = btn.textContent;
+      if (name === 'Bag') bag.toggle();
+      else if (name === 'Pets') pets.toggle();
+      else if (name === 'Shop') shop.toggle();
+      else if (name === 'Decorate') shop.toggle('decor');
+      else if (name === 'Adventure') trips.toggle();
     });
   });
   window.addEventListener('keydown', (e) => {
@@ -200,9 +214,14 @@ async function start(code) {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [],
   });
-  game.scene.add('pethouse', PetHouseScene, false);
-  game.scene.add('cottage', CottageScene, false);
-  game.scene.add('valley', ValleyScene, true, { session });
+  // Start where you left off last time.
+  let pos = null;
+  try { pos = JSON.parse(localStorage.getItem(`slaiden.pos.${code}`) || 'null'); } catch { /* ignore */ }
+  const startKey = ['valley', 'pethouse', 'cottage'].includes(pos?.scene) ? pos.scene : 'valley';
+  const spawn = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x, y: pos.y } : undefined;
+  game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
+  game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
+  game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
 
   setupChat();
 }

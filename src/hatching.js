@@ -8,22 +8,23 @@ import { RARITY_COLOR } from './fishing.js';
 import { openAnimalCard } from './cards.js';
 import { clockLabel } from './lighting.js';
 import { deviceId } from './save.js';
+import { unlockedSpecies, homeLevel, gainXp, XP } from './catalog.js';
 
 const $ = (id) => document.getElementById(id);
 
 export const EGGS = {
   meadow: {
-    name: 'Meadow Egg', price: 1, hatchMin: 8, blurb: 'Common friends, sometimes a surprise.',
+    name: 'Meadow Egg', price: 1, hatchMin: 8, level: 1, blurb: 'Common friends, sometimes a surprise.',
     odds: { Common: 70, Uncommon: 25, Rare: 5 },
     pal: { a: '#fff6ea', b: '#9fe07a', s: '#e8d6c0' },
   },
   starlight: {
-    name: 'Starlight Egg', price: 3, hatchMin: 16, blurb: 'Anything can hatch, even a Legendary!',
+    name: 'Starlight Egg', price: 3, hatchMin: 16, level: 3, blurb: 'Anything can hatch, even a Legendary!',
     odds: { Common: 15, Uncommon: 40, Rare: 30, Epic: 13, Legendary: 2 },
     pal: { a: '#e6dcff', b: '#ffd27f', s: '#c9b8ff' },
   },
   moonbeam: {
-    name: 'Moonbeam Egg', price: 6, hatchMin: 24, blurb: 'Only Rare, Epic and Legendary friends.',
+    name: 'Moonbeam Egg', price: 6, hatchMin: 24, level: 6, blurb: 'Only Rare, Epic and Legendary friends.',
     odds: { Rare: 45, Epic: 40, Legendary: 15 },
     pal: { a: '#4b58a6', b: '#fff3b0', s: '#343d7a' },
   },
@@ -65,14 +66,32 @@ export function eggTexture(scene, tier, cracked = false) {
 
 // ---------- what hatches ----------
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-function rng(seedStr) {
+export function rng(seedStr) {
   let a = hash(seedStr);
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-export const speciesOf = (rarity) => Object.keys(PETS).filter((id) => PETS[id].rarity === rarity);
+export const speciesOf = (rarity, unlocked = null) => Object.keys(PETS).filter((id) => PETS[id].rarity === rarity && (!unlocked || unlocked.has(id)));
 
-/** The pet inside an egg: { species, rarity, traits, shiny }. Same egg id, same pet. */
-export function rollPet(eggId, tier) {
+/** The rarity you actually get for a rolled one: the nearest one with an unlocked species (down first). */
+function availableRarity(rarity, unlocked) {
+  const i = PET_RARITIES.indexOf(rarity);
+  for (let k = i; k >= 0; k--) if (speciesOf(PET_RARITIES[k], unlocked).length) return PET_RARITIES[k];
+  for (let k = i + 1; k < PET_RARITIES.length; k++) if (speciesOf(PET_RARITIES[k], unlocked).length) return PET_RARITIES[k];
+  return 'Common';
+}
+
+/** An egg's odds given what you've unlocked so far. */
+export function effectiveOdds(tier, unlocked) {
+  const out = {};
+  for (const [rarity, pct] of Object.entries(EGGS[tier].odds)) {
+    const real = availableRarity(rarity, unlocked);
+    out[real] = (out[real] || 0) + pct;
+  }
+  return out;
+}
+
+/** The pet inside an egg: { species, rarity, traits, shiny }. Same egg id and unlocks, same pet. */
+export function rollPet(eggId, tier, unlocked = null) {
   const r = rng(`${eggId}:${tier}`);
   const odds = EGGS[tier].odds;
   const total = Object.values(odds).reduce((a, b) => a + b, 0);
@@ -82,7 +101,8 @@ export function rollPet(eggId, tier) {
     rarity = name;
     if ((pick -= odds[name]) < 0) break;
   }
-  const pool = speciesOf(rarity);
+  if (unlocked) rarity = availableRarity(rarity, unlocked);
+  const pool = speciesOf(rarity, unlocked);
   const species = pool[Math.floor(r() * pool.length)];
   const traits = [];
   const want = rarity === 'Common' || rarity === 'Uncommon' ? 1 : 2;
@@ -107,9 +127,10 @@ export const formatLeft = (ms) => { const s = Math.ceil(ms / 1000); return `${Ma
 export function buyEgg(session, tier) {
   const { store } = session, egg = EGGS[tier];
   if (shrineEgg(store)) return { error: 'There\'s already an egg warming on the shrine.' };
+  if (homeLevel(store) < egg.level) return { error: `The ${egg.name} unlocks at Home Level ${egg.level}.` };
   if (!store.spend('tokens', egg.price)) return { error: `You need ${egg.price} token${egg.price > 1 ? 's' : ''} for a ${egg.name}.` };
   const id = `${deviceId().slice(0, 8)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  store.put('eggs', 'shrine', { tier, id, laidAt: Date.now(), boost: 0, by: session.profile.name || 'Someone' });
+  store.put('eggs', 'shrine', { tier, id, laidAt: Date.now(), boost: 0, by: session.profile.name || 'Someone', pool: [...unlockedSpecies(store)] });
   return { ok: true };
 }
 
@@ -127,10 +148,14 @@ export function hatchEgg(session) {
   const { store } = session;
   const egg = shrineEgg(store);
   if (!egg || !eggTimes(egg).ready) return null;
-  const pet = rollPet(egg.id, egg.tier);
+  // Unlocks are fixed when the egg is laid, so both screens roll the same pet.
+  const unlocked = new Set(Array.isArray(egg.pool) ? egg.pool : unlockedSpecies(store));
+  const pet = rollPet(egg.id, egg.tier, unlocked);
   const petId = `pet-${egg.id}`; // the same id on both screens, so a double hatch can't make two pets
   if (!store.get('pets', petId)) {
-    store.put('pets', petId, { ...pet, bond: 0, day: clockLabel().date, by: session.profile.name || 'Someone', egg: egg.tier });
+    store.put('pets', petId, { ...pet, bond: 0, bondXp: 0, day: clockLabel().date, by: session.profile.name || 'Someone', egg: egg.tier });
+    store.put('met', pet.species, { at: Date.now() });
+    gainXp(store, XP.hatch);
   }
   store.remove('eggs', 'shrine');
   showHatch(session, egg, petId);
@@ -200,8 +225,10 @@ export function setupShrine(session) {
     const tokens = store.balance('tokens');
     $('shrine-note').textContent = busy
       ? 'An egg is already warming on the shrine. Hatch it first!'
-      : `You have ${tokens} token${tokens === 1 ? '' : 's'}. Catch fish and keep playing to earn more.`;
+      : `You have ${tokens} token${tokens === 1 ? '' : 's'}. Build habitats in the Shop to unlock more animals.`;
+    const level = homeLevel(store), unlocked = unlockedSpecies(store);
     for (const [tier, egg] of Object.entries(EGGS)) {
+      const locked = level < egg.level;
       const row = document.createElement('div');
       row.className = `egg-row egg-${tier}`;
       const info = document.createElement('div');
@@ -211,10 +238,11 @@ export function setupShrine(session) {
       name.textContent = egg.name;
       const sub = document.createElement('div');
       sub.className = 'bag-sub';
-      sub.textContent = `${egg.blurb} Warms for ${egg.hatchMin} min.`;
+      sub.textContent = locked ? `Unlocks at Home Level ${egg.level}.` : `${egg.blurb} Warms for ${egg.hatchMin} min.`;
+      if (locked) row.classList.add('locked');
       const odds = document.createElement('div');
       odds.className = 'egg-odds';
-      for (const [rarity, pct] of Object.entries(egg.odds)) {
+      for (const [rarity, pct] of Object.entries(effectiveOdds(tier, unlocked)).sort((a, b) => PET_RARITIES.indexOf(a[0]) - PET_RARITIES.indexOf(b[0]))) {
         const chip = document.createElement('span');
         chip.style.color = RARITY_COLOR[rarity];
         chip.textContent = `${rarity} ${pct}%`;
@@ -226,7 +254,8 @@ export function setupShrine(session) {
       btn.className = 'btn small primary';
       btn.textContent = `${egg.price} 🪙`;
       btn.setAttribute('aria-label', `Buy ${egg.name} for ${egg.price} tokens`);
-      btn.disabled = !!busy || tokens < egg.price;
+      btn.disabled = !!busy || locked || tokens < egg.price;
+      if (locked) btn.textContent = `🔒 Lv ${egg.level}`;
       btn.onclick = () => {
         const res = buyEgg(session, tier);
         if (res.error) return session.ui.toast?.(res.error);

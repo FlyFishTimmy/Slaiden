@@ -3,6 +3,10 @@ import { buildWorld } from './world.js';
 import { gridToCanvas, petTexture, heartBubbleTexture, PETS } from './sprites.js';
 import { addLighting } from './lighting.js';
 import { Fishing } from './fishing.js';
+import { PLOTS, plotData, growth, harvest, cropTexture } from './garden.js';
+import { plotCount, CROPS, HARVEST } from './catalog.js';
+import { sparkleTexture } from './sprites.js';
+import { formatLeft } from './hatching.js';
 
 export const VALLEY_W = 312;
 export const VALLEY_H = 192;
@@ -65,13 +69,24 @@ export class ValleyScene extends WalkScene {
     this.homePrompt = this.makePrompt('Our Cottage · tap to enter', 58, 88, () => (this.atHomeDoor() ? this.enterCottage() : ((this.moveTarget = { x: 58, y: 114 }), (this.wantsHome = true))));
     this.events.once('shutdown', () => this.fishing.cancel());
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
+    this.setupDecor('valley');
+    this.setupPlots();
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
+      const tapped = PLOTS.findIndex((pl) => Math.abs(wp.x - pl.x) < 8 && Math.abs(wp.y - pl.y) < 6);
+      if (tapped >= 0) {
+        // Walk to just below the plot, then use it.
+        this.moveTarget = { x: PLOTS[tapped].x, y: PLOTS[tapped].y + 4 };
+        this.wantsPlot = tapped;
+        this.wantsDoor = this.wantsHome = false;
+        return;
+      }
+      this.wantsPlot = -1;
       if (inRect(wp.x, wp.y, HOME_DOOR) || inRect(wp.x, wp.y, HOME_ZONE)) {
         this.moveTarget = { x: 58, y: 114 };
         this.wantsHome = true;
@@ -93,6 +108,7 @@ export class ValleyScene extends WalkScene {
         if (this.atDoor()) this.enterPetHouse();
         else if (this.atHomeDoor()) this.enterCottage();
         else if (this.fishing.active || this.atDock()) this.fishing.press();
+        else if (this.nearPlot() >= 0) this.usePlot(this.nearPlot());
       });
     }
   }
@@ -134,6 +150,84 @@ export class ValleyScene extends WalkScene {
     });
   }
 
+  // ---------- garden ----------
+  setupPlots() {
+    this.plotBeds = this.add.graphics().setDepth(-900);
+    this.plotCrops = PLOTS.map((p) => this.add.image(p.x, p.y + 3, cropTexture(this, 'carrot', 0)).setOrigin(0.5, 1).setDepth(p.y + 3).setVisible(false));
+    this.plotPrompt = this.makeDynamicPrompt(0, 0, () => { const i = this.nearPlot(); if (i >= 0) this.usePlot(i); });
+    this.bedCount = -1;
+    this.wantsPlot = -1;
+    this.nextPlotTick = 0;
+  }
+
+  nearPlot() {
+    const c = this.me.container;
+    let best = -1, bd = Infinity;
+    PLOTS.forEach((p, i) => {
+      const dx = Math.abs(c.x - p.x), dy = c.y - p.y;
+      if (dx < 9 && dy > -6 && dy < 9 && dx + Math.abs(dy) < bd) { best = i; bd = dx + Math.abs(dy); }
+    });
+    return best;
+  }
+
+  usePlot(i) {
+    const { session } = this, store = session.store;
+    if (i >= plotCount(store)) return session.ui.toast?.('This plot is locked. Buy more garden plots in the Shop!');
+    const p = plotData(store, i);
+    if (!p) return session.garden?.open(i);
+    const g = growth(p);
+    if (!g.ready) return session.ui.toast?.(`${CROPS[p.crop].name} will be ready in ${formatLeft(g.left)}.`);
+    const crop = harvest(session, i);
+    if (crop) {
+      session.ui.toast?.(`Harvested ${HARVEST} ${CROPS[crop].name.toLowerCase()}s! Sell them or feed your pets (Bag).`);
+      for (let k = 0; k < 4; k++) this.sparkleAt(PLOTS[i].x + (Math.random() - 0.5) * 10, PLOTS[i].y - Math.random() * 6);
+    }
+  }
+
+  sparkleAt(x, y) {
+    const sp = this.add.image(x, y, sparkleTexture(this)).setDepth(y + 1).setScale(0.6);
+    this.tweens.add({ targets: sp, y: y - 5, alpha: 0, scale: 0.2, duration: 800, onComplete: () => sp.destroy() });
+  }
+
+  updatePlots(time) {
+    const store = this.session.store, count = plotCount(store);
+    if (count !== this.bedCount) {
+      this.bedCount = count;
+      const g = this.plotBeds.clear();
+      PLOTS.forEach((p, i) => {
+        if (i >= count) return;
+        g.fillStyle(0x5c3a27).fillRect(p.x - 7, p.y - 4, 14, 9);
+        g.fillStyle(0x734a31).fillRect(p.x - 6, p.y - 3, 12, 7);
+        g.fillStyle(0x5c3a27);
+        for (let k = -2; k <= 2; k += 2) g.fillRect(p.x - 5, p.y + k, 10, 1);
+      });
+    }
+    // The prompt follows the plot you're at.
+    const near = this.nearPlot();
+    if (near >= 0) {
+      const p = plotData(store, near);
+      let text;
+      if (near >= count) text = 'Plot · more in the Shop';
+      else if (!p) text = 'Plot · Space to plant';
+      else { const g = growth(p); text = g.ready ? `${CROPS[p.crop].name} · Space to harvest` : `${CROPS[p.crop].name} · ${formatLeft(g.left)}`; }
+      this.plotPrompt.set(text);
+      this.plotPrompt.chip.setPosition(PLOTS[near].x, PLOTS[near].y - 12);
+    }
+    this.plotPrompt.chip.setVisible(near >= 0);
+    if (this.wantsPlot >= 0 && !this.moveTarget) { const i = this.wantsPlot; this.wantsPlot = -1; if (this.nearPlot() === i) this.usePlot(i); }
+    if (time < this.nextPlotTick) return;
+    this.nextPlotTick = time + 250;
+    PLOTS.forEach((pl, i) => {
+      const img = this.plotCrops[i], p = i < count ? plotData(store, i) : null;
+      img.setVisible(!!p);
+      if (!p) return;
+      const g = growth(p);
+      img.setTexture(cropTexture(this, p.crop, g.stage));
+      img.setScale(1, g.ready ? 1 + Math.sin(time / 300 + i) * 0.06 : 1);
+      if (g.ready && Math.random() < 0.15) this.sparkleAt(pl.x + (Math.random() - 0.5) * 8, pl.y - 2 - Math.random() * 6);
+    });
+  }
+
   atDock() {
     const c = this.me.container;
     return inRect(c.x, c.y, DOCK_END);
@@ -170,6 +264,7 @@ export class ValleyScene extends WalkScene {
     for (const s of this.solids) {
       if (fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y) return false;
     }
+    if (this.decorBlocked(fx, fy, FEET.w, FEET.h)) return false;
     // Cliff face: only the stairs go through it.
     for (const sx of [fx, x, fx + FEET.w]) {
       const top = w.cliffTop(Math.floor(sx));
@@ -188,6 +283,8 @@ export class ValleyScene extends WalkScene {
     this.updatePets(time, Math.min(delta, 100) / 1000);
     this.updateAnimalTags();
     this.updateLighting();
+    this.updateDecor();
+    this.updatePlots(time);
     if (this.me.moving && this.fishing.active) this.fishing.cancel();
     this.fishing.update(time);
     this.dockPrompt.setVisible(!this.fishing.active && Phaser.Math.Distance.Between(this.me.container.x, this.me.container.y, 127, 170) < 18);

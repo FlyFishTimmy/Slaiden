@@ -7,6 +7,7 @@ import { fishCanvas } from './sprites.js';
 import { gameTime } from './lighting.js';
 import { keepFish } from './aquarium.js';
 import { openAnimalCard } from './cards.js';
+import { RODS, rodLevel, gainXp, XP } from './catalog.js';
 
 export const RARITY_COLOR = { Common: '#8a96a3', Uncommon: '#4fae6e', Rare: '#3f8de0', Epic: '#a463dd', Legendary: '#e39a26' };
 const ZONE = { Common: 0.3, Uncommon: 0.24, Rare: 0.18, Epic: 0.13, Legendary: 0.09 };
@@ -24,12 +25,13 @@ export const FISH = {
 export const isNight = (hour = gameTime().hour) => hour >= 19 || hour < 6;
 
 /** Picks what bites. Returns a fish id, or 'token' for a lost token. */
-export function rollCatch(rand, { together = false, hour = gameTime().hour } = {}) {
-  if (rand() < (together ? 0.06 : 0.04)) return 'token';
+export function rollCatch(rand, { together = false, hour = gameTime().hour, luck = 1 } = {}) {
+  if (rand() < (together ? 0.06 : 0.04) * (1 + (luck - 1) / 2)) return 'token';
   const night = isNight(hour);
   const pool = Object.entries(FISH).filter(([, f]) => (!f.night || night) && (!f.day || !night));
   // Fishing together tilts the odds toward rarer fish.
-  const w = pool.map(([, f]) => f.weight * (together && f.rarity !== 'Common' ? 1.6 : 1));
+  // A better rod (luck) does the same.
+  const w = pool.map(([, f]) => f.weight * (f.rarity !== 'Common' ? (together ? 1.6 : 1) * luck : 1));
   let r = rand() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i][0]; }
   return pool[0][0];
@@ -139,10 +141,11 @@ export class Fishing {
     if (this.state === 'waiting' || this.state === 'casting') return this.cancel('Reeled in too early.');
     if (this.state === 'bite') {
       const together = this.together || this.partnerFishing();
-      this.catchId = rollCatch(Math.random, { together });
+      const rod = RODS[rodLevel(this.scene.session.store)];
+      this.catchId = rollCatch(Math.random, { together, luck: rod.luck });
       this.together = together;
       const rarity = FISH[this.catchId]?.rarity || 'Rare';
-      const size = ZONE[rarity];
+      const size = Math.min(0.6, ZONE[rarity] * rod.zone);
       this.zone = { start: 0.1 + Math.random() * (0.8 - size), size };
       this.speed = SPEED[rarity];
       this.reelStart = now;
@@ -162,6 +165,7 @@ export class Fishing {
     const count = FISH[id] && this.together && Math.random() < 0.2 ? 2 : 1;
     if (id === 'token') session.store.add('tokens', 1);
     else session.store.add(`fish_${id}`, count);
+    gainXp(session.store, (XP.catch + (FISH[id] ? XP.catchBonus[FISH[id].rarity] : 5)) * (this.together ? 1.5 : 1));
     showCatch(id, count, this.together, session);
     session.say(id === 'token' ? 'Found a token!' : `Caught ${count > 1 ? 'two' : 'a'} ${FISH[id].name}${count > 1 ? 's' : ''}!`);
     this.state = 'idle';

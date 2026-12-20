@@ -7,6 +7,7 @@ import { INTERIOR } from './interior.js';
 import { clockLabel } from './lighting.js';
 import { deviceId } from './save.js';
 import { FISH_SPRITES } from './sprites.js';
+import { tankCapacity, gainXp, XP } from './catalog.js';
 
 export function aquariumFish(store) {
   return store.list('aquarium').filter((f) => FISH[f.species]).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -14,12 +15,13 @@ export function aquariumFish(store) {
 
 /** Moves one fish of `species` from the bag into the aquarium. Returns { id } on success, or { error }. */
 export function keepFish(store, species, keeperName) {
-  if (aquariumFish(store).length >= INTERIOR.TANK_CAPACITY) return { error: 'The aquarium is full!' };
+  if (aquariumFish(store).length >= tankCapacity(store)) return { error: 'The aquarium is full! The Axolotl Grotto habitat adds room.' };
   if (!store.spend(`fish_${species}`, 1)) return { error: 'No fish of that kind in the bag.' };
   const uid = `${deviceId().slice(0, 8)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   store.put('aquarium', uid, {
     species, keptBy: keeperName || 'Someone', day: clockLabel().date,
   });
+  gainXp(store, XP.keep);
   return { id: uid };
 }
 

@@ -4,7 +4,8 @@
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { fishCanvas } from './sprites.js';
 import { keepFish, aquariumFish } from './aquarium.js';
-import { INTERIOR } from './interior.js';
+import { tankCapacity, CROPS, KIBBLE } from './catalog.js';
+import { cropCanvas } from './garden.js';
 import { openAnimalCard } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,8 +23,40 @@ export function setupBag(session) {
     if (panel.hidden) return;
     list.innerHTML = '';
     const rows = Object.entries(FISH).map(([id, f]) => [id, f, store.balance(`fish_${id}`)]).filter(([, , n]) => n > 0);
-    $('bag-aquarium').textContent = `Aquarium: ${aquariumFish(store).length} / ${INTERIOR.TANK_CAPACITY} fish`;
+    $('bag-aquarium').textContent = `Aquarium: ${aquariumFish(store).length} / ${tankCapacity(store)} fish`;
+    const extras = [
+      ...Object.entries(CROPS).map(([id, c]) => ({ key: `crop_${id}`, name: c.name, value: c.value, art: () => cropCanvas(id, 4) })),
+      { key: 'food_kibble', name: KIBBLE.name, value: 0, art: () => cropCanvas('kibble', 4) },
+    ].map((x) => ({ ...x, n: store.balance(x.key) })).filter((x) => x.n > 0);
+    for (const x of extras) {
+      const row = document.createElement('div');
+      row.className = 'bag-row';
+      const info = document.createElement('div');
+      info.className = 'bag-info';
+      const name = document.createElement('div');
+      name.className = 'bag-name';
+      name.textContent = `${x.name} × ${x.n}`;
+      const sub = document.createElement('div');
+      sub.className = 'bag-sub';
+      sub.textContent = x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
+      info.append(name, sub);
+      const btns = document.createElement('div');
+      btns.className = 'bag-btns';
+      if (x.value) for (const [label, k] of [['Sell 1', 1], ['Sell all', x.n]]) {
+        if (k === x.n && x.n === 1 && label === 'Sell all') continue;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.onclick = () => { if (store.spend(x.key, k)) store.add('coins', x.value * k); };
+        btns.append(b);
+      }
+      const art = x.art();
+      art.classList.add('bag-art');
+      row.append(art, info, btns);
+      list.append(row);
+    }
     if (!rows.length) {
+      if (extras.length) { $('bag-sell-all').hidden = true; return; }
       const empty = document.createElement('p');
       empty.className = 'bag-empty';
       empty.textContent = 'Your bag is empty. Go fishing off the dock!';

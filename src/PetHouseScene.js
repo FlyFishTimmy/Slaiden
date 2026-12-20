@@ -6,6 +6,7 @@ import { FISH, RARITY_COLOR } from './fishing.js';
 import { aquariumFish, fishPose } from './aquarium.js';
 import { openAnimalCard } from './cards.js';
 import { shrineEgg, eggTimes, eggTexture, formatLeft, petEgg, hatchEgg } from './hatching.js';
+import { tankCapacity } from './catalog.js';
 
 const ZOOM = 7;
 const VIEW_ZOOM = 13; // looking closely at the glass
@@ -46,6 +47,7 @@ export class PetHouseScene extends WalkScene {
     this.homeSpot = (i) => { const [x, y] = PET_SPOTS[(i * 5) % PET_SPOTS.length]; return { x, y }; };
     this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt));
 
+    this.setupDecor('pethouse');
     this.makeShrinePrompt();
     this.setupAquarium();
 
@@ -275,7 +277,7 @@ export class PetHouseScene extends WalkScene {
 
   renderAquariumPanel(info) {
     const n = this.fishCount ?? aquariumFish(this.session.store).length;
-    document.getElementById('aq-title').textContent = `Our aquarium · ${n} / ${INTERIOR.TANK_CAPACITY} fish`;
+    document.getElementById('aq-title').textContent = `Our aquarium · ${n} / ${tankCapacity(this.session.store)} fish`;
     const line = document.getElementById('aq-info');
     line.innerHTML = '';
     if (info) {
@@ -337,6 +339,7 @@ export class PetHouseScene extends WalkScene {
     const B = INTERIOR.BOUNDS;
     if (x < B.x1 || x > B.x2 || y < B.y1 || y > B.y2) return false;
     const fx = x - FEET.w / 2, fy = y - FEET.h;
+    if (this.decorBlocked(fx, fy, FEET.w, FEET.h)) return false;
     return !this.room.solids.some((s) => fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y);
   }
 
@@ -352,6 +355,7 @@ export class PetHouseScene extends WalkScene {
     this.updateCompanions(time, dt);
     this.updateAnimalTags();
     this.updateLighting();
+    this.updateDecor();
     this.syncFish(time);
     if (this.viewing && !this.session.typing) {
       const k = this.keys, dx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);

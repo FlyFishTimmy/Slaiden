@@ -36,6 +36,7 @@ export class CottageScene extends WalkScene {
     this.updateLighting = addLighting(this, r.W, r.H, r.lights, { strength: { morning: 0.5, golden: 0.75, night: 0.7 } });
     this.setupCompanions(null); // your buddy comes in with you; the others are at the Pet House
 
+    this.setupDecor('cottage');
     this.flames = this.add.graphics().setDepth(37.5);
     this.nextFlicker = 0;
     for (const s of SPOTS) s.prompt = this.makePrompt(s.label, s.at.x, s.y, () => this.use(s));
@@ -98,6 +99,7 @@ export class CottageScene extends WalkScene {
     const B = COTTAGE.BOUNDS;
     if (x < B.x1 || x > B.x2 || y < B.y1 || y > B.y2) return false;
     const fx = x - FEET.w / 2, fy = y - FEET.h;
+    if (this.decorBlocked(fx, fy, FEET.w, FEET.h)) return false;
     return !this.room.solids.some((s) => fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y);
   }
 
@@ -113,6 +115,7 @@ export class CottageScene extends WalkScene {
     this.updateCompanions(time, dt);
     this.updateAnimalTags();
     this.updateLighting();
+    this.updateDecor();
     this.drawFlames(time);
     const near = this.nearSpot();
     for (const s of SPOTS) s.prompt.setVisible(s === near);

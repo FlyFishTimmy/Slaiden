@@ -116,7 +116,8 @@ export function buildWorld() {
   for (let y = GY0; y < GY1; y++) for (let x = GX0; x < GX1; x++) { const r = (y - GY0) % 7; let c = '#8f5e3f'; if (r === 0) c = '#a8714b'; if (r === 5 || r === 6) c = '#734a31'; if (rnd() < 0.05) c = '#a8714b'; px(x, y, c); }
   rect(GX0, GY1, GX1 - GX0, 1, '#5c3a27');
   const crops = [];
-  for (let row = 0; row < 6; row++) for (let k = 0; k < 4; k++) crops.push({ x: GX0 + 5 + k * 9 + (row % 2) * 2, y: GY0 + 5 + row * 7, kind: (row + k) % 3 });
+  // (crops are planted by you now: see garden.js)
+  if (false) for (let row = 0; row < 6; row++) for (let k = 0; k < 4; k++) crops.push({ x: GX0 + 5 + k * 9 + (row % 2) * 2, y: GY0 + 5 + row * 7, kind: (row + k) % 3 });
 
   // ---------- decor: flowers ----------
   const FL = ['#ff9fb2', '#fff6ea', '#b9a8e6', '#ffd27f', '#ff8a7a'];

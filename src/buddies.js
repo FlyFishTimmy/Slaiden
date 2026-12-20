@@ -11,8 +11,9 @@ const $ = (id) => document.getElementById(id);
 const keyFor = (code) => `slaiden.buddy.${code}`;
 
 /** Pets you own (in the shared save) that the game knows how to draw. */
-export function ownedPets(store) {
-  return store.list('pets').filter((p) => PETS[p.species]).sort((a, b) => (a.id < b.id ? -1 : 1));
+export function ownedPets(store, { includeAway = false } = {}) {
+  // Pets out on an adventure aren't home (see adventures.js).
+  return store.list('pets').filter((p) => PETS[p.species] && (includeAway || !store.get('trips', p.id))).sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 /** Adds buddy state to the session: session.buddy = { id, since } or null. */
@@ -116,6 +117,8 @@ export function setupPetsPanel(session) {
     note.textContent = pets.length < 2
       ? 'Hatch more pets at the Egg Shrine to choose between them!'
       : 'Your buddy follows you everywhere. The others hang out in the Pet House.';
+    const away = session.store.list('trips').length;
+    if (away) note.textContent += ` ${away} ${away === 1 ? 'pet is' : 'pets are'} off on an adventure.`;
   }
 
   session.store.onChange(render);
