@@ -163,6 +163,7 @@ async function start(code) {
   });
   const bag = setupBag(session);
   const pets = setupPetsPanel(session);
+  const settings = setupSettings(session);
   setupShrine(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -177,10 +178,15 @@ async function start(code) {
     const k = e.key.toLowerCase();
     if (k === 'b' && $('pets-panel').hidden && (!session.typing || !$('bag-panel').hidden)) bag.toggle();
     if (k === 'p' && $('bag-panel').hidden && (!session.typing || !$('pets-panel').hidden)) pets.toggle();
+    if (k === 'h' && (!session.typing || !$('settings-panel').hidden)) settings.toggle();
   });
   tickClock();
   setInterval(tickClock, 1000);
-  setTimeout(() => $('hints').classList.add('faded'), 20000);
+  // Controls live in Settings → Help now; point first-timers at it once.
+  if (!localStorage.getItem('slaiden.helpSeen')) {
+    setTimeout(() => toast('Press H or ⚙ (top right) for help with the controls.'), 1500);
+    try { localStorage.setItem('slaiden.helpSeen', '1'); } catch { /* ignore */ }
+  }
 
   await document.fonts.load('16px "Pixelify Sans"').catch(() => {});
 
@@ -219,3 +225,22 @@ function setupChat() {
     close();
   });
 }
+
+// Settings, with the help sheet of controls.
+function setupSettings(session) {
+  const panel = $('settings-panel');
+  $('help-test').hidden = !params.has('test');
+  const open = () => {
+    if (session.typing) return; // another menu or the chat is open
+    panel.hidden = false;
+    session.typing = true;
+    $('settings-close').focus();
+  };
+  const close = () => { if (panel.hidden) return; panel.hidden = true; session.typing = false; };
+  $('settings-open').onclick = () => (panel.hidden ? open() : close());
+  $('settings-close').onclick = close;
+  panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  return { open, close, toggle: () => (panel.hidden ? open() : close()) };
+}
+

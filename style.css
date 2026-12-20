@@ -88,14 +88,6 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--pink); outl
 .pill.clock { font-size: 16px; font-weight: 600; }
 .clock-time { font-weight: 700; padding-left: 8px; border-left: 3px solid var(--ink); }
 
-.hints {
-  position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
-  background: rgba(255, 246, 234, .92); border: 3px solid var(--ink); border-radius: 12px;
-  padding: 6px 14px; font-size: 14px; font-weight: 600; width: max-content; max-width: calc(100% - 24px);
-  transition: opacity .6s;
-}
-.hints.faded { opacity: 0; }
 .toolbar {
   position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
   display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 24px);
@@ -296,3 +288,14 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
   font: 700 14px 'Nunito', sans-serif; color: var(--ink); background: #fff3b0;
   border: 3px dashed var(--ink); border-radius: 10px; padding: 6px 10px; cursor: pointer;
 }
+
+/* ---------- Settings + help sheet ---------- */
+.settings-btn { font-size: 20px; padding: 0 12px; line-height: 1; min-width: 44px; justify-content: center; pointer-events: auto; }
+.help-title { margin: 4px 0 0; font-family: 'Pixelify Sans', monospace; font-size: 22px; }
+.help-sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.help-sheet section { background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 8px 12px; }
+.help-sheet h4 { margin: 0 0 6px; font-family: 'Pixelify Sans', monospace; font-size: 17px; color: var(--pink-ink); }
+.help-sheet dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: baseline; font-size: 14px; }
+.help-sheet dt { font-weight: 800; white-space: nowrap; }
+.help-sheet dd { margin: 0; color: var(--ink-soft); font-weight: 600; }
+.help-sheet kbd { font-size: 13px; }

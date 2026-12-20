@@ -60,14 +60,8 @@
       </div>
       <div class="hud-group">
         <div class="pill clock"><span id="clock-icon" class="ico sun" aria-hidden="true"></span><span id="clock-date"></span><span id="clock-time" class="clock-time"></span></div>
+        <button type="button" class="pill dark settings-btn" id="settings-open" aria-label="Settings and help" title="Settings & help (H)">⚙</button>
       </div>
-    </div>
-    <div id="hints" class="hints">
-      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> or click to walk</span>
-      <span><kbd>1</kbd>–<kbd>4</kbd> emotes</span>
-      <span><kbd>Enter</kbd> chat</span>
-      <span><kbd>Space</kbd> doors, fishing &amp; aquarium</span>
-      <span><kbd>B</kbd> bag · <kbd>P</kbd> pets</span>
     </div>
     <nav class="toolbar" aria-label="Menu">
       <button type="button">Bag</button>
@@ -120,6 +114,64 @@
       </div>
       <div id="pets-list" class="bag-list"></div>
       <p id="pets-note" class="bag-aquarium"></p>
+    </div>
+  </section>
+
+  <section id="settings-panel" class="modal" hidden>
+    <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" id="settings-close" class="btn small" aria-label="Close settings">Close</button>
+      </div>
+      <h3 class="help-title">Help · how to play</h3>
+      <div class="help-sheet">
+        <section>
+          <h4>Moving</h4>
+          <dl>
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Walk</dd>
+            <dt>Click / tap</dt><dd>Walk there (or to a door, the dock, the aquarium)</dd>
+          </dl>
+        </section>
+        <section>
+          <h4>Doing things</h4>
+          <dl>
+            <dt><kbd>Space</kbd> / <kbd>E</kbd></dt><dd>Use what's in front of you: doors, fishing at the dock, the aquarium, the Egg Shrine, the bed, fire and desk at home</dd>
+            <dt><kbd>Space</kbd> / tap</dt><dd>While fishing: hook the bite, then stop the marker in the zone</dd>
+            <dt>Tap an animal</dt><dd>Open its card to rename it or walk together</dd>
+          </dl>
+        </section>
+        <section>
+          <h4>Aquarium close-up</h4>
+          <dl>
+            <dt><kbd>A</kbd> <kbd>D</kbd> / arrows</dt><dd>Look along the tank</dd>
+            <dt>Tap a fish</dt><dd>Open its card</dd>
+            <dt><kbd>Space</kbd> / <kbd>Esc</kbd></dt><dd>Step back</dd>
+          </dl>
+        </section>
+        <section>
+          <h4>Talking</h4>
+          <dl>
+            <dt><kbd>Enter</kbd></dt><dd>Chat (Enter sends, Esc cancels)</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dt><dd>Emotes: ♥ ♪ zzz !</dd>
+          </dl>
+        </section>
+        <section>
+          <h4>Menus</h4>
+          <dl>
+            <dt><kbd>B</kbd></dt><dd>Bag: sell fish or keep them in the aquarium</dd>
+            <dt><kbd>P</kbd></dt><dd>Pets: choose who walks with you</dd>
+            <dt><kbd>H</kbd></dt><dd>This help</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close a menu</dd>
+          </dl>
+        </section>
+        <section id="help-test" hidden>
+          <h4>Test mode</h4>
+          <dl>
+            <dt><kbd>C</kbd> / <kbd>T</kbd></dt><dd>Add 10 coins / 1 token</dd>
+            <dt>⏩ button</dt><dd>Skip the egg wait</dd>
+          </dl>
+        </section>
+      </div>
     </div>
   </section>
 
