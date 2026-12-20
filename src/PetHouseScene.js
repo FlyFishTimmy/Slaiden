@@ -183,8 +183,8 @@ export class PetHouseScene extends WalkScene {
     this.moveTarget = null;
     const cam = this.cameras.main;
     cam.stopFollow();
-    const half = this.scale.width / VIEW_ZOOM / 2;
-    cam.pan(Phaser.Math.Clamp(this.me.container.x, T.x + half - 2, T.x + T.w - half + 2), T.y + T.h / 2, 650, 'Sine.easeInOut');
+    this.viewX = this.clampView(this.me.container.x);
+    cam.pan(this.viewX, T.y + T.h / 2, 650, 'Sine.easeInOut');
     cam.zoomTo(VIEW_ZOOM, 650, 'Sine.easeInOut');
     for (const a of [this.me, ...this.actors.values()]) a.ui.setVisible(false);
     this.tankPrompt.setVisible(false);
@@ -193,9 +193,17 @@ export class PetHouseScene extends WalkScene {
   }
 
   /** Slides the close-up view along the tank. */
+  // Keeps its own exact x: the camera rounds its scroll, which would swallow small steps to the right.
   panView(dx) {
-    const cam = this.cameras.main, half = this.scale.width / VIEW_ZOOM / 2;
-    cam.centerOnX(Phaser.Math.Clamp(cam.midPoint.x + dx, T.x + half - 2, T.x + T.w - half + 2));
+    const cam = this.cameras.main;
+    if (cam.panEffect.isRunning || cam.zoomEffect.isRunning) return;
+    this.viewX = this.clampView(this.viewX + dx);
+    cam.centerOn(this.viewX, T.y + T.h / 2);
+  }
+
+  clampView(x) {
+    const half = this.scale.width / VIEW_ZOOM / 2;
+    return Phaser.Math.Clamp(x, T.x + half - 2, T.x + T.w - half + 2);
   }
 
   leaveAquarium() {
