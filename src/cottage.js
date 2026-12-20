@@ -223,11 +223,10 @@ export function buildCottage(opts = {}) {
     ell(148, 90, 9, 4.5, '#b9a8e6'); ell(148, 90, 7, 3, '#e6dcff'); ell(148, 91, 5, 2, '#d3c6f5');
     px(147, 89, '#ff9fb2'); px(149, 89, '#ff9fb2'); px(148, 90, '#ff9fb2');
   });
-  const plant = (cx, by, big) => add(by, () => shE(cx + 1, by, big ? 6 : 4, 1.5), () => {
-    const r = big ? 6 : 4;
+  const plant = (cx, by, big) => { const r = big ? 6 : 4; add(by, () => shE(cx + 1, by, r, 1.5), () => {
     rect(cx - r + 2, by - (big ? 7 : 5), 2 * r - 3, big ? 7 : 5, '#c25e48'); rect(cx - r + 2, by - (big ? 7 : 5), 2 * r - 3, 1, '#e0735e');
     ell(cx, by - (big ? 12 : 8), r, r * 0.8, '#3f7f47'); ell(cx - 2, by - (big ? 14 : 10), r * 0.6, r * 0.45, '#57a254'); ell(cx + 2, by - (big ? 13 : 9), r * 0.5, r * 0.4, '#7cc461');
-  }, { x: cx - r + 2, y: by - 3, w: 2 * r - 3, h: 3 });
+  }, { x: cx - r + 2, y: by - 3, w: 2 * r - 3, h: 3 }); };
   plant(162, 100, true); plant(14, 50, false); plant(57, 47, false);
 
   // baked characters (design mockup only)
