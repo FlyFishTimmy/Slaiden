@@ -2,7 +2,7 @@
 // them. New animals open the card in naming mode, which only closes once they
 // have a name. Names live in the shared save, so a rename shows up for both of you.
 
-import { ART, BASE, PETS, drawToCanvas, fishCanvas } from './sprites.js';
+import { PETS, petCanvas, fishCanvas } from './sprites.js';
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { clockLabel } from './lighting.js';
 import { buddyStatus } from './buddies.js';
@@ -18,8 +18,8 @@ const NAME_IDEAS = [
 /** Pets you don't own yet: they get a read-only card. */
 export const VISITORS = {
   pip: { species: 'pip', rarity: 'Uncommon', traits: ['Curious'], note: 'A visitor from the meadow. Maybe you\'ll hatch one of your own!' },
-  bun: { species: 'bun', rarity: 'Rare', traits: ['Shy', 'Loves hearts'], note: 'A visitor from the meadow. Maybe you\'ll hatch one of your own!' },
-  ember: { species: 'ember', rarity: 'Epic', traits: ['Warm'], note: 'A visitor from the meadow. Maybe you\'ll hatch one of your own!' },
+  bun: { species: 'bun', rarity: 'Uncommon', traits: ['Shy', 'Loves hearts'], note: 'A visitor from the meadow. Maybe you\'ll hatch one of your own!' },
+  ember: { species: 'ember', rarity: 'Rare', traits: ['Warm'], note: 'A visitor from the meadow. Maybe you\'ll hatch one of your own!' },
 };
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -35,13 +35,13 @@ function describe(type, data) {
       fallback: f.name,
     };
   }
-  const p = PETS[data.species];
+  const p = PETS[data.species] || PETS.mochi;
   const facts = [];
   if (data.by) facts.push(`${data.by === 'gift' ? 'A gift' : `Hatched by ${data.by}`}`);
   facts.push(data.day ? `Arrived ${data.day}` : 'Your very first friend');
   return {
-    art: drawToCanvas(ART[p.art], { ...BASE, b: p.b, s: p.s }, 8),
-    species: p.name, rarity: data.rarity || 'Common', traits: data.traits || [],
+    art: petCanvas(data.species, 8, !!data.shiny),
+    species: `${data.shiny ? 'Shiny ' : ''}${p.name}`, rarity: data.rarity || p.rarity, traits: [...(data.shiny ? ['✨ Shiny'] : []), ...(data.traits || [])],
     facts, bond: data.bond || 0,
     fallback: p.name,
   };
@@ -79,7 +79,7 @@ export function openAnimalCard(session, type, id, opts = {}) {
   const stage = el('div', 'ac-stage');
   info.art.className = 'ac-art';
   stage.append(info.art);
-  if (info.rarity === 'Epic' || info.rarity === 'Legendary') for (let i = 0; i < 5; i++) stage.append(el('span', 'ac-spark', '✦'));
+  if (info.rarity === 'Epic' || info.rarity === 'Legendary' || data.shiny) for (let i = 0; i < 5; i++) stage.append(el('span', 'ac-spark', '✦'));
 
   const body = el('div', 'ac-body');
   let input = null;

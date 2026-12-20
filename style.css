@@ -250,3 +250,42 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .pet-open canvas { image-rendering: pixelated; }
 .ac-status { font-weight: 800; color: var(--pink-ink); }
 .ac-walk { margin-top: 2px; }
+
+/* ---------- Egg Shrine and hatching ---------- */
+.egg-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 8px 12px; }
+.egg-row canvas { image-rendering: pixelated; flex: none; }
+.egg-row.egg-starlight { border-color: #c9b8ff; background: #faf7ff; }
+.egg-row.egg-moonbeam { border-color: #4b58a6; background: linear-gradient(135deg, #f4f5ff, #fffbe8); }
+.egg-odds { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 13px; font-weight: 800; }
+.egg-row .btn { min-width: 72px; }
+
+.hatch-modal { z-index: 31; background: rgba(46, 36, 51, .7); }
+.hatch-card {
+  width: min(380px, 100%); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; border: 4px solid var(--ink);
+}
+.hatch-stage {
+  position: relative; width: 100%; min-height: 200px; display: flex; align-items: center; justify-content: center;
+  border-radius: 14px; border: 3px solid #e8d6cf; background: radial-gradient(circle at 50% 60%, #fff 0%, var(--wall) 80%); overflow: hidden;
+}
+.hatch-art { image-rendering: pixelated; }
+.hatch-art.wobble { animation: wobble .5s ease-in-out infinite; }
+.hatch-art.wobble-hard { animation: wobble .18s ease-in-out infinite; }
+@keyframes wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.hatch-art.pop { animation: hatch-pop .6s cubic-bezier(.3, 1.8, .5, 1), bob 2.4s ease-in-out .6s infinite; }
+@keyframes hatch-pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.hatch-stage.flash::after { content: ''; position: absolute; inset: 0; background: #fff; animation: flash .7s ease-out forwards; pointer-events: none; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.hatch-caption { font-family: 'Pixelify Sans', monospace; font-size: 20px; font-weight: 700; min-height: 1.3em; }
+.hatch-title { margin: 0; font-family: 'Pixelify Sans', monospace; font-size: 28px; }
+.ac-trait.shiny { background: #fff3b0; }
+.hatch-card.rarity-Rare { border-color: #3f8de0; }
+.hatch-card.rarity-Rare .hatch-stage { background: radial-gradient(circle at 50% 60%, #fff 0%, #cfeefe 85%); }
+.hatch-card.rarity-Epic { border-color: #a463dd; box-shadow: 0 6px 0 #6e36a3, 0 0 30px 8px rgba(164, 99, 221, .55); }
+.hatch-card.rarity-Epic .hatch-stage { background: radial-gradient(circle at 50% 60%, #f6f0ff 0%, #c9b8ff 85%); }
+.hatch-card.rarity-Legendary {
+  border-color: #e39a26; box-shadow: 0 6px 0 #8a5200, 0 0 40px 12px rgba(255, 210, 127, .8);
+  background: linear-gradient(135deg, #fff6ea 0%, #fff0bf 45%, #fff6ea 55%, #ffe9a8 100%); background-size: 300% 300%; animation: shimmer 2.4s linear infinite;
+}
+.hatch-card.rarity-Legendary .hatch-stage { background: radial-gradient(circle at 50% 60%, #fffbe8 0%, #ffd27f 90%); }
+@media (prefers-reduced-motion: reduce) { .hatch-art, .hatch-card, .hatch-stage::after { animation: none !important; } }

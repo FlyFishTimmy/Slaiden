@@ -1,4 +1,4 @@
-import { playerTextures, petTexture } from './sprites.js';
+import { playerTextures, petTexture, sparkleTexture } from './sprites.js';
 import { resolveBuddies, ownedPets } from './buddies.js';
 import { openAnimalCard } from './cards.js';
 
@@ -327,12 +327,15 @@ export class WalkScene extends Phaser.Scene {
       if (!leader && (who || !this.homeMover)) return; // walking somewhere else, or at home
       keep.add(pet.id);
       let c = this.companions.get(pet.id);
-      if (c && c.species !== pet.species) { this.dropCompanion(pet.id); c = null; }
+      const look = `${pet.species}:${!!pet.shiny}`;
+      if (c && c.species !== look) { this.dropCompanion(pet.id); c = null; }
       if (!c) {
         const at = leader ? { x: leader.container.x - 11, y: leader.container.y + 2 } : this.homeSpot?.(i) || { x: 0, y: 0 };
         c = {
-          species: pet.species,
-          sprite: this.add.image(at.x, at.y, petTexture(this, pet.species)).setOrigin(0.5, 1),
+          species: look,
+          sparkly: pet.shiny || pet.rarity === 'Epic' || pet.rarity === 'Legendary',
+          nextSparkle: 0,
+          sprite: this.add.image(at.x, at.y, petTexture(this, pet.species, !!pet.shiny)).setOrigin(0.5, 1),
           shadow: this.add.ellipse(at.x + 1, at.y, 11, 3, SHADOW, 0.3),
           home: { slot: -1, target: { ...at }, path: [] },
         };
@@ -344,6 +347,12 @@ export class WalkScene extends Phaser.Scene {
       const s = c.sprite;
       s.setDepth(s.y);
       c.shadow.setPosition(s.x + 1, s.y).setDepth(s.y - 0.5);
+      // Rare friends leave a little sparkle now and then.
+      if (c.sparkly && time > c.nextSparkle) {
+        c.nextSparkle = time + 500 + Math.random() * 900;
+        const sp = this.add.image(s.x + (Math.random() - 0.5) * s.width, s.y - Math.random() * s.height, sparkleTexture(this)).setDepth(s.y + 0.5).setScale(0.5);
+        this.tweens.add({ targets: sp, y: sp.y - 4, alpha: 0, scale: 0.15, duration: 900, ease: 'Sine.easeOut', onComplete: () => sp.destroy() });
+      }
     });
     for (const id of [...this.companions.keys()]) if (!keep.has(id)) this.dropCompanion(id);
   }

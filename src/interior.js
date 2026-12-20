@@ -252,12 +252,9 @@ export function buildInterior(opts = {}) {
     rect(79, 32, 20, 11, '#8f7d66');
     rect(80, 33, 18, 9, '#efe2c8'); rect(80, 33, 18, 2, TRIM); rect(94, 35, 4, 7, '#d6c3a2'); rect(80, 41, 18, 1, '#b8a382');
     rect(83, 36, 12, 3, '#d6c3a2'); px(89, 37, '#ff9fb2');
-    const EX = 89, EY = 24;
-    ell(EX, EY, 7, 9, INK);
-    ell(EX, EY, 6, 8, TRIM);
-    ell(EX + 2, EY + 2, 4, 6, null, (x, y) => { if (!inE(x, y, EX - 1, EY - 1, 5, 7)) px(x, y, '#e9dcf2'); });
-    [[87, 20, '#b9a8e6'], [92, 25, '#ff9fb2'], [86, 28, '#b8e3d0'], [91, 18, '#ffd27f']].forEach(([sx, sy, c]) => { rect(sx, sy, 2, 2, c); });
-    rect(86, 18, 1, 3, '#ffffff'); px(87, 17, '#ffffff');
+    // a nest cushion; the egg warming here (if any) is drawn by the scene
+    ell(89, 31, 8, 2.6, '#c0607e'); ell(89, 30.6, 7, 1.8, '#ff9fb2'); ell(89, 30.2, 4.5, 1, '#ffd6df');
+    for (const [sx, c] of [[82, '#ffd27f'], [96, '#ffd27f']]) { px(sx, 31, c); px(sx, 32, c); }
     rect(81, 32, 16, 1, '#c8b597');
   }, { x: 78, y: 37, w: 22, h: 7 });
 

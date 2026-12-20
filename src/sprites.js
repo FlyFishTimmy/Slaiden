@@ -102,12 +102,220 @@ export const BASE = {
 export const HAIR = ['#7a5240', '#ff9fb2', '#2e2433', '#f2c46d', '#b9a8e6', '#e57f48'];
 export const SHIRT = ['#8fb8ff', '#ffd27f', '#b8e3d0', '#ff8fab', '#b9a8e6', '#fffaf3'];
 
+// Every hatchable species. Rarer ones are bigger, more detailed and fancier.
+// rows use BASE letters plus the species' own palette; `shiny` swaps a few
+// colours for the rare shiny variant.
 export const PETS = {
-  mochi: { name: 'Cloud Blob', art: 'blob', b: '#c9f0e0', s: '#9fd9c2' },
-  pip: { name: 'Tabby Cat', art: 'cat', b: '#ffd6a5', s: '#f2b77e' },
-  bun: { name: 'Lop Bunny', art: 'bunny', b: '#f2e9ff', s: '#cdbdf2' },
-  ember: { name: 'Ember Fox', art: 'fox', b: '#ff9f68', s: '#e57f48' },
+  // ----- Common (12 px) -----
+  mochi: { name: 'Cloud Blob', rarity: 'Common', rows: 'blob', pal: { b: '#c9f0e0', s: '#9fd9c2' }, shiny: { b: '#ffe6a8', s: '#f5c96a' } },
+  duck: {
+    name: 'Duckling', rarity: 'Common',
+    rows: [
+      '.....oo.....',
+      '....oyyo....',
+      '...oyyyyo...',
+      '..oyyyyyyo..',
+      '.oyyeyyeyyo.',
+      '.oyyyaayyyo.',
+      '.ocyaaaayco.',
+      '.oyyyyyyyyo.',
+      'oyyyyyyyyyyo',
+      'osyyyyyyyyso',
+      '.osssssssso.',
+      '..oaaooaao..',
+    ],
+    pal: { y: '#ffe066', s: '#f5c542', a: '#ff9f45' }, shiny: { y: '#e8f4ff', s: '#c7d9f2' },
+  },
+  hamster: {
+    name: 'Hamster', rarity: 'Common',
+    rows: [
+      '.oo......oo.',
+      'ocbo....obco',
+      'obbboooobbbo',
+      'obbbbbbbbbbo',
+      'obebbbbbbebo',
+      'ocwbbeebbwco',
+      'owwwbbbbwwwo',
+      'owwwwwwwwwwo',
+      '.owwwwwwwwo.',
+      '.obwwwwwwbo.',
+      '..obbbbbbo..',
+      '...oo..oo...',
+    ],
+    pal: { b: '#f2b46d' }, shiny: { b: '#c9b8ff' },
+  },
+  frog: {
+    name: 'Frog', rarity: 'Common',
+    rows: [
+      '.ooo....ooo.',
+      'owweo..oewwo',
+      'owweooooewwo',
+      'obbbbbbbbbbo',
+      'obbbbbbbbbbo',
+      'ocbmmmmmmbco',
+      '.obbbbbbbbo.',
+      '.obwwwwwwbo.',
+      'obbwwwwwwbbo',
+      'obbbwwwwbbbo',
+      '.oobbbbbboo.',
+      'oboo....oobo',
+    ],
+    pal: { b: '#8fd16a', w: '#effadb' }, shiny: { b: '#ff9fb2' },
+  },
+  // ----- Uncommon -----
+  pip: { name: 'Tabby Cat', rarity: 'Uncommon', rows: 'cat', pal: { b: '#ffd6a5', s: '#f2b77e' }, shiny: { b: '#d6d6e6', s: '#b3b3c9' } },
+  bun: { name: 'Lop Bunny', rarity: 'Uncommon', rows: 'bunny', pal: { b: '#f2e9ff', s: '#cdbdf2' }, shiny: { b: '#ffd6e4', s: '#ffb0c8' } },
+  turtle: {
+    name: 'Turtle', rarity: 'Uncommon',
+    rows: [
+      '...ooooooo...',
+      '..ohhdhdhho..',
+      '.ohdhhhhhdho.',
+      '.ohhooooohho.',
+      'ohhobbbbbohho',
+      'ohobebbbeboho',
+      'ohobcbmbcboho',
+      'ohhobbbbbohho',
+      '.ohhooooohho.',
+      '.ossssssssso.',
+      'okko.....okko',
+      '.oo.......oo.',
+    ],
+    pal: { h: '#6bbf8a', d: '#3f8f60', b: '#cdeaa0', s: '#c99a5b', k: '#cdeaa0' }, shiny: { h: '#ffb3cf', d: '#e07a9c' },
+  },
+  // ----- Rare (14 px) -----
+  capy: {
+    name: 'Capybara', rarity: 'Rare',
+    rows: [
+      '......ol......',
+      '.....oyyo.....',
+      '..oo.oyyo.oo..',
+      '.obboooooobbo.',
+      'obbbbbbbbbbbbo',
+      'obbebbbbbbebbo',
+      'obbbbbbbbbbbbo',
+      'obcbbnnnnbbcbo',
+      'obbbbnmmnbbbbo',
+      '.obbbbbbbbbbo.',
+      '.osbbbbbbbbso.',
+      '..oooo..oooo..',
+    ],
+    pal: { b: '#b9875a', s: '#9a6c44', n: '#7a5236', y: '#ffb347', l: '#57a254' }, shiny: { b: '#e9d3b0', s: '#cdb08a', y: '#ff8fb0' },
+  },
+  penguin: {
+    name: 'Penguin', rarity: 'Rare',
+    rows: [
+      '....oooooo....',
+      '...oddddddo...',
+      '..oddddddddo..',
+      '.oddwwddwwddo.',
+      '.odwewwwwewdo.',
+      '.odcwwaawwcdo.',
+      'oddwwwwwwwwddo',
+      'odwwwwwwwwwwdo',
+      '.odwwwwwwwwdo.',
+      '.oddwwwwwwddo.',
+      '..oddddddddo..',
+      '...oaao.oaao..',
+    ],
+    pal: { d: '#3d4a6b', a: '#ffb347' }, shiny: { d: '#7a5bb5' },
+  },
+  ember: { name: 'Ember Fox', rarity: 'Rare', rows: 'fox', pal: { b: '#ff9f68', s: '#e57f48' }, shiny: { b: '#8fb8ff', s: '#6a94e0' } },
+  // ----- Epic (16 px) -----
+  axolotl: {
+    name: 'Axolotl', rarity: 'Epic',
+    rows: [
+      'g.g..........g.g',
+      '.gg.oooooooo.gg.',
+      'ggggobbbbbbogggg',
+      '.ggobbbbbbbbogg.',
+      'gg.obebbbbebo.gg',
+      '..obbebbbbebbo..',
+      '..obcbmmmmbcbo..',
+      '..obbbbmmbbbbo..',
+      '..oswwwwwwwwso..',
+      '.oobwwwwwwwwboo.',
+      'obbobwwwwwwbobbo',
+      '.oo.obbbbbbo.oo.',
+      '....oo....oo....',
+    ],
+    pal: { b: '#ffb3cf', s: '#f48fb6', w: '#ffe1ec', g: '#ff6fa8', c: '#ff7fa8' }, shiny: { b: '#9fd8ff', s: '#7bbfee', w: '#e0f4ff', g: '#ffd27f' },
+  },
+  redpanda: {
+    name: 'Red Panda', rarity: 'Epic',
+    rows: [
+      '.oo..........oo.',
+      'oddo........oddo',
+      'odbboooooooobbdo',
+      'obbbbbbbbbbbbbbo',
+      'obwwbbbbbbbbwwbo',
+      'obwebbbbbbbbewbo',
+      'obwwbbbwwbbbwwbo',
+      '.owwwwweewwwwwo.',
+      '..owwwwmmwwwwo..',
+      '..oddbbbbbbddo..',
+      '.oddbbbbbbbbddo.',
+      '.oddbbbbbbbbddo.',
+      '..ooo......ooo..',
+    ],
+    pal: { b: '#e8743b', d: '#5c2e2a' }, shiny: { b: '#f2e6d0', d: '#6b6b80' },
+  },
+  // ----- Legendary (18 px) -----
+  nimbus: {
+    name: 'Cloud Dragon', rarity: 'Legendary',
+    rows: [
+      '...y..........y...',
+      '..oyo........oyo..',
+      '..obboooooooobbo..',
+      '.obbbbbbbbbbbbbbo.',
+      '.obbeebbbbbbeebbo.',
+      '.obbewbbbbbbewbbo.',
+      '.obcbbbbmmbbbbcbo.',
+      'ffobbbbbbbbbbbboff',
+      'fffobvvvvvvvvbofff',
+      'ffffobvvvyvvvbofff',
+      '.fffobvvyyyvvboff.',
+      '..ffobvvvyvvvbof..',
+      '....obbbbbbbbbo...',
+      '....obboo.oobbo...',
+      '.....oo.....oo....',
+    ],
+    pal: { b: '#b8e3d0', v: '#fffaf3', y: '#ffd27f', f: '#e3f4ff' }, shiny: { b: '#7d6fd0', v: '#c9b8ff', f: '#ffd6e4' },
+  },
+  unicorn: {
+    name: 'Starry Unicorn', rarity: 'Legendary',
+    rows: [
+      '........yy........',
+      '.......oyyo.......',
+      '..oo...oyyo...oo..',
+      '.obboorrppttoobbo.',
+      '.obrrppbbbbbbbbbo.',
+      '.orppbeebbbbeebbo.',
+      '.optbbewbbbbewbbo.',
+      '.otcbbbbmmbbbbcbo.',
+      '..obbbbbbbbbbbbo.r',
+      '...obbbbbbbbbbo.rp',
+      '..obbbbbbbbbbbbopt',
+      '..obboobbbboobbo.t',
+      '..oyyo......oyyo..',
+    ],
+    pal: { b: '#fffaf3', r: '#ff9fb2', p: '#b9a8e6', t: '#b8e3d0', y: '#ffd27f' }, shiny: { b: '#8f86d6', r: '#ffd27f', p: '#8fb8ff', t: '#ff9fb2' },
+  },
 };
+
+export const PET_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+
+/** Rows and palette for a pet, shiny or not. */
+export function petArt(species, shiny = false) {
+  const p = PETS[species] || PETS.mochi;
+  const rows = typeof p.rows === 'string' ? ART[p.rows] : p.rows;
+  return { rows, pal: { ...BASE, ...p.pal, ...(shiny ? p.shiny : {}) } };
+}
+
+export function petCanvas(species, scale = 4, shiny = false) {
+  const a = petArt(species, shiny);
+  return drawToCanvas(a.rows, a.pal, scale);
+}
 
 // Every fish has its own shape; rarer fish are bigger, fancier and cuter.
 // All face left. Letters: o outline, b body, s belly, d markings, f fins,
@@ -298,7 +506,7 @@ export function playerTextures(scene, look) {
   return [ensure(scene, id, ART.player, pal), ensure(scene, id + '_step', PLAYER_STEP, pal)];
 }
 
-export function petTexture(scene, petId) {
-  const pet = PETS[petId];
-  return ensure(scene, `pet_${petId}`, ART[pet.art], { ...BASE, b: pet.b, s: pet.s });
+export function petTexture(scene, species, shiny = false) {
+  const a = petArt(species, shiny);
+  return ensure(scene, `pet_${species}${shiny ? '_shiny' : ''}`, a.rows, a.pal);
 }

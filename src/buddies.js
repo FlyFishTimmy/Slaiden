@@ -3,7 +3,7 @@
 // with one person: if you both pick the same pet, the newest pick wins.
 // Pets nobody is walking with stay home in the Pet House.
 
-import { ART, BASE, PETS, drawToCanvas } from './sprites.js';
+import { PETS, petCanvas } from './sprites.js';
 import { RARITY_COLOR } from './fishing.js';
 import { openAnimalCard } from './cards.js';
 
@@ -71,10 +71,6 @@ export function buddyStatus(session, petId, walking = resolveBuddies(session)) {
   return { text: `Walking with ${session.remotes.get(who)?.name || 'your partner'}`, mine: false, theirs: true };
 }
 
-export const petCanvas = (species, scale) => {
-  const p = PETS[species];
-  return drawToCanvas(ART[p.art], { ...BASE, b: p.b, s: p.s }, scale);
-};
 
 /** The Pets panel: all your pets, who they're walking with, and a button to pick your buddy. */
 export function setupPetsPanel(session) {
@@ -93,7 +89,7 @@ export function setupPetsPanel(session) {
       artBtn.type = 'button';
       artBtn.className = 'pet-open';
       artBtn.setAttribute('aria-label', `Open ${pet.name}'s card`);
-      artBtn.append(petCanvas(pet.species, 4));
+      artBtn.append(petCanvas(pet.species, 4, !!pet.shiny));
       artBtn.onclick = () => openAnimalCard(session, 'pets', pet.id);
       const info = document.createElement('div');
       info.className = 'bag-info';
@@ -105,7 +101,7 @@ export function setupPetsPanel(session) {
       const tag = document.createElement('span');
       tag.className = 'rarity';
       tag.style.color = RARITY_COLOR[pet.rarity] || RARITY_COLOR.Common;
-      tag.textContent = pet.rarity || 'Common';
+      tag.textContent = `${pet.shiny ? '✨ ' : ''}${pet.rarity || 'Common'}`;
       sub.append(tag, ` · ${status.text}`);
       info.append(name, sub);
       const btn = document.createElement('button');

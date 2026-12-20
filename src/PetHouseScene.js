@@ -1,10 +1,11 @@
 import { WalkScene } from './WalkScene.js';
 import { INTERIOR, buildInterior } from './interior.js';
-import { gridToCanvas, petTexture, fishTexture, sparkleTexture, bubbleTexture } from './sprites.js';
+import { gridToCanvas, fishTexture, sparkleTexture, bubbleTexture, heartBubbleTexture } from './sprites.js';
 import { addLighting } from './lighting.js';
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { aquariumFish, fishPose } from './aquarium.js';
 import { openAnimalCard } from './cards.js';
+import { shrineEgg, eggTimes, eggTexture, formatLeft, petEgg, hatchEgg } from './hatching.js';
 
 const ZOOM = 7;
 const VIEW_ZOOM = 13; // looking closely at the glass
@@ -49,7 +50,7 @@ export class PetHouseScene extends WalkScene {
     this.setupAquarium();
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.shrinePrompt) || over.includes(this.tankPrompt) || over.some((o) => o.isAnimal)) return;
+      if (Object.values(this.shrinePrompts).some((p) => over.includes(p)) || over.includes(this.tankPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
       this.path = null;
@@ -86,7 +87,42 @@ export class PetHouseScene extends WalkScene {
 
   // ---------- egg shrine ----------
   makeShrinePrompt() {
-    this.shrinePrompt = this.makePrompt('Egg Shrine · coming soon', INTERIOR.SHRINE.x, 13, () => this.useShrine());
+    const x = INTERIOR.SHRINE.x, use = () => this.useShrine();
+    this.shrinePrompts = {
+      buy: this.makePrompt('Egg Shrine · Space to choose an egg', x, 11, use),
+      pet: this.makePrompt('Egg · Space to pet it', x, 11, use),
+      hatch: this.makePrompt('Egg · Space to hatch! ✨', x, 11, use),
+    };
+    this.eggSprite = this.add.image(x, 31, eggTexture(this, 'meadow')).setOrigin(0.5, 1).setDepth(43.5).setVisible(false);
+    this.eggTimer = this.uiText('', 12, { color: '#4a3a4f', backgroundColor: '#fff6ea', padding: { x: 3 / ZOOM, y: 1 / ZOOM } })
+      .setOrigin(0.5, 0).setPosition(x, 33).setDepth(9500).setVisible(false);
+    this.nextEggPet = 0;
+    this.eggSquash = false;
+    this.nextEggSparkle = 0;
+  }
+
+  updateShrine(time) {
+    const egg = shrineEgg(this.session.store);
+    const near = !this.viewing && this.nearShrine();
+    const t = egg && eggTimes(egg);
+    const state = !egg ? 'buy' : t.ready ? 'hatch' : 'pet';
+    for (const [k, p] of Object.entries(this.shrinePrompts)) p.setVisible(near && k === state);
+    const s = this.eggSprite;
+    s.setVisible(!!egg);
+    this.eggTimer.setVisible(!!egg && !t.ready && near);
+    if (!egg) return;
+    if (s.texture.key !== eggTexture(this, egg.tier)) s.setTexture(eggTexture(this, egg.tier));
+    if (this.eggTimer.visible) this.eggTimer.setText(`${formatLeft(t.left)} left`);
+    if (!this.eggSquash) {
+      // Ready eggs wobble eagerly; warming ones bob a little, more as they get close.
+      s.setAngle(t.ready ? Math.sin(time / 70) * 9 * (Math.sin(time / 600) > 0 ? 1 : 0.2) : Math.sin(time / 500) * 3 * t.progress);
+      s.setScale(1, 1 + Math.sin(time / 400) * 0.03);
+    }
+    if ((t.ready || egg.tier !== 'meadow') && time > this.nextEggSparkle) {
+      this.nextEggSparkle = time + (t.ready ? 300 : 900);
+      const sp = this.add.image(s.x + (Math.random() - 0.5) * 14, s.y - 4 - Math.random() * 12, sparkleTexture(this)).setDepth(43.6).setScale(0.5);
+      this.tweens.add({ targets: sp, y: sp.y - 4, alpha: 0, scale: 0.15, duration: 900, onComplete: () => sp.destroy() });
+    }
   }
 
   nearShrine() {
@@ -95,7 +131,26 @@ export class PetHouseScene extends WalkScene {
   }
 
   useShrine() {
-    this.session.ui.toast?.('Hatching eggs arrives with the Pets update!');
+    const { session } = this;
+    const egg = shrineEgg(session.store);
+    if (!egg) return session.shrine?.open();
+    if (eggTimes(egg).ready) return hatchEgg(session);
+    if (this.time.now < this.nextEggPet) return;
+    this.nextEggPet = this.time.now + 1200;
+    // a happy squish and a heart
+    const s = this.eggSprite;
+    this.eggSquash = true;
+    s.setAngle(0);
+    this.tweens.add({ targets: s, scaleX: 1.15, scaleY: 0.88, yoyo: true, duration: 140, onComplete: () => { this.eggSquash = false; } });
+    const h = this.add.image(s.x, s.y - 16, heartBubbleTexture(this)).setOrigin(0.5, 1).setDepth(9500);
+    this.tweens.add({ targets: h, y: h.y - 6, alpha: 0, duration: 900, onComplete: () => h.destroy() });
+    const together = this.actors.size > 0;
+    if (petEgg(session, together)) {
+      if (!this.toldTogether) { this.toldTogether = true; session.ui.toast?.('Petting it together warms it up faster!'); }
+    } else if (!together && !this.toldAlone) {
+      this.toldAlone = true;
+      session.ui.toast?.('It wiggles happily! Pet it together to hatch it faster.');
+    }
   }
 
   // ---------- aquarium ----------
@@ -303,7 +358,7 @@ export class PetHouseScene extends WalkScene {
       if (dx) this.panView(dx * 50 * dt);
     }
     if (this.wantsTank && !this.moveTarget) { this.wantsTank = false; if (this.nearTank()) this.viewAquarium(); }
-    this.shrinePrompt.setVisible(!this.viewing && this.nearShrine());
+    this.updateShrine(time);
     this.tankPrompt.setVisible(!this.viewing && this.nearTank());
     if (this.tankPrompt.visible) this.tankPrompt.x = Phaser.Math.Clamp(this.me.container.x, T.x + 30, T.x + T.w - 30);
     if (this.viewing && this.fishCount !== this.lastPanelCount) { this.lastPanelCount = this.fishCount; this.renderAquariumPanel(this.selectedFish); }

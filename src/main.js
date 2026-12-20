@@ -7,6 +7,7 @@ import { createSession } from './session.js';
 import { createStore } from './save.js';
 import { setupBag } from './bag.js';
 import { setupBuddies, setupPetsPanel } from './buddies.js';
+import { setupShrine } from './hatching.js';
 import { clockLabel } from './lighting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -150,6 +151,7 @@ async function start(code) {
   });
   const bag = setupBag(session);
   const pets = setupPetsPanel(session);
+  setupShrine(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.textContent === 'Bag') bag.toggle();
