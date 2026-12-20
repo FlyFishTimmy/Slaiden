@@ -41,13 +41,9 @@ export class PetHouseScene extends WalkScene {
     cam.startFollow(this.me.container, true, 0.12, 0.12);
     this.updateLighting = addLighting(this, r.W, r.H, r.lights, { strength: { morning: 0.5, golden: 0.7, night: 0.6 } });
 
-    const [sx, sy] = PET_SPOTS[0];
-    this.pet = {
-      sprite: this.add.image(sx, sy, petTexture(this, 'mochi')).setOrigin(0.5, 1),
-      shadow: this.add.ellipse(sx + 1, sy, 11, 3, 0x3a2a5c, 0.3),
-      slot: -1, target: { x: sx, y: sy }, path: [],
-    };
-    this.makeAnimal(this.pet.sprite, 'pets', 'mochi', () => this.session.store.get('pets', 'mochi')?.name);
+    // Your walking buddies follow you; the other pets live here and wander about.
+    this.homeSpot = (i) => { const [x, y] = PET_SPOTS[(i * 5) % PET_SPOTS.length]; return { x, y }; };
+    this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt));
 
     this.makeShrinePrompt();
     this.setupAquarium();
@@ -298,7 +294,7 @@ export class PetHouseScene extends WalkScene {
     if (this.leaving) return;
     const dt = Math.min(delta, 100) / 1000;
     const { dy } = this.updateWalk(time, delta);
-    this.updatePet(dt);
+    this.updateCompanions(time, dt);
     this.updateAnimalTags();
     this.updateLighting();
     this.syncFish(time);
@@ -316,20 +312,20 @@ export class PetHouseScene extends WalkScene {
     }
   }
 
-  // The pet picks a new spot every 4s from the shared clock, so both screens agree without sending anything.
-  // Going between the hall and the room, it walks through the arch.
-  updatePet(dt) {
-    const pet = this.pet;
-    const slot = Math.floor(Date.now() / 4000);
+  // Each pet at home picks a new spot every few seconds from the shared clock, so both
+  // screens agree without sending anything. Going between hall and room, it walks through the arch.
+  wander(c, i, dt) {
+    const pet = c.home;
+    const slot = Math.floor((Date.now() + i * 1700) / 4000);
     if (slot !== pet.slot) {
       pet.slot = slot;
-      const r = Math.abs(Math.sin(slot * 12.9898) * 43758.5453) % 1;
+      const r = Math.abs(Math.sin(slot * 12.9898 + i * 78.233) * 43758.5453) % 1;
       const [x, y] = PET_SPOTS[Math.floor(r * PET_SPOTS.length)];
-      const crossing = inHall(x) !== inHall(pet.sprite.x);
+      const crossing = inHall(x) !== inHall(c.sprite.x);
       pet.path = crossing ? [{ ...INTERIOR.ARCH }, { x, y }] : [{ x, y }];
       pet.target = pet.path.shift();
     }
-    const s = pet.sprite;
+    const s = c.sprite;
     let tx = pet.target.x - s.x, ty = pet.target.y - s.y;
     let d = Math.hypot(tx, ty);
     if (d <= 0.5 && pet.path.length) { pet.target = pet.path.shift(); tx = pet.target.x - s.x; ty = pet.target.y - s.y; d = Math.hypot(tx, ty); }
@@ -342,7 +338,5 @@ export class PetHouseScene extends WalkScene {
     } else {
       s.setScale(1, 1 + Math.sin(this.time.now / 400) * 0.04);
     }
-    s.setDepth(s.y);
-    pet.shadow.setPosition(s.x + 1, s.y).setDepth(s.y - 0.5);
   }
 }

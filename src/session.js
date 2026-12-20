@@ -19,9 +19,15 @@ export function createSession(net, profile, ui) {
     publish(state, force = false) {
       const now = performance.now();
       if (!force && now - this.lastSent < SEND_EVERY_MS) return false;
-      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, ...state });
+      this.lastState = state;
+      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, ...state, buddy: this.buddy || null });
       this.lastSent = now;
       return true;
+    },
+
+    /** Sends the last state again right away (after something like a buddy change). */
+    republish() {
+      if (this.lastState) this.publish(this.lastState, true);
     },
 
     emote(glyph) {

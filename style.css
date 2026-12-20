@@ -241,3 +241,12 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 }
 .animal-card.rarity-Legendary .ac-stage { background: radial-gradient(circle at 50% 60%, #fffbe8 0%, #ffd27f 90%); }
 @media (prefers-reduced-motion: reduce) { .animal-card, .ac-art, .ac-spark { animation: none !important; } }
+
+/* ---------- Pets panel / walking buddy ---------- */
+.pet-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 8px 12px; }
+.pet-row.is-buddy { border-color: var(--pink); background: #fff3f6; }
+.pet-row.is-buddy .bag-name::after { content: ' 🐾'; }
+.pet-open { border: none; background: var(--wall); border-radius: 10px; padding: 4px; cursor: pointer; line-height: 0; }
+.pet-open canvas { image-rendering: pixelated; }
+.ac-status { font-weight: 800; color: var(--pink-ink); }
+.ac-walk { margin-top: 2px; }

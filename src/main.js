@@ -5,6 +5,7 @@ import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './save.js';
 import { setupBag } from './bag.js';
+import { setupBuddies, setupPetsPanel } from './buddies.js';
 import { clockLabel } from './lighting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -121,6 +122,7 @@ async function start(code) {
   $('room-code').textContent = code;
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
   session.store = createStore(code, net);
+  setupBuddies(session, code);
   session.store.onChange((store) => {
     $('coins').textContent = store.balance('coins').toLocaleString();
     $('tokens').textContent = store.balance('tokens').toLocaleString();
@@ -146,12 +148,20 @@ async function start(code) {
     }
   });
   const bag = setupBag(session);
+  const pets = setupPetsPanel(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
-    btn.addEventListener('click', () => (btn.textContent === 'Bag' ? bag.toggle() : toast(`${btn.textContent} is coming soon!`)));
+    btn.addEventListener('click', () => {
+      if (btn.textContent === 'Bag') bag.toggle();
+      else if (btn.textContent === 'Pets') pets.toggle();
+      else toast(`${btn.textContent} is coming soon!`);
+    });
   });
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || !$('animal-panel').hidden) return;
-    if (e.key.toLowerCase() === 'b' && (!session.typing || !$('bag-panel').hidden) && $('chat-form').hidden) bag.toggle();
+    if (!$('chat-form').hidden) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b' && $('pets-panel').hidden && (!session.typing || !$('bag-panel').hidden)) bag.toggle();
+    if (k === 'p' && $('bag-panel').hidden && (!session.typing || !$('pets-panel').hidden)) pets.toggle();
   });
   tickClock();
   setInterval(tickClock, 1000);

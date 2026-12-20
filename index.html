@@ -67,7 +67,7 @@
       <span><kbd>1</kbd>–<kbd>4</kbd> emotes</span>
       <span><kbd>Enter</kbd> chat</span>
       <span><kbd>Space</kbd> doors, fishing &amp; aquarium</span>
-      <span><kbd>B</kbd> bag</span>
+      <span><kbd>B</kbd> bag · <kbd>P</kbd> pets</span>
     </div>
     <nav class="toolbar" aria-label="Menu">
       <button type="button">Bag</button>
@@ -109,6 +109,17 @@
       <div id="bag-aquarium" class="bag-aquarium"></div>
       <div id="bag-list" class="bag-list"></div>
       <button type="button" id="bag-sell-all" class="btn primary" hidden>Sell all fish</button>
+    </div>
+  </section>
+
+  <section id="pets-panel" class="modal" hidden>
+    <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="pets-title">
+      <div class="modal-head">
+        <h2 id="pets-title">Pets</h2>
+        <button type="button" id="pets-close" class="btn small" aria-label="Close pets">Close</button>
+      </div>
+      <div id="pets-list" class="bag-list"></div>
+      <p id="pets-note" class="bag-aquarium"></p>
     </div>
   </section>
 

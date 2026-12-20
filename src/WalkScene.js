@@ -1,4 +1,5 @@
-import { playerTextures } from './sprites.js';
+import { playerTextures, petTexture } from './sprites.js';
+import { resolveBuddies, ownedPets } from './buddies.js';
 import { openAnimalCard } from './cards.js';
 
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
@@ -228,6 +229,7 @@ export class WalkScene extends Phaser.Scene {
   updateAnimalTags() {
     const z = this.zoom, me = this.me.container;
     for (const a of this.animalTags || []) {
+      if (!a.sprite.active) continue;
       const near = Phaser.Math.Distance.Between(me.x, me.y, a.sprite.x, a.sprite.y) < 22;
       const show = !this.frozen && (near || a.sprite.hovered);
       a.tag.setVisible(show);
@@ -241,6 +243,77 @@ export class WalkScene extends Phaser.Scene {
         a.t.setY(-2 / z);
       }
       a.tag.setPosition(a.sprite.x, a.sprite.y - a.sprite.height - 1);
+    }
+  }
+
+  removeAnimal(sprite) {
+    this.animalTags = (this.animalTags || []).filter((a) => {
+      if (a.sprite !== sprite) return true;
+      a.tag.destroy();
+      return false;
+    });
+  }
+
+  // ---------- your pets: walking buddies, and the ones at home ----------
+  /** homeMover(pet, index, dt) moves pets nobody is walking with; null hides them (they're at home). */
+  setupCompanions(homeMover) {
+    this.companions = new Map(); // petId -> { sprite, shadow, species }
+    this.homeMover = homeMover;
+  }
+
+  updateCompanions(time, dt) {
+    const walking = resolveBuddies(this.session);
+    const keep = new Set();
+    ownedPets(this.session.store).forEach((pet, i) => {
+      const who = walking.get(pet.id);
+      const leader = who === 'me' ? this.me : who ? this.actors.get(who) : null;
+      if (!leader && (who || !this.homeMover)) return; // walking somewhere else, or at home
+      keep.add(pet.id);
+      let c = this.companions.get(pet.id);
+      if (c && c.species !== pet.species) { this.dropCompanion(pet.id); c = null; }
+      if (!c) {
+        const at = leader ? { x: leader.container.x - 11, y: leader.container.y + 2 } : this.homeSpot?.(i) || { x: 0, y: 0 };
+        c = {
+          species: pet.species,
+          sprite: this.add.image(at.x, at.y, petTexture(this, pet.species)).setOrigin(0.5, 1),
+          shadow: this.add.ellipse(at.x + 1, at.y, 11, 3, SHADOW, 0.3),
+          home: { slot: -1, target: { ...at }, path: [] },
+        };
+        this.makeAnimal(c.sprite, 'pets', pet.id, () => this.session.store.get('pets', pet.id)?.name);
+        this.companions.set(pet.id, c);
+      }
+      if (leader) this.followLeader(c, leader, time, dt);
+      else this.homeMover(c, i, time, dt);
+      const s = c.sprite;
+      s.setDepth(s.y);
+      c.shadow.setPosition(s.x + 1, s.y).setDepth(s.y - 0.5);
+    });
+    for (const id of [...this.companions.keys()]) if (!keep.has(id)) this.dropCompanion(id);
+  }
+
+  dropCompanion(id) {
+    const c = this.companions.get(id);
+    if (!c) return;
+    this.removeAnimal(c.sprite);
+    c.sprite.destroy();
+    c.shadow.destroy();
+    this.companions.delete(id);
+  }
+
+  /** Trots along just behind whoever it's walking with. */
+  followLeader(c, leader, time, dt) {
+    const m = c.sprite, L = leader.container;
+    const side = leader.sprite.flipX ? 1 : -1; // stay behind them
+    const tx = L.x + side * 11, ty = L.y + 2;
+    const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy);
+    if (d > 120) { m.setPosition(tx, ty); return; } // they came through a door
+    if (d > 6) {
+      const step = Math.min(d - 5, (d > 40 ? this.speed * 1.7 : this.speed) * dt);
+      m.x += (dx / d) * step; m.y += (dy / d) * step;
+      if (Math.abs(dx) > 1) m.setFlipX(dx < 0);
+      m.setScale(1, 1 + Math.sin(time / 80) * 0.07);
+    } else {
+      m.setScale(1, 1 + Math.sin(time / 380) * 0.04);
     }
   }
 

@@ -90,36 +90,19 @@ export class ValleyScene extends WalkScene {
   makePets() {
     const at = (id, x, y) => this.add.image(x, y, petTexture(this, id)).setOrigin(0.5, 1).setDepth(y);
     const shadow = (x, y) => this.add.ellipse(x + 1, y, 11, 3, 0x3a2a5c, 0.3).setDepth(y - 0.5);
-    // Mochi follows whichever of you has the lowest id, so it's the same on both screens.
-    this.mochi = { sprite: at('mochi', 128, 144), shadow: shadow(128, 144) };
+    // Your walking buddies follow you; pets at home stay in the Pet House.
+    this.setupCompanions(null);
     // Yard pets idle in place (they become real, collectable pets in the Pets step).
     this.yardPets = [['pip', 258, 160], ['bun', 290, 151], ['ember', 272, 180]].map(([id, x, y], i) => {
       shadow(x, y);
       return { sprite: at(id, x, y), phase: i * 1.7 };
     });
     this.bunHeart = this.add.image(288, 137, heartBubbleTexture(this)).setOrigin(0.5, 1).setDepth(9500);
-    this.makeAnimal(this.mochi.sprite, 'pets', 'mochi', () => this.session.store.get('pets', 'mochi')?.name);
     ['pip', 'bun', 'ember'].forEach((id, i) => this.makeAnimal(this.yardPets[i].sprite, 'visitor', id, () => `${PETS[id].name} · visitor`));
   }
 
   updatePets(time, dt) {
-    const players = this.playersHere();
-    const leader = players[0][1];
-    const m = this.mochi.sprite;
-    const side = leader === this.me.container ? (this.me.sprite.flipX ? 1 : -1) : -1;
-    const tx = leader.x + side * 11, ty = leader.y + 2;
-    const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy);
-    if (d > 6) {
-      const step = Math.min(d - 5, (d > 40 ? 80 : 46) * dt);
-      m.x += (dx / d) * step; m.y += (dy / d) * step;
-      if (Math.abs(dx) > 1) m.setFlipX(dx < 0);
-      m.setScale(1, 1 + Math.sin(time / 80) * 0.07);
-    } else {
-      m.setScale(1, 1 + Math.sin(time / 380) * 0.04);
-    }
-    m.setDepth(m.y);
-    this.mochi.shadow.setPosition(m.x + 1, m.y).setDepth(m.y - 0.5);
-
+    this.updateCompanions(time, dt);
     for (const p of this.yardPets) p.sprite.setScale(1, 1 + Math.sin(time / 420 + p.phase) * 0.05);
     const beat = (time / 1000) % 5;
     this.bunHeart.setVisible(beat < 3).setY(137 - (beat < 3 ? Math.sin(beat * 2) * 1 : 0));
