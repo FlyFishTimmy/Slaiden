@@ -7,7 +7,7 @@ import { createSession } from './session.js';
 import { createStore } from './save.js';
 import { setupBag } from './bag.js';
 import { setupBuddies, setupPetsPanel } from './buddies.js';
-import { setupShrine } from './hatching.js';
+import { setupShrine, shrineEgg, eggTimes } from './hatching.js';
 import { clockLabel } from './lighting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -137,6 +137,18 @@ async function start(code) {
       if (e.key === 'c') session.store.add('coins', 10);
       if (e.key === 't') session.store.add('tokens', 1);
     });
+    // Test-only: finish warming the egg on the shrine right away.
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'dev-btn';
+    skip.textContent = '⏩ Skip egg wait';
+    skip.onclick = () => {
+      const egg = shrineEgg(session.store);
+      if (!egg) return toast('No egg on the shrine. Buy one at the Egg Shrine first.');
+      session.store.put('eggs', 'shrine', { ...egg, boost: eggTimes(egg).total });
+      toast('The egg is ready to hatch!');
+    };
+    $('hud').append(skip);
   }
 
   $('copy-link').addEventListener('click', async () => {
