@@ -44,10 +44,12 @@ function gradientTexture(scene, key, w, h, build) {
 
 /**
  * Adds the lighting layers over a w×h world: tint overlays (multiply), light
- * glows (additive) and a vignette. `lights` are [x, y, radius] in world px.
+ * glows (additive) and a vignette. `lights` are [x, y, radius, minAlpha?] in
+ * world px. `strength` scales each tint (indoors is lit, so night is gentler).
  * Returns an update() to call every frame.
  */
-export function addLighting(scene, w, h, lights, depth = 9000) {
+export function addLighting(scene, w, h, lights, { depth = 9000, strength = {} } = {}) {
+  const k = { morning: 1, golden: 1, night: 1, ...strength };
   const linear = (stops, angleDeg) => (ctx, cw, ch) => {
     const a = (angleDeg - 90) * Math.PI / 180, r = Math.hypot(cw, ch) / 2;
     const g = ctx.createLinearGradient(cw / 2 - Math.cos(a) * r, ch / 2 - Math.sin(a) * r, cw / 2 + Math.cos(a) * r, ch / 2 + Math.sin(a) * r);
@@ -75,15 +77,15 @@ export function addLighting(scene, w, h, lights, depth = 9000) {
   const morning = full(morningKey, Phaser.BlendModes.MULTIPLY, depth);
   const golden = full(goldenKey, Phaser.BlendModes.MULTIPLY, depth + 1);
   const night = full(nightKey, Phaser.BlendModes.MULTIPLY, depth + 2);
-  const glows = lights.map(([x, y, r]) => scene.add.image(x, y, glowKey).setDisplaySize(r * 2, r * 2).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 3));
+  const glows = lights.map(([x, y, r, min = 0]) => Object.assign(scene.add.image(x, y, glowKey).setDisplaySize(r * 2, r * 2).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 3), { minAlpha: min }));
   full(vignetteKey, Phaser.BlendModes.NORMAL, depth + 4);
 
   return function update() {
     const p = phaseWeights(gameTime().hour);
-    morning.setAlpha(p.morning * 0.55);
-    golden.setAlpha(p.golden);
-    night.setAlpha(p.night);
+    morning.setAlpha(p.morning * 0.55 * k.morning);
+    golden.setAlpha(p.golden * k.golden);
+    night.setAlpha(p.night * k.night);
     const flicker = 0.94 + Math.sin(scene.time.now / 260) * 0.03 + Math.sin(scene.time.now / 97) * 0.03;
-    for (const g of glows) g.setAlpha(p.glow * flicker);
+    for (const g of glows) g.setAlpha(Math.max(g.minAlpha, p.glow) * flicker);
   };
 }

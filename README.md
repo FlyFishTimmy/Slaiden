@@ -39,7 +39,8 @@ The game will be at `https://<your-user>.github.io/Slaiden/`.
 
 1. ✅ Foundation: host/join by code, walk around together, emotes and chat
    - ✅ Overworld valley (from `Slaiden overworld handoff.md`): 4× pixel art, y-sorting, shared day/night
-     lighting, Pet House door with zoom transition. The Pet House interior is a placeholder for now.
+     lighting, Pet House door with zoom transition.
+   - ✅ Pet House interior at 7× (`src/interior.js`): egg shrine, pet beds, food counter, cat tree.
 2. Economy: coins, a first job (fishing), a shop, saves
 3. Pets: eggs bought with tokens, rarities, traits, pets wandering the house
 4. Decorating: place furniture, comfort, pet happiness

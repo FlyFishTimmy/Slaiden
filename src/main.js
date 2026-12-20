@@ -87,6 +87,8 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
 }
 
+ui.toast = toast;
+
 let game, session;
 
 async function start(code) {
