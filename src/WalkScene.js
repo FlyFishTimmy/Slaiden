@@ -221,14 +221,15 @@ export class WalkScene extends Phaser.Scene {
       if (!this.frozen) openAnimalCard(this.session, type, id);
     });
     sprite.on('pointerover', () => (sprite.hovered = true)).on('pointerout', () => (sprite.hovered = false));
-    const t = this.uiText('', 12, { color: '#4a3a4f' }).setOrigin(0.5, 1);
-    const bg = this.add.graphics();
-    const tag = this.add.container(0, 0, [bg, t]).setDepth(UI_DEPTH).setVisible(false);
-    (this.animalTags ||= []).push({ sprite, tag, t, bg, name, shown: null });
+    // The background is drawn by the text itself (like player name labels), so it always lines up.
+    const z = this.zoom;
+    const tag = this.uiText('', 12, { color: '#4a3a4f', backgroundColor: '#fff6ea', padding: { x: 4 / z, y: 1 / z } })
+      .setOrigin(0.5, 1).setDepth(UI_DEPTH).setVisible(false);
+    (this.animalTags ||= []).push({ sprite, tag, name, shown: null });
   }
 
   updateAnimalTags() {
-    const z = this.zoom, me = this.me.container;
+    const me = this.me.container;
     for (const a of this.animalTags || []) {
       if (!a.sprite.active) continue;
       const near = Phaser.Math.Distance.Between(me.x, me.y, a.sprite.x, a.sprite.y) < 22;
@@ -238,10 +239,7 @@ export class WalkScene extends Phaser.Scene {
       const name = String(a.name() || '').slice(0, 24);
       if (name !== a.shown) {
         a.shown = name;
-        a.t.setText(name);
-        const w = a.t.width + 10 / z, h = a.t.height + 4 / z;
-        a.bg.clear().fillStyle(CREAM, 0.95).fillRoundedRect(-w / 2, -h, w, h, 5 / z).lineStyle(1.5 / z, INK).strokeRoundedRect(-w / 2, -h, w, h, 5 / z);
-        a.t.setY(-2 / z);
+        a.tag.setText(name);
       }
       a.tag.setPosition(a.sprite.x, a.sprite.y - a.sprite.height - 1);
     }
