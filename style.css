@@ -344,3 +344,9 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .ac-hint { font-size: 13px; opacity: .75; }
 .ac-stage.squish canvas { animation: squish .4s ease-out; }
 @keyframes squish { 0% { transform: scale(1, 1); } 40% { transform: scale(1.12, .86); } 100% { transform: scale(1, 1); } }
+
+/* ---------- music ---------- */
+.music-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.music-vol { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.music-vol input { accent-color: #ff9fb2; width: 140px; }
+.music-now { font-size: 14px; opacity: .75; }

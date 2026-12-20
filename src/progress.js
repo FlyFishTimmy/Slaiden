@@ -60,6 +60,7 @@ export function setupProgress(session) {
     ok.onclick = close;
     card.append(ok);
     card.classList.toggle('celebrate', !!celebrate);
+    if (celebrate) session.music?.jingle();
     $('level-panel').hidden = false;
     session.typing = true;
     ok.focus();

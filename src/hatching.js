@@ -188,6 +188,7 @@ function showHatch(session, egg, petId) {
   });
   later(2700, () => {
     stage.classList.add('flash');
+    session?.music?.jingle();
     const info = PETS[pet.species];
     const born = petCanvas(pet.species, 9, pet.shiny);
     born.className = 'hatch-art pop';

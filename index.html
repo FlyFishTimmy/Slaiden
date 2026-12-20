@@ -125,6 +125,11 @@
         <h2 id="settings-title">Settings</h2>
         <button type="button" id="settings-close" class="btn small" aria-label="Close settings">Close</button>
       </div>
+      <div class="music-row">
+        <button type="button" id="music-toggle" class="btn small primary" aria-pressed="true">🎵 Music on</button>
+        <label class="music-vol">Volume <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume"></label>
+        <span id="music-now" class="music-now"></span>
+      </div>
       <h3 class="help-title">Help · how to play</h3>
       <div class="help-sheet">
         <section>
@@ -165,6 +170,7 @@
             <dt>Shop / Decorate</dt><dd>Habitats (unlock new animals), decor, upgrades, pet food, tokens</dd>
             <dt>Adventure</dt><dd>Send pets on trips for coins, tokens and crops</dd>
             <dt><kbd>H</kbd></dt><dd>This help</dd>
+            <dt><kbd>M</kbd></dt><dd>Music on / off</dd>
             <dt><kbd>Esc</kbd></dt><dd>Close a menu</dd>
           </dl>
         </section>

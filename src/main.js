@@ -10,6 +10,8 @@ import { setupBuddies, setupPetsPanel } from './buddies.js';
 import { setupShrine, shrineEgg, eggTimes } from './hatching.js';
 import { clockLabel } from './lighting.js';
 import { setupProgress } from './progress.js';
+import { createMusic, TUNES } from './music.js';
+import { isNight } from './fishing.js';
 import { setupShop } from './shop.js';
 import { setupGarden } from './garden.js';
 import { setupAdventures } from './adventures.js';
@@ -129,6 +131,7 @@ async function start(code) {
   $('room-code').textContent = code;
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
   session.code = code;
+  session.music = createMusic();
   session.store = createStore(code, net);
   setupBuddies(session, code);
   session.store.onChange((store) => {
@@ -193,6 +196,7 @@ async function start(code) {
     if (k === 'b' && $('pets-panel').hidden && (!session.typing || !$('bag-panel').hidden)) bag.toggle();
     if (k === 'p' && $('bag-panel').hidden && (!session.typing || !$('pets-panel').hidden)) pets.toggle();
     if (k === 'h' && (!session.typing || !$('settings-panel').hidden)) settings.toggle();
+    if (k === 'm' && !session.typing) { session.music.setOn(!session.music.on); toast(session.music.on ? '🎵 Music on' : 'Music off'); settings.refresh(); }
   });
   tickClock();
   setInterval(tickClock, 1000);
@@ -222,6 +226,15 @@ async function start(code) {
   game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
   game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
   game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
+  // Pick the tune for where you are: valley by day or night, or cozy indoors.
+  const pickTune = () => {
+    const key = game.scene.getScenes(true)[0]?.scene.key;
+    if (!key) return;
+    session.music.setTune(key === 'valley' ? (isNight() ? 'night' : 'valley') : 'home');
+    settings.refresh();
+  };
+  pickTune();
+  setInterval(pickTune, 1000);
 
   setupChat();
 }
@@ -256,10 +269,21 @@ function setupSettings(session) {
     $('settings-close').focus();
   };
   const close = () => { if (panel.hidden) return; panel.hidden = true; session.typing = false; };
+  const music = session.music;
+  const refresh = () => {
+    $('music-toggle').textContent = music.on ? '🎵 Music on' : '🔇 Music off';
+    $('music-toggle').setAttribute('aria-pressed', String(music.on));
+    $('music-toggle').classList.toggle('primary', music.on);
+    if (document.activeElement !== $('music-volume')) $('music-volume').value = Math.round(music.volume * 100);
+    $('music-now').textContent = music.on && music.tune ? `Now playing: ${TUNES[music.tune].name}` : '';
+  };
+  $('music-toggle').onclick = () => { music.setOn(!music.on); refresh(); };
+  $('music-volume').oninput = (e) => { music.setVolume(Number(e.target.value) / 100); if (!music.on) music.setOn(true); refresh(); };
+  refresh();
   $('settings-open').onclick = () => (panel.hidden ? open() : close());
   $('settings-close').onclick = close;
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  return { open, close, toggle: () => (panel.hidden ? open() : close()) };
+  return { open, close, refresh, toggle: () => (panel.hidden ? open() : close()) };
 }
 
