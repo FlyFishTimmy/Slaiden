@@ -104,8 +104,9 @@ export class WalkScene extends Phaser.Scene {
     const container = this.add.container(x, y, [shadow, sprite]);
     const z = this.zoom;
     const label = this.uiText(look.name || '', 13, { backgroundColor: '#fff6ea', padding: { x: 4 / z, y: 1 / z } }).setOrigin(0.5, 1);
-    const ui = this.add.container(x, y - 16, [label]).setDepth(UI_DEPTH);
-    return { container, sprite, label, ui, textures, name: look.name, moving: false, target: null, bubbleObj: null };
+    const lift = sprite.height + 2; // the name sits just above the head
+    const ui = this.add.container(x, y - lift, [label]).setDepth(UI_DEPTH);
+    return { container, sprite, label, ui, textures, lift, name: look.name, moving: false, target: null, bubbleObj: null };
   }
 
   destroyActor(actor) {
@@ -189,7 +190,7 @@ export class WalkScene extends Phaser.Scene {
     for (const actor of this.actors.values()) this.smoothRemote(actor, dt);
     for (const a of [this.me, ...this.actors.values()]) {
       a.container.setDepth(a.container.y);
-      a.ui.setPosition(a.container.x, a.container.y - 16);
+      a.ui.setPosition(a.container.x, a.container.y - (a.lift || 16));
       const stepFrame = a.moving && Math.floor(time / 140) % 2 === 1;
       a.sprite.setTexture(a.textures[stepFrame ? 1 : 0]);
       a.sprite.y = a.moving ? -Math.abs(Math.sin(time / 140 * Math.PI / 2)) : 0;

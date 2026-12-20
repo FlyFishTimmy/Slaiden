@@ -1,7 +1,7 @@
 import { ValleyScene, VALLEY_W, VALLEY_H, VALLEY_ZOOM } from './ValleyScene.js';
 import { PetHouseScene } from './PetHouseScene.js';
 import { CottageScene } from './CottageScene.js';
-import { ART, HAIR, SHIRT, drawToCanvas, playerPalette } from './sprites.js';
+import { HAIR, SHIRT, STYLES, drawToCanvas, playerPalette, playerRows } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './save.js';
@@ -22,17 +22,27 @@ const PROFILE_KEY = 'slaiden.profile';
 
 // ---------- profile ----------
 const profile = {
-  name: '', hair: HAIR[0], shirt: SHIRT[0],
+  name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy',
   ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'),
 };
-const saveProfile = () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name, hair: profile.hair, shirt: profile.shirt }));
+const saveProfile = () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style }));
 
 function drawPreview() {
   const canvas = $('preview');
+  const art = drawToCanvas(playerRows(profile), playerPalette(profile), 8);
+  canvas.width = art.width; canvas.height = art.height;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawToCanvas(ART.player, playerPalette(profile), 8), 0, 0);
+  ctx.drawImage(art, 0, 0);
+  // Little previews on the Boy / Girl buttons.
+  document.querySelectorAll('#style-picker button').forEach((btn) => {
+    const look = { ...profile, style: btn.dataset.style };
+    btn.setAttribute('aria-pressed', String((profile.style || 'boy') === btn.dataset.style));
+    const c = btn.querySelector('canvas');
+    const a = drawToCanvas(playerRows(look), playerPalette(look), 3);
+    c.width = a.width; c.height = a.height;
+    c.getContext('2d').drawImage(a, 0, 0);
+  });
 }
 
 function buildSwatches(containerId, colors, field) {
@@ -60,6 +70,11 @@ const params = new URLSearchParams(location.search);
 $('name').value = profile.name;
 $('name').addEventListener('input', (e) => { profile.name = e.target.value.trim(); saveProfile(); });
 if (params.get('room')) $('code').value = normalizeCode(params.get('room'));
+document.querySelectorAll('#style-picker button').forEach((btn) => btn.addEventListener('click', () => {
+  profile.style = STYLES.includes(btn.dataset.style) ? btn.dataset.style : 'boy';
+  saveProfile();
+  drawPreview();
+}));
 buildSwatches('hair-swatches', HAIR, 'hair');
 buildSwatches('shirt-swatches', SHIRT, 'shirt');
 drawPreview();
@@ -110,7 +125,7 @@ async function start(code) {
 
   let net;
   try {
-    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
+    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
   } catch (err) {
     console.error(err);
     $('create').disabled = $('join').disabled = false;

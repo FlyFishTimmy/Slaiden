@@ -19,6 +19,26 @@ export const ART = {
     '..oppooppo..',
     '..oo....oo..',
   ],
+  // Long hair framing her face, a bow, and a dress with a little collar.
+  // r = bow, l = leg.
+  girl: [
+    '...oooooo...',
+    '..ohhhhrro..',
+    '.ohhhhhrrro.',
+    '.ohhhhhhhho.',
+    '.ohkkkkkkho.',
+    'ohkekkkkekho',
+    'ohckkkkkkcho',
+    'ohhkkmmkkhho',
+    'ohhoooooohho',
+    'ohttwwwwttho',
+    'okttttttttko',
+    '.otttttttto.',
+    'otttttttttto',
+    '.oooooooooo.',
+    '...ol..lo...',
+    '..oo....oo..',
+  ],
   blob: [
     '............',
     '....oooo....',
@@ -93,10 +113,12 @@ export const ART = {
 
 // Second walking frame: feet step inward.
 const PLAYER_STEP = [...ART.player.slice(0, -1), '...oo..oo...'];
+const GIRL_STEP = [...ART.girl.slice(0, -1), '...oo..oo...'];
+export const STYLES = ['boy', 'girl'];
 
 export const BASE = {
   o: '#4a3a4f', e: '#3b2d40', w: '#fffaf3', c: '#ff9fb2',
-  k: '#ffe0c7', m: '#d9607e', p: '#4a3a4f',
+  k: '#ffe0c7', m: '#d9607e', p: '#4a3a4f', r: '#ff5a8a', l: '#ffe0c7',
 };
 
 export const HAIR = ['#7a5240', '#ff9fb2', '#2e2433', '#f2c46d', '#b9a8e6', '#e57f48'];
@@ -474,6 +496,9 @@ export function gridToCanvas(pixels, w, h) {
   return canvas;
 }
 
+/** The stand frame for a look (for previews). */
+export const playerRows = (look) => (look.style === 'girl' ? ART.girl : ART.player);
+
 export function playerPalette(look) {
   return { ...BASE, h: look.hair, t: look.shirt };
 }
@@ -501,9 +526,10 @@ function ensure(scene, key, rows, pal) {
 
 /** Returns [standKey, stepKey] textures for a player look. */
 export function playerTextures(scene, look) {
-  const id = `player_${look.hair}_${look.shirt}`.replace(/#/g, '');
+  const girl = look.style === 'girl';
+  const id = `player_${girl ? 'girl_' : ''}${look.hair}_${look.shirt}`.replace(/#/g, '');
   const pal = playerPalette(look);
-  return [ensure(scene, id, ART.player, pal), ensure(scene, id + '_step', PLAYER_STEP, pal)];
+  return [ensure(scene, id, girl ? ART.girl : ART.player, pal), ensure(scene, id + '_step', girl ? GIRL_STEP : PLAYER_STEP, pal)];
 }
 
 export function petTexture(scene, species, shiny = false) {

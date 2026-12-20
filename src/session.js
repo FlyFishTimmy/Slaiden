@@ -20,7 +20,7 @@ export function createSession(net, profile, ui) {
       const now = performance.now();
       if (!force && now - this.lastSent < SEND_EVERY_MS) return false;
       this.lastState = state;
-      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, ...state, buddy: this.buddy || null });
+      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style || 'boy', ...state, buddy: this.buddy || null });
       this.lastSent = now;
       return true;
     },

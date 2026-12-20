@@ -350,3 +350,9 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .music-vol { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .music-vol input { accent-color: #ff9fb2; width: 140px; }
 .music-now { font-size: 14px; opacity: .75; }
+
+/* ---------- character picker ---------- */
+.style-picker { display: flex; gap: 8px; }
+.style-picker button { font: inherit; font-weight: 800; color: inherit; display: flex; align-items: center; gap: 8px; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 6px 14px 6px 8px; cursor: pointer; }
+.style-picker button[aria-pressed="true"] { border-color: var(--ink); background: #fff0f3; }
+.style-picker canvas { image-rendering: pixelated; width: 24px; height: auto; }
