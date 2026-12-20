@@ -2,6 +2,7 @@ import { WalkScene } from './WalkScene.js';
 import { buildWorld } from './world.js';
 import { gridToCanvas, petTexture, heartBubbleTexture } from './sprites.js';
 import { addLighting } from './lighting.js';
+import { Fishing } from './fishing.js';
 
 export const VALLEY_W = 312;
 export const VALLEY_H = 192;
@@ -27,6 +28,7 @@ const DOCK = { x: 120, y: 144, w: 14, h: 34 };
 const DOOR = { x: 228, y: 94, w: 24, h: 24 };      // the Pet House barn door (tap target)
 const DOOR_ZONE = { x: 229, y: 116, w: 22, h: 10 }; // stand here to go in
 const FEET = { w: 10, h: 3 };
+const DOCK_END = { x: 120, y: 164, w: 14, h: 15 }; // stand here to fish
 const LIGHTS = [[39, 93, 16], [77, 93, 16], [212, 101, 14], [268, 101, 14], [240, 38, 18], [133, 87, 16], [165, 87, 16]];
 
 const inRect = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
@@ -55,11 +57,18 @@ export class ValleyScene extends WalkScene {
 
     this.makePets();
     this.makeDoorPrompt();
+    this.fishing = new Fishing(this);
+    this.extraState = () => this.fishing.publicState();
+    this.dockPrompt = this.makePrompt('Dock · Space to fish', 127, 141, () => this.useDock());
+    this.events.once('shutdown', () => this.fishing.cancel());
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.doorPrompt)) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt)) return;
+      if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
+      this.path = null;
       const wp = cam.getWorldPoint(p.x, p.y);
+      if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
       if (inRect(wp.x, wp.y, DOOR) || inRect(wp.x, wp.y, DOOR_ZONE)) {
         this.moveTarget = { x: 240, y: 121 };
         this.wantsDoor = true;
@@ -68,7 +77,13 @@ export class ValleyScene extends WalkScene {
         this.wantsDoor = false;
       }
     });
-    for (const key of ['SPACE', 'E']) this.keys[key].on('down', () => { if (!this.session.typing && this.atDoor()) this.enterPetHouse(); });
+    for (const key of ['SPACE', 'E']) {
+      this.keys[key].on('down', () => {
+        if (this.session.typing) return;
+        if (this.atDoor()) this.enterPetHouse();
+        else if (this.fishing.active || this.atDock()) this.fishing.press();
+      });
+    }
   }
 
   // ---------- pets ----------
@@ -123,6 +138,16 @@ export class ValleyScene extends WalkScene {
     });
   }
 
+  atDock() {
+    const c = this.me.container;
+    return inRect(c.x, c.y, DOCK_END);
+  }
+
+  useDock() {
+    if (this.atDock()) this.fishing.press();
+    else this.walkPath([{ x: 127, y: 147 }, { x: 127, y: 172 }]);
+  }
+
   atDoor() {
     const c = this.me.container;
     return inRect(c.x, c.y, DOOR_ZONE);
@@ -157,6 +182,9 @@ export class ValleyScene extends WalkScene {
     const { dy } = this.updateWalk(time, delta);
     this.updatePets(time, Math.min(delta, 100) / 1000);
     this.updateLighting();
+    if (this.me.moving && this.fishing.active) this.fishing.cancel();
+    this.fishing.update(time);
+    this.dockPrompt.setVisible(!this.fishing.active && Phaser.Math.Distance.Between(this.me.container.x, this.me.container.y, 127, 170) < 18);
 
     const near = this.atDoor() || Phaser.Math.Distance.Between(this.me.container.x, this.me.container.y, 240, 121) < 26;
     this.doorPrompt.setVisible(near);

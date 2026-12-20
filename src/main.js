@@ -4,6 +4,7 @@ import { ART, HAIR, SHIRT, drawToCanvas, playerPalette } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './save.js';
+import { setupBag } from './bag.js';
 import { clockLabel } from './lighting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -144,8 +145,12 @@ async function start(code) {
       prompt('Send this link to your partner:', invite.toString());
     }
   });
+  const bag = setupBag(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
-    btn.addEventListener('click', () => toast(`${btn.textContent} is coming soon!`));
+    btn.addEventListener('click', () => (btn.textContent === 'Bag' ? bag.toggle() : toast(`${btn.textContent} is coming soon!`)));
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'b' && (!session.typing || !$('bag-panel').hidden) && $('chat-form').hidden) bag.toggle();
   });
   tickClock();
   setInterval(tickClock, 1000);

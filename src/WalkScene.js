@@ -53,6 +53,7 @@ export class WalkScene extends Phaser.Scene {
     const sent = this.session.publish({
       scene: this.scene.key, x: Math.round(c.x), y: Math.round(c.y),
       flip: this.me.sprite.flipX, moving: this.me.moving,
+      ...(this.extraState ? this.extraState() : {}),
     }, force);
     if (sent) this.dirty = false;
   }
@@ -71,6 +72,7 @@ export class WalkScene extends Phaser.Scene {
       }
       actor.target = { x: st.x, y: st.y };
       actor.moving = !!st.moving;
+      actor.fish = st.fish || null;
       actor.sprite.setFlipX(!!st.flip);
       if (actor.name !== st.name) { actor.name = st.name; actor.label.setText(st.name || ''); }
     }
@@ -128,7 +130,7 @@ export class WalkScene extends Phaser.Scene {
   // ---------- movement ----------
   /** Arrow/WASD direction, or null while typing. */
   inputDir() {
-    if (this.session.typing) return { dx: 0, dy: 0 };
+    if (this.session.typing || this.frozen) return { dx: 0, dy: 0 };
     const k = this.keys;
     return {
       dx: (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0),
@@ -139,11 +141,13 @@ export class WalkScene extends Phaser.Scene {
   moveMe(dt) {
     let { dx, dy } = this.inputDir();
     const c = this.me.container;
+    if (this.frozen) this.moveTarget = null;
     if (dx || dy) {
       this.moveTarget = null;
+      this.path = null;
     } else if (this.moveTarget) {
       const tx = this.moveTarget.x - c.x, ty = this.moveTarget.y - c.y;
-      if (Math.hypot(tx, ty) < 1.5) this.moveTarget = null;
+      if (Math.hypot(tx, ty) < 1.5) this.moveTarget = this.path?.length ? this.path.shift() : null;
       else { dx = tx; dy = ty; }
     }
     const len = Math.hypot(dx, dy);
@@ -155,7 +159,7 @@ export class WalkScene extends Phaser.Scene {
       const bx = c.x, by = c.y;
       if (this.free(nx, c.y)) c.x = nx;
       if (this.free(c.x, ny)) c.y = ny;
-      if (this.moveTarget && c.x === bx && c.y === by) this.moveTarget = null; // blocked
+      if (this.moveTarget && c.x === bx && c.y === by) { this.moveTarget = null; this.path = null; } // blocked
       if (Math.abs(dx) > 0.01) this.me.sprite.setFlipX(dx < 0);
       this.dirty = true;
     }
@@ -192,6 +196,26 @@ export class WalkScene extends Phaser.Scene {
     const list = [[this.session.selfId || '', this.me.container]];
     for (const [id, a] of this.actors) list.push([id, a.container]);
     return list.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  }
+
+  /** Walk through a list of waypoints (for spots a straight line can't reach). */
+  walkPath(points) {
+    const [first, ...rest] = points;
+    this.moveTarget = { ...first };
+    this.path = rest.map((p) => ({ ...p }));
+  }
+
+  /** A dark chip with an arrow, floating at (x, y) in the world. Hidden until shown. */
+  makePrompt(text, x, y, onTap) {
+    const z = this.zoom;
+    const t = this.uiText(text, 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
+    const w = t.width + 18 / z, h = t.height + 10 / z, a = 10 / z;
+    const g = this.add.graphics();
+    g.fillStyle(0x4a3a4f).fillRoundedRect(-w / 2, -h / 2, w, h, 8 / z)
+      .fillTriangle(-a / 2, h / 2, a / 2, h / 2, 0, h / 2 + a * 0.7);
+    const chip = this.add.container(x, y, [g, t]).setDepth(9600).setVisible(false);
+    chip.setSize(w, h).setInteractive({ useHandCursor: true }).on('pointerdown', () => onTap());
+    return chip;
   }
 
   /** Fade + zoom toward a point, then switch scene. */

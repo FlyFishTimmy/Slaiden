@@ -109,6 +109,37 @@ export const PETS = {
   ember: { art: 'fox', b: '#ff9f68', s: '#e57f48' },
 };
 
+const FISH_ART = [
+  '..oooo....',
+  '.obbbbo.oo',
+  'obebbbbobo',
+  'obbbsssobo',
+  '.osssso.oo',
+  '..oooo....',
+];
+
+const TOKEN_ART = [
+  '...oo...',
+  '..obbo..',
+  '.obllbo.',
+  'obllbbbo',
+  'obbbbbbo',
+  '.obbbbo.',
+  '..obbo..',
+  '...oo...',
+];
+
+/** Phaser texture of a fish (faces left). */
+export function fishTexture(scene, id, fish) {
+  return ensure(scene, `fish_${id}`, FISH_ART, { o: BASE.o, e: BASE.e, b: fish.b, s: fish.s });
+}
+
+/** Canvas of a fish (or the token) for HTML panels, `scale` px per pixel. */
+export function fishCanvas(fish, scale = 4) {
+  if (!fish) return drawToCanvas(TOKEN_ART, { o: BASE.o, b: '#b9a8e6', l: '#e6dcff' }, scale);
+  return drawToCanvas(FISH_ART, { o: BASE.o, e: BASE.e, b: fish.b, s: fish.s }, scale);
+}
+
 const HEART_BUBBLE = [
   'ooooooooo',
   'owwwwwwwo',

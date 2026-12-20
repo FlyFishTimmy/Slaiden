@@ -113,3 +113,56 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--pink); outl
 }
 kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 0 5px; }
 #chat-form { position: absolute; bottom: 140px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); pointer-events: auto; }
+
+/* ---------- Fishing ---------- */
+.fish-panel {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); pointer-events: auto; cursor: pointer;
+  width: min(420px, calc(100% - 24px)); background: var(--cream); border: 4px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.fish-hint { font-weight: 800; font-size: 15px; text-align: center; }
+.fish-hint.bite { font-family: 'Pixelify Sans', monospace; font-size: 22px; color: var(--pink-ink); animation: wiggle .25s infinite alternate; }
+@keyframes wiggle { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .fish-hint.bite { animation: none; } }
+.reel-bar { position: relative; height: 26px; background: #cfeefe; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.reel-zone { position: absolute; top: 0; bottom: 0; background: #6cc4a1; border-left: 3px solid #2f6e57; border-right: 3px solid #2f6e57; }
+.reel-mark { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: var(--ink); border-radius: 3px; }
+.catch-card {
+  position: absolute; top: 84px; left: 50%; transform: translateX(-50%); pointer-events: auto;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  background: var(--cream); border: 4px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 12px 18px;
+  max-width: calc(100% - 24px);
+}
+.catch-art, .bag-row canvas { image-rendering: pixelated; }
+.catch-title { font-family: 'Pixelify Sans', monospace; font-size: 24px; font-weight: 700; }
+.catch-sub, .bag-sub { font-size: 14px; font-weight: 600; }
+.rarity { font-weight: 800; }
+.catch-keep, .bag-btns button {
+  font-family: 'Pixelify Sans', monospace; font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer;
+  background: var(--mint); border: 3px solid var(--ink); border-radius: 10px; min-height: 44px; padding: 0 12px;
+}
+
+/* ---------- Aquarium close-up ---------- */
+.aquarium-panel {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); pointer-events: auto;
+  width: min(560px, calc(100% - 24px)); background: rgba(255, 246, 234, .95); border: 4px solid var(--ink); border-radius: 14px;
+  padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; text-align: center;
+}
+.aq-title { font-family: 'Pixelify Sans', monospace; font-size: 22px; font-weight: 700; }
+.aq-info { font-size: 15px; font-weight: 600; min-height: 1.4em; }
+.aq-hint { font-size: 13px; color: var(--ink-soft); }
+
+/* ---------- Bag (modal) ---------- */
+.modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(74, 58, 79, .45); }
+.modal-card { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; }
+.modal-head h2 { margin: 0; font-family: 'Pixelify Sans', monospace; font-size: 32px; }
+.btn.small { min-height: 44px; font-size: 16px; }
+.bag-aquarium { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.bag-list { display: flex; flex-direction: column; gap: 10px; }
+.bag-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 8px 12px; }
+.bag-info { flex: 1 1 140px; }
+.bag-name { font-family: 'Pixelify Sans', monospace; font-size: 20px; font-weight: 700; }
+.bag-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.bag-btns button:first-child { background: #cfeefe; }
+.bag-empty { margin: 8px 0; font-weight: 600; }

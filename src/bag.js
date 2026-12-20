@@ -1,0 +1,74 @@
+// The Bag: everything you're carrying (fish for now). Sell for coins, or keep
+// a fish in the Pet House aquarium.
+
+import { FISH, RARITY_COLOR } from './fishing.js';
+import { fishCanvas } from './sprites.js';
+import { keepFish, aquariumFish } from './aquarium.js';
+import { INTERIOR } from './interior.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function setupBag(session) {
+  const panel = $('bag-panel');
+  const list = $('bag-list');
+  const { store, ui } = session;
+
+  const sell = (id, n) => {
+    if (store.spend(`fish_${id}`, n)) store.add('coins', FISH[id].value * n);
+  };
+
+  function render() {
+    if (panel.hidden) return;
+    list.innerHTML = '';
+    const rows = Object.entries(FISH).map(([id, f]) => [id, f, store.balance(`fish_${id}`)]).filter(([, , n]) => n > 0);
+    $('bag-aquarium').textContent = `Aquarium: ${aquariumFish(store).length} / ${INTERIOR.TANK_CAPACITY} fish`;
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'bag-empty';
+      empty.textContent = 'Your bag is empty. Go fishing off the dock!';
+      list.append(empty);
+      $('bag-sell-all').hidden = true;
+      return;
+    }
+    let total = 0;
+    for (const [id, f, n] of rows) {
+      total += f.value * n;
+      const row = document.createElement('div');
+      row.className = 'bag-row';
+      const art = fishCanvas(f, 4);
+      const info = document.createElement('div');
+      info.className = 'bag-info';
+      const name = document.createElement('div');
+      name.className = 'bag-name';
+      name.textContent = `${f.name} × ${n}`;
+      const sub = document.createElement('div');
+      sub.className = 'bag-sub';
+      const tag = document.createElement('span');
+      tag.style.color = RARITY_COLOR[f.rarity];
+      tag.className = 'rarity';
+      tag.textContent = f.rarity;
+      sub.append(tag, ` · ${f.value} coins each`);
+      info.append(name, sub);
+      const btns = document.createElement('div');
+      btns.className = 'bag-btns';
+      const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; btns.append(b); };
+      mk('Keep', () => { const err = keepFish(store, id, session.profile.name); ui.toast(err || `${f.name} is swimming in the aquarium!`); });
+      mk('Sell 1', () => sell(id, 1));
+      if (n > 1) mk(`Sell all`, () => sell(id, n));
+      row.append(art, info, btns);
+      list.append(row);
+    }
+    const all = $('bag-sell-all');
+    all.hidden = false;
+    all.textContent = `Sell all fish · ${total} coins`;
+    all.onclick = () => { for (const [id, , n] of rows) sell(id, n); };
+  }
+
+  store.onChange(render);
+  const open = () => { panel.hidden = false; session.typing = true; render(); $('bag-close').focus(); };
+  const close = () => { panel.hidden = true; session.typing = false; };
+  $('bag-close').onclick = close;
+  panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
+  return { open, close, toggle: () => (panel.hidden ? open() : close()) };
+}

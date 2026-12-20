@@ -14,6 +14,9 @@ export const INTERIOR = {
   DOOR: { x: 80, y: 96, w: 18, h: 14 },        // walk down onto the mat to leave
   SHRINE: { x: 89, y: 46 },                    // stand near to use the egg shrine
   SPAWN: { x: 89, y: 99 },
+  TANK: { x: 12, y: 7, w: 53, h: 20 },         // aquarium water (fish swim in here)
+  TANK_SPOT: { x: 38, y: 47 },                 // stand here to look into the aquarium
+  TANK_CAPACITY: 16,
 };
 
 export function buildInterior(opts = {}) {
@@ -58,14 +61,14 @@ export function buildInterior(opts = {}) {
     rect(cx - 7, cy + 8, 15, 2, WOOD.l); rect(cx - 7, cy + 9, 15, 1, WOOD.d);
     for (let k = 0; k < 6; k++) { px(cx - 5 + k * 2, cy + 7, k % 2 ? '#ff8a7a' : '#ff9fb2'); px(cx - 4 + k * 2, cy + 7, '#57a254'); }
   };
-  win(30, 13); win(148, 13);
+  win(148, 13);
 
   // bunting across the wall
   const FL = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'];
   const sag = (x) => 4 + Math.round(3 * Math.sin(Math.PI * (x - 8) / 162));
   for (let x = 8; x <= 170; x++) px(x, sag(x), WOOD.d);
   for (let i = 0, x = 12; x < 166; x += 9, i++) {
-    if (x > 66 && x < 112) continue; // keep the shrine arch clear
+    if (x < 70 || (x > 66 && x < 112)) continue; // keep the aquarium and shrine clear
     const y = sag(x + 2) + 1, c = FL[i % 4];
     for (let r = 0; r < 4; r++) rect(x + r, y + r, 5 - 2 * r > 0 ? 5 - 2 * r : 1, 1, c);
     px(x, y, shade(c, 0.15));
@@ -183,11 +186,31 @@ export function buildInterior(opts = {}) {
     rect(10, 91, 19, 6, '#8a5432'); for (let x = 10; x < 29; x += 2) rect(x, 92, 1, 4, '#b8743c'); rect(10, 91, 19, 1, '#b8743c'); rect(10, 96, 19, 1, '#6b4430');
   }, { x: 9, y: 92, w: 21, h: 6 });
 
-  // floor lamp
-  add(47, () => shE(16, 47, 4, 1.5), () => {
-    rect(10, 45, 7, 2, INK); rect(13, 22, 1, 23, INK);
-    rect(8, 16, 11, 7, '#c98a6a'); rect(9, 16, 9, 6, '#ffd98a'); rect(9, 16, 9, 1, '#fff0bf'); rect(8, 22, 11, 1, '#b8743c');
-  }, { x: 9, y: 43, w: 9, h: 5 });
+  // aquarium: a long tank on a wooden cabinet against the back wall
+  add(42, () => shR(12, 42, 57, 2), () => {
+    const T = INTERIOR.TANK;
+    rect(10, 4, 57, 2, '#82d2b2'); rect(10, 4, 57, 1, '#c8f4e2');                  // lid
+    rect(10, 6, 57, 24, '#2f6e57');                                                // frame
+    for (let y = T.y; y < T.y + T.h; y++) {                                        // water, deeper toward the bottom
+      const c = y === T.y ? '#c8effd' : y < T.y + 8 ? '#7cc8ec' : y < T.y + 14 ? '#62b8e3' : '#52a6d9';
+      rect(T.x, y, T.w, 1, c);
+    }
+    for (let x = T.x; x < T.x + T.w; x++) {                                        // sand
+      const sy = T.y + T.h - 3 + (x % 7 === 0 ? -1 : 0);
+      for (let y = sy; y < T.y + T.h; y++) px(x, y, (x * 3 + y) % 5 === 0 ? '#d9bf8c' : '#ead6a6');
+    }
+    const weed = (wx, h, c) => { for (let k = 0; k < h; k++) px(wx + (Math.floor(k / 2) % 2), T.y + T.h - 3 - k, k % 3 === 0 ? '#9fe07a' : c); };
+    weed(16, 11, '#57a254'); weed(19, 7, '#3f7f47'); weed(58, 12, '#57a254'); weed(61, 8, '#3f7f47'); weed(46, 6, '#57a254');
+    // tiny castle
+    rect(37, 18, 9, 7, '#ff9fb2'); rect(37, 18, 9, 1, '#ffd6df'); rect(37, 16, 2, 2, '#ff9fb2'); rect(40, 16, 3, 2, '#ff9fb2'); rect(44, 16, 2, 2, '#ff9fb2');
+    rect(40, 21, 3, 4, '#4a3a4f'); px(41, 20, '#4a3a4f');
+    ell(28, 24, 3, 1.6, '#9c968c'); ell(27.5, 23.5, 2, 1, '#c4beb2');
+    [[24, 12], [25, 9], [52, 14], [53, 10], [33, 8]].forEach(([bx, by]) => px(bx, by, '#e8fbff'));
+    // cabinet
+    rect(10, 29, 57, 13, WOOD.dd);
+    rect(11, 30, 55, 3, WOOD.l); rect(11, 33, 55, 8, WOOD.m);
+    for (let x = 12; x < 64; x += 18) { rect(x, 34, 16, 6, WOOD.l); rect(x, 39, 16, 1, WOOD.d); rect(x + 7, 36, 2, 1, WOOD.dd); }
+  }, { x: 9, y: 37, w: 59, h: 6 });
 
   // potted plant by the counter
   add(45, () => shE(119, 45, 5, 1.5), () => {
@@ -222,7 +245,7 @@ export function buildInterior(opts = {}) {
   const result = {
     W, H, ground, sprites, solids,
     // [x, y, radius, minimum alpha]: the shrine always glows a little
-    lights: [[30, 13, 14, 0], [148, 13, 14, 0], [13, 19, 16, 0.25], [89, 24, 18, 0.45]],
+    lights: [[148, 13, 14, 0], [38, 17, 22, 0.3], [89, 24, 18, 0.45]],
   };
 
   if (opts.flat) {

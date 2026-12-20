@@ -1,7 +1,9 @@
 import { WalkScene } from './WalkScene.js';
 import { INTERIOR, buildInterior } from './interior.js';
-import { gridToCanvas, petTexture } from './sprites.js';
+import { gridToCanvas, petTexture, fishTexture } from './sprites.js';
 import { addLighting } from './lighting.js';
+import { FISH, RARITY_COLOR } from './fishing.js';
+import { aquariumFish, fishPose } from './aquarium.js';
 
 const ZOOM = 7;
 const FEET = { w: 10, h: 3 };
@@ -39,10 +41,20 @@ export class PetHouseScene extends WalkScene {
     };
 
     this.makeShrinePrompt();
+    this.setupAquarium();
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.shrinePrompt)) return;
+      if (over.includes(this.shrinePrompt) || over.includes(this.tankPrompt)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
+      if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
+      this.path = null;
+      // Tapping the tank walks over to it.
+      const T = INTERIOR.TANK;
+      if (wp.x >= T.x - 2 && wp.x < T.x + T.w + 2 && wp.y < 42) {
+        this.moveTarget = { ...INTERIOR.TANK_SPOT };
+        this.wantsTank = true;
+        return;
+      }
       const B = INTERIOR.BOUNDS, D = INTERIOR.DOOR;
       // Tapping the door mat walks out.
       if (wp.x >= D.x && wp.x < D.x + D.w && wp.y >= D.y) {
@@ -54,8 +66,15 @@ export class PetHouseScene extends WalkScene {
       this.wantsDoor = false;
     });
     for (const key of ['SPACE', 'E']) {
-      this.keys[key].on('down', () => { if (!this.session.typing && this.nearShrine()) this.useShrine(); });
+      this.keys[key].on('down', () => {
+        if (this.session.typing) return;
+        if (this.viewing) this.leaveAquarium();
+        else if (this.nearTank()) this.viewAquarium();
+        else if (this.nearShrine()) this.useShrine();
+      });
     }
+    this.input.keyboard.addKey('ESC', false).on('down', () => { if (this.viewing) this.leaveAquarium(); });
+    this.events.once('shutdown', () => { document.getElementById('aquarium-panel').hidden = true; });
   }
 
   // ---------- egg shrine ----------
@@ -80,6 +99,100 @@ export class PetHouseScene extends WalkScene {
     this.session.ui.toast?.('Hatching eggs arrives with the Pets update!');
   }
 
+  // ---------- aquarium ----------
+  setupAquarium() {
+    this.fishSprites = new Map(); // entity id -> image
+    // Glass highlights sit in front of the fish.
+    const T = INTERIOR.TANK, g = this.add.graphics().setDepth(42.9);
+    g.fillStyle(0xffffff, 0.22);
+    for (const [x0, w] of [[T.x + 3, 2], [T.x + 7, 1], [T.x + 34, 2]]) {
+      for (let k = 0; k < 9; k++) g.fillRect(x0 + k, T.y + 2 + k, w, 1);
+    }
+    this.tankPrompt = this.makePrompt('Aquarium · Space to look closer', 38, 13, () => (this.nearTank() ? this.viewAquarium() : null));
+  }
+
+  syncFish() {
+    const fish = aquariumFish(this.session.store);
+    const seen = new Set();
+    const now = Date.now();
+    for (const f of fish) {
+      seen.add(f.id);
+      let img = this.fishSprites.get(f.id);
+      if (!img) {
+        img = this.add.image(0, 0, fishTexture(this, f.species, FISH[f.species])).setDepth(42.5);
+        img.fishData = f;
+        this.fishSprites.set(f.id, img);
+      }
+      const pose = fishPose(f.id, now);
+      img.setPosition(pose.x, pose.y).setFlipX(pose.faceRight);
+    }
+    for (const [id, img] of this.fishSprites) if (!seen.has(id)) { img.destroy(); this.fishSprites.delete(id); }
+    this.fishCount = fish.length;
+  }
+
+  nearTank() {
+    const c = this.me.container, S = INTERIOR.TANK_SPOT;
+    return Math.abs(c.x - S.x) < 26 && c.y < S.y + 8;
+  }
+
+  viewAquarium() {
+    if (this.viewing) return;
+    this.viewing = true;
+    this.frozen = true;
+    this.moveTarget = null;
+    this.me.sprite.setFlipX(false);
+    const cam = this.cameras.main, T = INTERIOR.TANK;
+    cam.stopFollow();
+    cam.pan(T.x + T.w / 2, T.y + T.h / 2 + 1, 650, 'Sine.easeInOut');
+    cam.zoomTo(Math.min(this.scale.width / (T.w + 4), this.scale.height / (T.h + 8)), 650, 'Sine.easeInOut');
+    for (const a of [this.me, ...this.actors.values()]) a.ui.setVisible(false);
+    this.tankPrompt.setVisible(false);
+    this.renderAquariumPanel();
+    document.getElementById('aquarium-panel').hidden = false;
+  }
+
+  leaveAquarium() {
+    if (!this.viewing) return;
+    this.viewing = false;
+    this.frozen = false;
+    const cam = this.cameras.main;
+    cam.zoomTo(7, 500, 'Sine.easeInOut');
+    cam.pan(this.me.container.x, this.me.container.y, 500, 'Sine.easeInOut', false, (c, progress) => {
+      if (progress === 1) cam.startFollow(this.me.container, true, 0.12, 0.12);
+    });
+    for (const a of [this.me, ...this.actors.values()]) a.ui.setVisible(true);
+    document.getElementById('aquarium-panel').hidden = true;
+    this.selectedFish = null;
+  }
+
+  renderAquariumPanel(info) {
+    const n = this.fishCount ?? aquariumFish(this.session.store).length;
+    document.getElementById('aq-title').textContent = `Our aquarium · ${n} / ${INTERIOR.TANK_CAPACITY} fish`;
+    const line = document.getElementById('aq-info');
+    line.innerHTML = '';
+    if (info) {
+      const f = FISH[info.species];
+      const tag = document.createElement('span');
+      tag.className = 'rarity';
+      tag.style.color = RARITY_COLOR[f.rarity];
+      tag.textContent = f.rarity;
+      line.append(`${f.name} · `, tag, ` · kept by ${info.keptBy} on ${info.day}`);
+    } else {
+      line.textContent = n ? 'Tap a fish to see who caught it.' : 'It\'s empty! Catch fish at the dock, then choose “Keep in aquarium”.';
+    }
+  }
+
+  inspectFishAt(x, y) {
+    let best = null, bestD = 7;
+    for (const img of this.fishSprites.values()) {
+      const d = Math.hypot(img.x - x, img.y - y);
+      if (d < bestD) { best = img; bestD = d; }
+    }
+    this.selectedFish = best?.fishData || null;
+    this.renderAquariumPanel(this.selectedFish);
+    if (best) this.tweens.add({ targets: best, scaleX: 1.25, scaleY: 1.25, yoyo: true, duration: 160 });
+  }
+
   // ---------- movement ----------
   free(x, y) {
     const B = INTERIOR.BOUNDS;
@@ -98,7 +211,11 @@ export class PetHouseScene extends WalkScene {
     const { dy } = this.updateWalk(time, delta);
     this.updatePet(Math.min(delta, 100) / 1000);
     this.updateLighting();
-    this.shrinePrompt.setVisible(this.nearShrine());
+    this.syncFish();
+    if (this.wantsTank && !this.moveTarget) { this.wantsTank = false; if (this.nearTank()) this.viewAquarium(); }
+    this.shrinePrompt.setVisible(!this.viewing && this.nearShrine());
+    this.tankPrompt.setVisible(!this.viewing && this.nearTank());
+    if (this.viewing && this.fishCount !== this.lastPanelCount) { this.lastPanelCount = this.fishCount; this.renderAquariumPanel(this.selectedFish); }
     if (this.atDoor() && (dy > 0 || (this.wantsDoor && !this.moveTarget))) {
       this.goTo('valley', { x: 240, y: 124 });
     }

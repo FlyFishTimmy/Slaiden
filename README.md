@@ -19,7 +19,7 @@ and decorate a shared home together.
 2. Click **Copy invite** (top right) and send the link to your partner.
 3. They open the link and click **Join**.
 
-Controls: WASD / arrows or click to walk · `1`–`4` emotes · `Enter` to chat.
+Controls: WASD / arrows or click to walk · `Space` doors, fishing and the aquarium · `B` bag · `1`–`4` emotes · `Enter` to chat.
 
 ## Run locally
 
@@ -46,7 +46,13 @@ The game will be at `https://<your-user>.github.io/Slaiden/`.
    - ✅ Shared save (`src/save.js`): coins, tokens, items, pets and furniture, saved in each browser and
      merged when you reconnect, so progress made while playing alone is never lost. Rooms start with
      100 coins, 3 tokens and Mochi. Keep using the same room code: the save belongs to it.
-   - A first job (fishing), a shop
+   - ✅ Fishing (`src/fishing.js`): cast from the end of the dock, react to the bite, stop the marker in
+     the zone. 6 fish from Common to Legendary (Moonfish only at night), lost tokens, and a bonus for
+     fishing side by side (faster bites, rarer fish, double catches).
+   - ✅ Bag (`B`): sell fish for coins, or keep them.
+   - ✅ Aquarium in the Pet House (`src/aquarium.js`): kept fish swim in a big shared tank (16 fish).
+     Walk up and press Space to look closer; tap a fish to see who kept it and when.
+   - A shop
 3. Pets: eggs bought with tokens, rarities, traits, pets wandering the house
 4. Decorating: place furniture, comfort, pet happiness
 5. Adventures: turn-based battles with your pets
