@@ -4,6 +4,7 @@ import { gridToCanvas, petTexture, fishTexture, sparkleTexture, bubbleTexture } 
 import { addLighting } from './lighting.js';
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { aquariumFish, fishPose } from './aquarium.js';
+import { openAnimalCard } from './cards.js';
 
 const ZOOM = 7;
 const VIEW_ZOOM = 13; // looking closely at the glass
@@ -46,12 +47,13 @@ export class PetHouseScene extends WalkScene {
       shadow: this.add.ellipse(sx + 1, sy, 11, 3, 0x3a2a5c, 0.3),
       slot: -1, target: { x: sx, y: sy }, path: [],
     };
+    this.makeAnimal(this.pet.sprite, 'pets', 'mochi', () => this.session.store.get('pets', 'mochi')?.name);
 
     this.makeShrinePrompt();
     this.setupAquarium();
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.shrinePrompt) || over.includes(this.tankPrompt)) return;
+      if (over.includes(this.shrinePrompt) || over.includes(this.tankPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
       this.path = null;
@@ -233,7 +235,7 @@ export class PetHouseScene extends WalkScene {
       tag.textContent = f.rarity;
       line.append(`${info.name || f.name} · `, tag, ` · kept by ${info.keptBy} on ${info.day}`);
     } else {
-      line.textContent = n ? 'Tap a fish to see who caught it.' : 'It\'s empty! Catch fish at the dock, then choose “Keep in aquarium”.';
+      line.textContent = n ? 'Tap a fish to open its card.' : 'It\'s empty! Catch fish at the dock, then choose “Keep in aquarium”.';
     }
   }
 
@@ -245,7 +247,9 @@ export class PetHouseScene extends WalkScene {
     }
     this.selectedFish = best?.fishData || null;
     this.renderAquariumPanel(this.selectedFish);
-    if (best) this.tweens.add({ targets: best, scaleX: 1.3, scaleY: 1.3, yoyo: true, duration: 160 });
+    if (!best) return;
+    this.tweens.add({ targets: best, scaleX: 1.3, scaleY: 1.3, yoyo: true, duration: 160 });
+    openAnimalCard(this.session, 'aquarium', best.fishData.id);
   }
 
   // ---------- movement ----------
@@ -295,6 +299,7 @@ export class PetHouseScene extends WalkScene {
     const dt = Math.min(delta, 100) / 1000;
     const { dy } = this.updateWalk(time, delta);
     this.updatePet(dt);
+    this.updateAnimalTags();
     this.updateLighting();
     this.syncFish(time);
     if (this.viewing && !this.session.typing) {

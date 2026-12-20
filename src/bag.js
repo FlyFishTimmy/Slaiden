@@ -5,6 +5,7 @@ import { FISH, RARITY_COLOR } from './fishing.js';
 import { fishCanvas } from './sprites.js';
 import { keepFish, aquariumFish } from './aquarium.js';
 import { INTERIOR } from './interior.js';
+import { openAnimalCard } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,7 +54,11 @@ export function setupBag(session) {
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
       const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; btns.append(b); };
-      mk('Keep', () => { const err = keepFish(store, id, session.profile.name); ui.toast(err || `${f.name} is swimming in the aquarium!`); });
+      mk('Keep', () => {
+        const kept = keepFish(store, id, session.profile.name);
+        if (kept.error) ui.toast(kept.error);
+        else openAnimalCard(session, 'aquarium', kept.id, { naming: true });
+      });
       mk('Sell 1', () => sell(id, 1));
       if (n > 1) mk(`Sell all`, () => sell(id, n));
       row.append(art, info, btns);
@@ -67,9 +72,9 @@ export function setupBag(session) {
 
   store.onChange(render);
   const open = () => { panel.hidden = false; session.typing = true; render(); $('bag-close').focus(); };
-  const close = () => { panel.hidden = true; session.typing = false; };
+  const close = () => { if (!$('animal-panel').hidden) return; panel.hidden = true; session.typing = false; };
   $('bag-close').onclick = close;
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && $('animal-panel').hidden) close(); });
   return { open, close, toggle: () => (panel.hidden ? open() : close()) };
 }

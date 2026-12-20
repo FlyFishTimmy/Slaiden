@@ -6,6 +6,7 @@
 import { fishCanvas } from './sprites.js';
 import { gameTime } from './lighting.js';
 import { keepFish } from './aquarium.js';
+import { openAnimalCard } from './cards.js';
 
 export const RARITY_COLOR = { Common: '#8a96a3', Uncommon: '#4fae6e', Rare: '#3f8de0', Epic: '#a463dd', Legendary: '#e39a26' };
 const ZONE = { Common: 0.3, Uncommon: 0.24, Rare: 0.18, Epic: 0.13, Legendary: 0.09 };
@@ -73,9 +74,10 @@ function showCatch(id, count, together, session) {
     keep.className = 'catch-keep';
     keep.textContent = 'Keep in aquarium';
     keep.onclick = () => {
-      const err = keepFish(session.store, id, session.profile.name);
-      session.ui.toast(err || `${fish.name} is swimming in the Pet House aquarium!`);
+      const kept = keepFish(session.store, id, session.profile.name);
       card.hidden = true;
+      if (kept.error) session.ui.toast(kept.error);
+      else openAnimalCard(session, 'aquarium', kept.id, { naming: true });
     };
     card.append(keep);
   }

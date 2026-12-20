@@ -150,6 +150,7 @@ async function start(code) {
     btn.addEventListener('click', () => (btn.textContent === 'Bag' ? bag.toggle() : toast(`${btn.textContent} is coming soon!`)));
   });
   window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || !$('animal-panel').hidden) return;
     if (e.key.toLowerCase() === 'b' && (!session.typing || !$('bag-panel').hidden) && $('chat-form').hidden) bag.toggle();
   });
   tickClock();

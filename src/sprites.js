@@ -103,10 +103,10 @@ export const HAIR = ['#7a5240', '#ff9fb2', '#2e2433', '#f2c46d', '#b9a8e6', '#e5
 export const SHIRT = ['#8fb8ff', '#ffd27f', '#b8e3d0', '#ff8fab', '#b9a8e6', '#fffaf3'];
 
 export const PETS = {
-  mochi: { art: 'blob', b: '#c9f0e0', s: '#9fd9c2' },
-  pip: { art: 'cat', b: '#ffd6a5', s: '#f2b77e' },
-  bun: { art: 'bunny', b: '#f2e9ff', s: '#cdbdf2' },
-  ember: { art: 'fox', b: '#ff9f68', s: '#e57f48' },
+  mochi: { name: 'Cloud Blob', art: 'blob', b: '#c9f0e0', s: '#9fd9c2' },
+  pip: { name: 'Tabby Cat', art: 'cat', b: '#ffd6a5', s: '#f2b77e' },
+  bun: { name: 'Lop Bunny', art: 'bunny', b: '#f2e9ff', s: '#cdbdf2' },
+  ember: { name: 'Ember Fox', art: 'fox', b: '#ff9f68', s: '#e57f48' },
 };
 
 // Every fish has its own shape; rarer fish are bigger, fancier and cuter.

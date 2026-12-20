@@ -1,6 +1,6 @@
 import { WalkScene } from './WalkScene.js';
 import { buildWorld } from './world.js';
-import { gridToCanvas, petTexture, heartBubbleTexture } from './sprites.js';
+import { gridToCanvas, petTexture, heartBubbleTexture, PETS } from './sprites.js';
 import { addLighting } from './lighting.js';
 import { Fishing } from './fishing.js';
 
@@ -64,7 +64,7 @@ export class ValleyScene extends WalkScene {
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt)) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
       const wp = cam.getWorldPoint(p.x, p.y);
@@ -98,6 +98,8 @@ export class ValleyScene extends WalkScene {
       return { sprite: at(id, x, y), phase: i * 1.7 };
     });
     this.bunHeart = this.add.image(288, 137, heartBubbleTexture(this)).setOrigin(0.5, 1).setDepth(9500);
+    this.makeAnimal(this.mochi.sprite, 'pets', 'mochi', () => this.session.store.get('pets', 'mochi')?.name);
+    ['pip', 'bun', 'ember'].forEach((id, i) => this.makeAnimal(this.yardPets[i].sprite, 'visitor', id, () => `${PETS[id].name} · visitor`));
   }
 
   updatePets(time, dt) {
@@ -181,6 +183,7 @@ export class ValleyScene extends WalkScene {
     if (this.leaving) return;
     const { dy } = this.updateWalk(time, delta);
     this.updatePets(time, Math.min(delta, 100) / 1000);
+    this.updateAnimalTags();
     this.updateLighting();
     if (this.me.moving && this.fishing.active) this.fishing.cancel();
     this.fishing.update(time);

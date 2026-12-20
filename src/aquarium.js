@@ -12,15 +12,15 @@ export function aquariumFish(store) {
   return store.list('aquarium').filter((f) => FISH[f.species]).sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** Moves one fish of `species` from the bag into the aquarium. Returns an error message, or null on success. */
+/** Moves one fish of `species` from the bag into the aquarium. Returns { id } on success, or { error }. */
 export function keepFish(store, species, keeperName) {
-  if (aquariumFish(store).length >= INTERIOR.TANK_CAPACITY) return 'The aquarium is full!';
-  if (!store.spend(`fish_${species}`, 1)) return 'No fish of that kind in the bag.';
+  if (aquariumFish(store).length >= INTERIOR.TANK_CAPACITY) return { error: 'The aquarium is full!' };
+  if (!store.spend(`fish_${species}`, 1)) return { error: 'No fish of that kind in the bag.' };
   const uid = `${deviceId().slice(0, 8)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   store.put('aquarium', uid, {
     species, keptBy: keeperName || 'Someone', day: clockLabel().date,
   });
-  return null;
+  return { id: uid };
 }
 
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };

@@ -1,4 +1,5 @@
 import { playerTextures } from './sprites.js';
+import { openAnimalCard } from './cards.js';
 
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
 const INK = 0x4a3a4f, CREAM = 0xfff6ea, SHADOW = 0x3a2a5c;
@@ -16,6 +17,7 @@ export class WalkScene extends Phaser.Scene {
     this.spawn = data.spawn;
     // Phaser reuses scene objects between visits, so reset per-visit flags.
     this.leaving = false;
+    this.animalTags = [];
     this.wantsDoor = false;
   }
 
@@ -206,6 +208,42 @@ export class WalkScene extends Phaser.Scene {
   }
 
   /** A dark chip with an arrow, floating at (x, y) in the world. Hidden until shown. */
+  /**
+   * Makes an animal sprite tappable (opens its animal card) and gives it a name
+   * tag that shows when you're close or hovering. `name()` is read every frame,
+   * so renames show up right away.
+   */
+  makeAnimal(sprite, type, id, name) {
+    sprite.isAnimal = true;
+    sprite.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+      if (!this.frozen) openAnimalCard(this.session, type, id);
+    });
+    sprite.on('pointerover', () => (sprite.hovered = true)).on('pointerout', () => (sprite.hovered = false));
+    const t = this.uiText('', 12, { color: '#4a3a4f' }).setOrigin(0.5, 1);
+    const bg = this.add.graphics();
+    const tag = this.add.container(0, 0, [bg, t]).setDepth(UI_DEPTH).setVisible(false);
+    (this.animalTags ||= []).push({ sprite, tag, t, bg, name, shown: null });
+  }
+
+  updateAnimalTags() {
+    const z = this.zoom, me = this.me.container;
+    for (const a of this.animalTags || []) {
+      const near = Phaser.Math.Distance.Between(me.x, me.y, a.sprite.x, a.sprite.y) < 22;
+      const show = !this.frozen && (near || a.sprite.hovered);
+      a.tag.setVisible(show);
+      if (!show) continue;
+      const name = String(a.name() || '').slice(0, 24);
+      if (name !== a.shown) {
+        a.shown = name;
+        a.t.setText(name);
+        const w = a.t.width + 10 / z, h = a.t.height + 4 / z;
+        a.bg.clear().fillStyle(CREAM, 0.95).fillRoundedRect(-w / 2, -h, w, h, 5 / z).lineStyle(1.5 / z, INK).strokeRoundedRect(-w / 2, -h, w, h, 5 / z);
+        a.t.setY(-2 / z);
+      }
+      a.tag.setPosition(a.sprite.x, a.sprite.y - a.sprite.height - 1);
+    }
+  }
+
   makePrompt(text, x, y, onTap) {
     const z = this.zoom;
     const t = this.uiText(text, 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
