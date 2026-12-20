@@ -109,14 +109,95 @@ export const PETS = {
   ember: { art: 'fox', b: '#ff9f68', s: '#e57f48' },
 };
 
-const FISH_ART = [
-  '..oooo....',
-  '.obbbbo.oo',
-  'obebbbbobo',
-  'obbbsssobo',
-  '.osssso.oo',
-  '..oooo....',
-];
+// Every fish has its own shape; rarer fish are bigger, fancier and cuter.
+// All face left. Letters: o outline, b body, s belly, d markings, f fins,
+// e eye, w eye shine, c blush, m whiskers / moon, h highlight, r patches.
+export const FISH_SPRITES = {
+  minnow: {
+    rows: [
+      '..oooo..o',
+      '.obbbbofo',
+      'obebbbbfo',
+      '.ossssofo',
+      '..oooo..o',
+    ],
+    pal: { o: '#5b6b80', b: '#b8c7d9', s: '#eef3f9', f: '#9fb0c4', e: '#2b2f3a' },
+  },
+  carp: {
+    rows: [
+      '....ooooo....',
+      '..oobdbdbo.oo',
+      '.obbbbbbbbofo',
+      'oebbdbdbbbbfo',
+      'mossssssssofo',
+      '.moossssoo.oo',
+      '....oooo.....',
+    ],
+    pal: { o: '#5c4020', b: '#c9a26b', d: '#a87f4a', s: '#efdcb5', f: '#b58c55', e: '#2a1f14', m: '#8a6a40' },
+  },
+  sunfish: {
+    rows: [
+      '....oooooo...',
+      '..oofffffoo..',
+      '.obbbbbbbbbo.',
+      'obedbbbbbbboo',
+      'odbbbbbbbbbfo',
+      'odsssssssssfo',
+      '.osssssssssoo',
+      '..oosssssoo..',
+      '....oooooo...',
+    ],
+    pal: { o: '#8a4a12', b: '#ffb347', s: '#ffe08a', d: '#4f9ad8', f: '#ff8a3a', e: '#2a1a0a' },
+  },
+  koi: {
+    rows: [
+      '....ooooo.......',
+      '..oobbrrbo....oo',
+      '.obbrrrbbbo..off',
+      'obewbbrrbbbbooff',
+      'obbbbbbbrrbbbfff',
+      '.osssbbbbbbooff.',
+      '..oosssssoo..off',
+      '....ooooo.....oo',
+    ],
+    pal: { o: '#7a3a34', b: '#fff6ea', r: '#ff5a3c', s: '#ffe9dc', f: '#ffb3a0', e: '#2a1a1a', w: '#ffffff' },
+  },
+  moonfish: {
+    rows: [
+      '.....oooooo.....',
+      '...oobbbbbboo...',
+      '..obbbbbbbbbbo..',
+      '.obeewbbbmmbbbo.',
+      '.obeebbbmbbbbbof',
+      'obbbbbbbmbbbbbff',
+      'obcbbbbbbmmbbbff',
+      '.osbbbbbbbbbbsof',
+      '.osssssssssssoof',
+      '..oosssssssoo..f',
+      '....oooooooff..f',
+      '...........fff..',
+    ],
+    pal: { o: '#3e3a7a', b: '#a9b4f0', s: '#dfe3ff', m: '#fff3b0', f: '#c9b8ff', e: '#1f1b33', w: '#ffffff', c: '#ff9fd2' },
+  },
+  goldkoi: {
+    rows: [
+      '......o.o.o...........',
+      '.....ogpgpgo..........',
+      '....oobbbbbboo....oooo',
+      '..oobhhbbbbdbbo..offft',
+      '.obhhbbbdbbbbdbbo.offo',
+      'obeewbbdbbbbdbbbbooffo',
+      'obeebbbbbbdbbbbdbbbffo',
+      'mobcbbbbdbbbbdbbbooffo',
+      '.mossssssssssssoo.offo',
+      '..oossfsssssoo...offft',
+      '....ooffoooo.....oooo.',
+      '......ff..............',
+    ],
+    pal: { o: '#8a4a00', b: '#ffcf4a', h: '#fff6c8', d: '#f0a020', s: '#fff0b0', f: '#ff9f1c', t: '#ffe066', e: '#3b2408', w: '#ffffff', c: '#ff9fb2', g: '#ffe066', p: '#ff6fa8', m: '#c87a10' },
+  },
+};
+
 
 const TOKEN_ART = [
   '...oo...',
@@ -130,14 +211,23 @@ const TOKEN_ART = [
 ];
 
 /** Phaser texture of a fish (faces left). */
-export function fishTexture(scene, id, fish) {
-  return ensure(scene, `fish_${id}`, FISH_ART, { o: BASE.o, e: BASE.e, b: fish.b, s: fish.s });
+export function fishTexture(scene, id) {
+  const f = FISH_SPRITES[id];
+  return ensure(scene, `fish_${id}`, f.rows, f.pal);
 }
 
-/** Canvas of a fish (or the token) for HTML panels, `scale` px per pixel. */
-export function fishCanvas(fish, scale = 4) {
-  if (!fish) return drawToCanvas(TOKEN_ART, { o: BASE.o, b: '#b9a8e6', l: '#e6dcff' }, scale);
-  return drawToCanvas(FISH_ART, { o: BASE.o, e: BASE.e, b: fish.b, s: fish.s }, scale);
+/** Canvas of a fish (or the token, when id is null) for HTML panels, `scale` px per pixel. */
+export function fishCanvas(id, scale = 4) {
+  if (!id || !FISH_SPRITES[id]) return drawToCanvas(TOKEN_ART, { o: BASE.o, b: '#b9a8e6', l: '#e6dcff' }, scale);
+  return drawToCanvas(FISH_SPRITES[id].rows, FISH_SPRITES[id].pal, scale);
+}
+
+const SPARKLE = ['..w..', '.wyw.', 'wyyyw', '.wyw.', '..w..'];
+export function sparkleTexture(scene) {
+  return ensure(scene, 'sparkle', SPARKLE, { w: '#ffffff', y: '#fff3b0' });
+}
+export function bubbleTexture(scene) {
+  return ensure(scene, 'bubble', ['.w.', 'w.h', '.w.'], { w: '#e8fbff', h: '#ffffff' });
 }
 
 const HEART_BUBBLE = [

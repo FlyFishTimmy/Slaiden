@@ -12,12 +12,12 @@ const ZONE = { Common: 0.3, Uncommon: 0.24, Rare: 0.18, Epic: 0.13, Legendary: 0
 const SPEED = { Common: 0.9, Uncommon: 1.1, Rare: 1.35, Epic: 1.6, Legendary: 1.9 }; // sweeps per second
 
 export const FISH = {
-  minnow: { name: 'Minnow', rarity: 'Common', value: 5, weight: 40, b: '#b8c7d9', s: '#e6eef7' },
-  carp: { name: 'Pond Carp', rarity: 'Common', value: 8, weight: 30, b: '#c9a26b', s: '#e8d3a8' },
-  sunfish: { name: 'Sunfish', rarity: 'Uncommon', value: 15, weight: 16, b: '#ffb347', s: '#ffe08a', day: true },
-  koi: { name: 'Koi', rarity: 'Rare', value: 40, weight: 8, b: '#ff8a5c', s: '#fff6ea' },
-  moonfish: { name: 'Moonfish', rarity: 'Epic', value: 90, weight: 6, b: '#8fa0e6', s: '#d6dcff', night: true },
-  goldkoi: { name: 'Golden Koi', rarity: 'Legendary', value: 200, weight: 1.2, b: '#ffd27f', s: '#fff0bf' },
+  minnow: { name: 'Minnow', rarity: 'Common', value: 5, weight: 40 },
+  carp: { name: 'Pond Carp', rarity: 'Common', value: 8, weight: 30 },
+  sunfish: { name: 'Sunfish', rarity: 'Uncommon', value: 15, weight: 16, day: true },
+  koi: { name: 'Koi', rarity: 'Rare', value: 40, weight: 8 },
+  moonfish: { name: 'Moonfish', rarity: 'Epic', value: 90, weight: 6, night: true },
+  goldkoi: { name: 'Golden Koi', rarity: 'Legendary', value: 200, weight: 1.2 },
 };
 
 export const isNight = (hour = gameTime().hour) => hour >= 19 || hour < 6;
@@ -47,7 +47,8 @@ function showCatch(id, count, together, session) {
   const card = $('catch-card');
   const fish = FISH[id];
   card.innerHTML = '';
-  const art = fishCanvas(fish, 6);
+  const art = fishCanvas(fish ? id : null, 5);
+  card.className = `catch-card rarity-${fish ? fish.rarity : 'Rare'}`;
   art.className = 'catch-art';
   const text = document.createElement('div');
   const title = document.createElement('div');

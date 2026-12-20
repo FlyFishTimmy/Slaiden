@@ -1,6 +1,8 @@
 // The Pet House interior, drawn pixel by pixel in the same style as the valley
 // (world.js): soft tinted outlines, one light from the top-left, purple-mixed
-// shadows. Native size 178×110, shown at 7× so pets read big.
+// shadows. Shown at 7× so pets read big. Two parts, joined by an archway:
+// the aquarium hall on the left (x < 170) with a wall-sized tank, and the pet
+// room on the right (the room is drawn in its own coordinates, offset by OX).
 //
 // buildInterior() returns the same shape as buildWorld(): a ground layer, one
 // sprite per object (for y-sorting with players), collision boxes and lights.
@@ -8,15 +10,17 @@
 // composited image as SVG layers (used by the design canvas mockup).
 
 export const INTERIOR = {
-  W: 178, H: 110,
-  WALL_B: 34,                                // floor starts here
-  BOUNDS: { x1: 10, x2: 168, y1: 42, y2: 102 }, // where feet can go
-  DOOR: { x: 80, y: 96, w: 18, h: 14 },        // walk down onto the mat to leave
-  SHRINE: { x: 89, y: 46 },                    // stand near to use the egg shrine
-  SPAWN: { x: 89, y: 99 },
-  TANK: { x: 12, y: 7, w: 53, h: 20 },         // aquarium water (fish swim in here)
-  TANK_SPOT: { x: 38, y: 47 },                 // stand here to look into the aquarium
-  TANK_CAPACITY: 16,
+  W: 348, H: 110,
+  HALL: 170,                                   // x < HALL is the aquarium hall
+  WALL_B: 34,                                  // pet room floor starts here
+  BOUNDS: { x1: 9, x2: 338, y1: 42, y2: 102 }, // where feet can go
+  DOOR: { x: 250, y: 96, w: 18, h: 14 },       // walk down onto the mat to leave
+  SHRINE: { x: 259, y: 46 },                   // stand near to use the egg shrine
+  SPAWN: { x: 259, y: 99 },
+  ARCH: { x: 170, y: 86 },                     // the opening between hall and room
+  TANK: { x: 10, y: 7, w: 150, h: 54 },        // aquarium water (fish swim in here)
+  TANK_DEPTH: 66,                              // fish draw above the tank, below players
+  TANK_CAPACITY: 40,
 };
 
 export function buildInterior(opts = {}) {
@@ -27,24 +31,134 @@ export function buildInterior(opts = {}) {
   let seed = 20261221;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-  const px = (x, y, c) => { x = Math.floor(x); y = Math.floor(y); if (c && inb(x, y)) G[y * W + x] = c; };
+  let OX = 0; // x offset: 0 for the hall, HALL for the pet room
+  const px = (x, y, c) => { x = Math.floor(x + OX); y = Math.floor(y); if (c && inb(x, y)) G[y * W + x] = c; };
+  const mark = (x, y) => { x = Math.floor(x + OX); y = Math.floor(y); if (inb(x, y)) S[y * W + x] = 1; };
   const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
   const inE = (x, y, cx, cy, rx, ry) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
   const ell = (cx, cy, rx, ry, c, fn) => { for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx); x++) if (inE(x, y, cx, cy, rx, ry)) { if (fn) fn(x, y); else px(x, y, c); } };
-  const shE = (cx, cy, rx, ry) => ell(cx, cy, rx, ry, null, (x, y) => { if (inb(x, y)) S[y * W + x] = 1; });
-  const shR = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inb(x + i, y + j)) S[(y + j) * W + x + i] = 1; };
+  const shE = (cx, cy, rx, ry) => ell(cx, cy, rx, ry, null, (x, y) => mark(x, y));
+  const shR = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) mark(x + i, y + j); };
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const toHex = (r) => '#' + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const shadeCache = {};
   const shade = (c, k = 0.3) => { if (!c) return c; const key = c + k; if (shadeCache[key]) return shadeCache[key]; const a = hex(c), t = [58, 42, 92]; return (shadeCache[key] = toHex(a.map((v, i) => v * (1 - k) + t[i] * k))); };
   const sprite = (rows, pal, cx, by) => { const w = rows[0].length, h = rows.length, x0 = Math.round(cx - w / 2), y0 = by - h; rows.forEach((r, y) => { for (let x = 0; x < w; x++) { const c = pal[r[x]]; if (c) px(x0 + x, y0 + y, c); } }); };
   const objs = [];
-  const add = (y, sh, draw, solid) => { objs.push({ y, sh, draw }); if (solid) solids.push(solid); };
+  // Objects remember the offset they were created with.
+  const withOX = (ox, fn) => () => { const prev = OX; OX = ox; fn(); OX = prev; };
+  const add = (y, sh, draw, solid) => {
+    objs.push({ y, sh: sh && withOX(OX, sh), draw: withOX(OX, draw) });
+    if (solid) solids.push({ ...solid, x: solid.x + OX });
+  };
+  const mix = (c, to, k) => { const a = hex(c), b = hex(to); return toHex(a.map((v, i) => v * (1 - k) + b[i] * k)); };
 
   const INK = '#4a3a4f', TRIM = '#fff6ea', TRIM_DK = '#e3cfc6';
   const WALL = { base: '#ffc6d0', seam: '#f0a6b6', hi: '#ffe0e7', side: '#f0a6b6', sideDk: '#d98a9c' };
   const WOOD = { l: '#d29d66', m: '#b8743c', d: '#8a5432', dd: '#6b4430' };
   const FLOOR = { base: '#eebf92', seam: '#cf9a6c', hi: '#f6d2ab', joint: '#c48d60', speck: '#e2ae80' };
+
+
+  // =====================================================================
+  // Aquarium hall (x 0..170)
+  // =====================================================================
+  const T = INTERIOR.TANK, HF = 68, HW = 172;
+  for (let y = 0; y < HF; y++) for (let x = 0; x < HW; x++) { const k = x % 6; px(x, y, k === 0 ? WALL.seam : k === 1 ? WALL.hi : WALL.base); }
+  rect(0, 0, HW, 3, WOOD.m); rect(0, 2, HW, 1, WOOD.d);
+  for (let y = HF; y < H; y++) {
+    const row = (y - HF) % 6, plank = Math.floor((y - HF) / 6);
+    for (let x = 6; x < HW; x++) {
+      let c = FLOOR.base;
+      if (row === 5) c = FLOOR.seam; else if (row === 0) c = FLOOR.hi;
+      else if ((x + plank * 23) % 37 === 0) c = FLOOR.joint;
+      else if (rnd() < 0.04) c = FLOOR.speck;
+      px(x, y, c);
+    }
+  }
+  for (let x = 6; x < HW; x++) shR(x, HF, 1, 2);
+  for (let y = 0; y < H; y++) { for (let x = 0; x < 6; x++) px(x, y, y % 6 === 0 ? WALL.sideDk : WALL.side); px(5, y, WALL.sideDk); }
+  for (let y = HF; y < H; y++) shR(6, y, 2, 1);
+
+  // the tank: frame, water with light rays, sand
+  rect(T.x - 4, T.y - 4, T.w + 8, T.h + 8, '#2f6e57');
+  rect(T.x - 3, T.y - 3, T.w + 6, T.h + 6, '#82d2b2');
+  rect(T.x - 3, T.y - 3, T.w + 6, 1, '#c8f4e2');
+  for (let x = T.x + 6; x < T.x + T.w - 4; x += 24) rect(x, T.y - 3, 6, 1, '#fff6c8'); // lid lights
+  rect(T.x - 1, T.y - 1, T.w + 2, T.h + 2, '#2f6e57');
+  for (let y = T.y; y < T.y + T.h; y++) {
+    const f = (y - T.y) / T.h;
+    const base = y === T.y ? '#c8effd' : f < 0.25 ? '#8ad3f2' : f < 0.5 ? '#6cc0e8' : f < 0.75 ? '#58ade0' : '#4a9bd2';
+    for (let x = T.x; x < T.x + T.w; x++) {
+      const ray = ((Math.floor(x - (y - T.y) * 0.55) % 30) + 30) % 30;
+      px(x, y, ray < 4 && f < 0.75 && y > T.y ? mix(base, '#ffffff', 0.16 * (1 - f)) : base);
+    }
+  }
+  const sandTop = (x) => T.y + T.h - 7 + Math.round(1.6 * Math.sin(x / 9) + Math.sin(x / 4.3) * 0.6);
+  for (let x = T.x; x < T.x + T.w; x++) {
+    for (let y = sandTop(x); y < T.y + T.h; y++) px(x, y, y === sandTop(x) ? '#f6e7c1' : (x * 3 + y * 7) % 11 === 0 ? '#d9bf8c' : '#ead6a6');
+  }
+  // plinth and plaque
+  rect(T.x - 4, T.y + T.h + 4, T.w + 8, HF - (T.y + T.h + 4), WOOD.m);
+  rect(T.x - 4, T.y + T.h + 4, T.w + 8, 1, WOOD.l);
+  rect(T.x + T.w / 2 - 16, T.y + T.h + 5, 32, 2, '#f2a93b'); rect(T.x + T.w / 2 - 15, T.y + T.h + 5, 30, 1, '#ffd27f');
+
+  // tank decorations (sit on the sand)
+  const weed = (wx, h, c, c2) => {
+    const by = sandTop(wx);
+    for (let k = 0; k < h; k++) {
+      const x = wx + Math.round(Math.sin(k / 3) * 1.2);
+      px(x, by - k, k % 4 === 0 ? c2 : c);
+      if (k % 5 === 2 && k < h - 2) px(x + (k % 10 === 2 ? 1 : -1), by - k, c2);
+    }
+  };
+  weed(15, 28, '#3f7f47', '#7cc461'); weed(18, 20, '#57a254', '#9fe07a'); weed(22, 13, '#3f7f47', '#7cc461');
+  weed(58, 16, '#57a254', '#9fe07a'); weed(92, 24, '#3f7f47', '#7cc461'); weed(95, 15, '#57a254', '#9fe07a');
+  weed(141, 31, '#3f7f47', '#7cc461'); weed(145, 22, '#57a254', '#9fe07a'); weed(152, 26, '#3f7f47', '#7cc461'); weed(156, 14, '#57a254', '#9fe07a');
+  const CORAL = ['.p...p.', '.pp.pp.', 'p.ppp.p', 'pp.p.pp', '.ppppp.', '..ppp..', '...p...'];
+  sprite(CORAL, { p: '#ff8fb0' }, 33, sandTop(33) + 1); sprite(CORAL, { p: '#b9a8e6' }, 80, sandTop(80) + 1);
+  sprite(['..fffff..', '.fhfhfhf.', 'fffffffff', '.fhfhfhf.', '..fffff..', '...fff...', '....f....'], { f: '#ff8a5c', h: '#ffc09f' }, 132, sandTop(132) + 1);
+  // the castle
+  const CX = 104, CB = sandTop(CX) + 1;
+  rect(CX - 11, CB - 13, 22, 13, '#c0607e'); rect(CX - 10, CB - 12, 20, 12, '#ff9fb2');
+  rect(CX - 12, CB - 20, 7, 8, '#c0607e'); rect(CX - 11, CB - 19, 5, 7, '#ff9fb2');
+  rect(CX + 5, CB - 20, 7, 8, '#c0607e'); rect(CX + 6, CB - 19, 5, 7, '#ff9fb2');
+  rect(CX - 4, CB - 25, 8, 13, '#c0607e'); rect(CX - 3, CB - 24, 6, 12, '#ff9fb2');
+  for (const [tx, ty, tw] of [[CX - 12, CB - 21, 7], [CX + 5, CB - 21, 7], [CX - 4, CB - 26, 8]]) for (let k = 0; k < tw; k += 2) px(tx + k, ty, '#c0607e');
+  rect(CX - 10, CB - 12, 20, 1, '#ffd6df'); rect(CX - 3, CB - 24, 6, 1, '#ffd6df');
+  rect(CX - 3, CB - 7, 6, 7, '#4a3a4f'); rect(CX - 2, CB - 8, 4, 1, '#4a3a4f');
+  px(CX - 9, CB - 16, '#4a3a4f'); px(CX + 8, CB - 16, '#4a3a4f'); rect(CX - 1, CB - 20, 2, 3, '#ffd98a');
+  rect(CX, CB - 31, 1, 6, '#4a3a4f'); rect(CX + 1, CB - 31, 4, 3, '#ffd27f');
+  // treasure chest
+  const TX = 64, TB = sandTop(TX) + 1;
+  rect(TX - 6, TB - 6, 12, 6, '#6b4430'); rect(TX - 5, TB - 5, 10, 4, '#a86a3e'); rect(TX - 6, TB - 4, 12, 1, '#ffd27f'); rect(TX - 1, TB - 5, 2, 3, '#ffd27f');
+  rect(TX - 6, TB - 10, 12, 4, '#6b4430'); rect(TX - 5, TB - 9, 10, 2, '#a86a3e');
+  [[-3, -6], [0, -7], [2, -6], [4, -7]].forEach(([dx, dy]) => px(TX + dx, TB + dy, '#ffe066')); px(TX + 1, TB - 8, '#ffffff');
+  // starfish, shells, rocks
+  const star = (sx, c) => sprite(['..s..', 'sssss', '.sss.', 's...s'], { s: c }, sx, sandTop(sx) + 2);
+  star(46, '#ff9f68'); star(122, '#ff7fb0'); star(150, '#ffd27f');
+  [[27, '#fff6ea'], [72, '#ffd6df'], [114, '#fff6ea']].forEach(([sx, c]) => { const sy = sandTop(sx) + 2; px(sx, sy, c); px(sx + 1, sy, c); px(sx, sy - 1, c); });
+  [[40, 3.5], [87, 4.5], [127, 3], [137, 4]].forEach(([rx, r]) => { const ry = sandTop(rx) + 1; ell(rx, ry, r, r * 0.6, '#8f897f'); ell(rx - 0.6, ry - 0.6, r - 1, r * 0.6 - 0.8, '#b5afa3'); });
+
+  // hall floor: a blue runner rug, benches facing the tank, plants
+  ell(85, 92, 66, 9, '#3f8de0'); ell(85, 92, 64, 7.6, '#8fb8ff'); ell(85, 92, 54, 4.6, '#cfe0ff');
+  for (let x = 28; x < 144; x += 8) { px(x, 92, '#8fb8ff'); px(x + 1, 91, '#8fb8ff'); px(x + 2, 92, '#8fb8ff'); }
+  const bench = (cx, by) => add(by, () => shR(cx - 13, by, 30, 2), () => {
+    rect(cx - 14, by - 9, 28, 3, WOOD.l); rect(cx - 14, by - 7, 28, 1, WOOD.d);
+    rect(cx - 15, by - 6, 30, 4, WOOD.dd); rect(cx - 14, by - 5, 28, 2, WOOD.m);
+    for (let x = cx - 13; x < cx + 14; x += 5) px(x, by - 5, WOOD.l);
+    rect(cx - 14, by - 2, 2, 2, WOOD.dd); rect(cx + 12, by - 2, 2, 2, WOOD.dd);
+  }, { x: cx - 15, y: by - 5, w: 30, h: 5 });
+  bench(50, 90); bench(120, 90);
+  const palm = (px0, by) => add(by, () => shE(px0 + 3, by, 6, 1.6), () => {
+    rect(px0 - 4, by - 7, 9, 7, '#c0607e'); rect(px0 - 4, by - 7, 9, 1, '#ff9fb2'); rect(px0 + 3, by - 6, 2, 6, '#a04a64');
+    ell(px0, by - 13, 7, 4, '#3f7f47'); ell(px0 - 3, by - 15, 4, 2.5, '#57a254'); ell(px0 + 3, by - 15, 4, 2.5, '#57a254'); ell(px0, by - 17, 3, 2, '#7cc461');
+  }, { x: px0 - 5, y: by - 4, w: 11, h: 4 });
+  palm(14, 80); palm(152, 80);
+
+  // the room, offset to the right
+  OX = INTERIOR.HALL;
+  {
+  const W = 178; // the room's own width
 
   // ---------- back wall ----------
   for (let y = 0; y < WALL_B; y++) for (let x = 0; x < W; x++) { const k = x % 6; px(x, y, k === 0 ? WALL.seam : k === 1 ? WALL.hi : WALL.base); }
@@ -61,14 +175,14 @@ export function buildInterior(opts = {}) {
     rect(cx - 7, cy + 8, 15, 2, WOOD.l); rect(cx - 7, cy + 9, 15, 1, WOOD.d);
     for (let k = 0; k < 6; k++) { px(cx - 5 + k * 2, cy + 7, k % 2 ? '#ff8a7a' : '#ff9fb2'); px(cx - 4 + k * 2, cy + 7, '#57a254'); }
   };
-  win(148, 13);
+  win(30, 13); win(148, 13);
 
   // bunting across the wall
   const FL = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'];
   const sag = (x) => 4 + Math.round(3 * Math.sin(Math.PI * (x - 8) / 162));
   for (let x = 8; x <= 170; x++) px(x, sag(x), WOOD.d);
   for (let i = 0, x = 12; x < 166; x += 9, i++) {
-    if (x < 70 || (x > 66 && x < 112)) continue; // keep the aquarium and shrine clear
+    if (x > 66 && x < 112) continue; // keep the shrine arch clear
     const y = sag(x + 2) + 1, c = FL[i % 4];
     for (let r = 0; r < 4; r++) rect(x + r, y + r, 5 - 2 * r > 0 ? 5 - 2 * r : 1, 1, c);
     px(x, y, shade(c, 0.15));
@@ -94,15 +208,14 @@ export function buildInterior(opts = {}) {
 
   // ---------- side walls ----------
   for (let y = 0; y < H; y++) {
-    for (let x = 0; x < 6; x++) px(x, y, y % 6 === 0 ? WALL.sideDk : WALL.side);
     for (let x = W - 6; x < W; x++) px(x, y, y % 6 === 0 ? WALL.sideDk : WALL.side);
-    px(5, y, WALL.sideDk); px(W - 6, y, WALL.sideDk);
+    px(W - 6, y, WALL.sideDk);
   }
 
   // ---------- floor ----------
   for (let y = WALL_B; y < H; y++) {
     const row = (y - WALL_B) % 6, plank = Math.floor((y - WALL_B) / 6);
-    for (let x = 6; x < W - 6; x++) {
+    for (let x = 0; x < W - 6; x++) {
       let c = FLOOR.base;
       if (row === 5) c = FLOOR.seam; else if (row === 0) c = FLOOR.hi;
       else if ((x + plank * 23) % 37 === 0) c = FLOOR.joint;
@@ -111,7 +224,7 @@ export function buildInterior(opts = {}) {
     }
   }
   for (let x = 6; x < W - 6; x++) { shR(x, WALL_B, 1, 2); }          // shade where floor meets the wall
-  for (let y = WALL_B; y < H; y++) { shR(6, y, 2, 1); shR(W - 8, y, 2, 1); }
+  for (let y = WALL_B; y < H; y++) shR(W - 8, y, 2, 1);
 
   // rug: mint and scalloped, like the roof
   const RX = 89, RY = 71;
@@ -186,31 +299,11 @@ export function buildInterior(opts = {}) {
     rect(10, 91, 19, 6, '#8a5432'); for (let x = 10; x < 29; x += 2) rect(x, 92, 1, 4, '#b8743c'); rect(10, 91, 19, 1, '#b8743c'); rect(10, 96, 19, 1, '#6b4430');
   }, { x: 9, y: 92, w: 21, h: 6 });
 
-  // aquarium: a long tank on a wooden cabinet against the back wall
-  add(42, () => shR(12, 42, 57, 2), () => {
-    const T = INTERIOR.TANK;
-    rect(10, 4, 57, 2, '#82d2b2'); rect(10, 4, 57, 1, '#c8f4e2');                  // lid
-    rect(10, 6, 57, 24, '#2f6e57');                                                // frame
-    for (let y = T.y; y < T.y + T.h; y++) {                                        // water, deeper toward the bottom
-      const c = y === T.y ? '#c8effd' : y < T.y + 8 ? '#7cc8ec' : y < T.y + 14 ? '#62b8e3' : '#52a6d9';
-      rect(T.x, y, T.w, 1, c);
-    }
-    for (let x = T.x; x < T.x + T.w; x++) {                                        // sand
-      const sy = T.y + T.h - 3 + (x % 7 === 0 ? -1 : 0);
-      for (let y = sy; y < T.y + T.h; y++) px(x, y, (x * 3 + y) % 5 === 0 ? '#d9bf8c' : '#ead6a6');
-    }
-    const weed = (wx, h, c) => { for (let k = 0; k < h; k++) px(wx + (Math.floor(k / 2) % 2), T.y + T.h - 3 - k, k % 3 === 0 ? '#9fe07a' : c); };
-    weed(16, 11, '#57a254'); weed(19, 7, '#3f7f47'); weed(58, 12, '#57a254'); weed(61, 8, '#3f7f47'); weed(46, 6, '#57a254');
-    // tiny castle
-    rect(37, 18, 9, 7, '#ff9fb2'); rect(37, 18, 9, 1, '#ffd6df'); rect(37, 16, 2, 2, '#ff9fb2'); rect(40, 16, 3, 2, '#ff9fb2'); rect(44, 16, 2, 2, '#ff9fb2');
-    rect(40, 21, 3, 4, '#4a3a4f'); px(41, 20, '#4a3a4f');
-    ell(28, 24, 3, 1.6, '#9c968c'); ell(27.5, 23.5, 2, 1, '#c4beb2');
-    [[24, 12], [25, 9], [52, 14], [53, 10], [33, 8]].forEach(([bx, by]) => px(bx, by, '#e8fbff'));
-    // cabinet
-    rect(10, 29, 57, 13, WOOD.dd);
-    rect(11, 30, 55, 3, WOOD.l); rect(11, 33, 55, 8, WOOD.m);
-    for (let x = 12; x < 64; x += 18) { rect(x, 34, 16, 6, WOOD.l); rect(x, 39, 16, 1, WOOD.d); rect(x + 7, 36, 2, 1, WOOD.dd); }
-  }, { x: 9, y: 37, w: 59, h: 6 });
+  // floor lamp
+  add(47, () => shE(16, 47, 4, 1.5), () => {
+    rect(10, 45, 7, 2, INK); rect(13, 22, 1, 23, INK);
+    rect(8, 16, 11, 7, '#c98a6a'); rect(9, 16, 9, 6, '#ffd98a'); rect(9, 16, 9, 1, '#fff0bf'); rect(8, 22, 11, 1, '#b8743c');
+  }, { x: 9, y: 43, w: 9, h: 5 });
 
   // potted plant by the counter
   add(45, () => shE(119, 45, 5, 1.5), () => {
@@ -218,8 +311,23 @@ export function buildInterior(opts = {}) {
     ell(119, 33, 6, 6, '#3f7f47'); ell(118, 32, 4.5, 4.5, '#57a254'); ell(117, 31, 2, 2, '#7cc461'); px(121, 30, '#ff9fb2');
   }, { x: 114, y: 41, w: 10, h: 5 });
 
-  // baked characters (design mockup only)
-  for (const a of opts.actors || []) add(a.depth ?? a.by, () => shE(a.cx + 1, a.by, 6, 1.8), () => sprite(a.rows, a.pal, a.cx, a.by));
+
+  }
+  OX = 0;
+
+  // archway between hall and room: a pillar at the back and one in the front wall
+  for (let y = 0; y < HF; y++) for (let x = 162; x < 178; x++) {
+    const edge = x === 162 || x === 177;
+    px(x, y, edge ? WALL.sideDk : y % 6 === 0 ? WALL.seam : x < 165 ? WALL.hi : WALL.base);
+  }
+  rect(162, 0, 16, 3, WOOD.m); rect(162, HF - 6, 16, 6, TRIM); rect(162, HF - 6, 16, 1, TRIM_DK); rect(162, HF - 1, 16, 1, '#c99aa4');
+  for (let y = HF; y < HF + 6; y++) shR(178, y, 2, 1);
+  rect(162, H - 7, 16, 7, WALL.sideDk); rect(163, H - 7, 14, 1, WALL.base);
+  for (let x = 0; x < HW; x++) { rect(x, H - 5, 1, 5, '#e89aac'); px(x, H - 5, '#ffc6d0'); px(x, H - 6, '#c98a98'); }
+  solids.push({ x: 0, y: 0, w: 162, h: 71 }, { x: 160, y: 0, w: 20, h: 70 });
+
+  // baked characters (design mockup only), in whole-house coordinates
+  for (const a of opts.actors || []) add(a.depth ?? a.by, a.noShadow ? null : () => shE(a.cx + 1, a.by, 6, 1.8), () => sprite(a.rows, a.pal, a.cx, a.by));
 
   // ---------- compose ----------
   objs.forEach((o) => { if (o.sh) o.sh(); });
@@ -245,7 +353,7 @@ export function buildInterior(opts = {}) {
   const result = {
     W, H, ground, sprites, solids,
     // [x, y, radius, minimum alpha]: the shrine always glows a little
-    lights: [[148, 13, 14, 0], [38, 17, 22, 0.3], [89, 24, 18, 0.45]],
+    lights: [[200, 13, 14, 0], [318, 13, 14, 0], [183, 19, 16, 0.25], [259, 24, 18, 0.45], [45, 2, 18, 0.2], [85, 2, 18, 0.2], [125, 2, 18, 0.2]],
   };
 
   if (opts.flat) {

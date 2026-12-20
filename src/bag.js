@@ -35,7 +35,8 @@ export function setupBag(session) {
       total += f.value * n;
       const row = document.createElement('div');
       row.className = 'bag-row';
-      const art = fishCanvas(f, 4);
+      const art = fishCanvas(id, 3);
+      row.classList.add(`rarity-${f.rarity}`);
       const info = document.createElement('div');
       info.className = 'bag-info';
       const name = document.createElement('div');

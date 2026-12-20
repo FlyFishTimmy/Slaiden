@@ -166,3 +166,21 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .bag-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .bag-btns button:first-child { background: #cfeefe; }
 .bag-empty { margin: 8px 0; font-weight: 600; }
+
+/* ---------- Rarity flair: rarer catches look cooler ---------- */
+.catch-card.rarity-Rare, .bag-row.rarity-Rare { border-color: #3f8de0; }
+.catch-card.rarity-Epic, .bag-row.rarity-Epic { border-color: #a463dd; box-shadow: 0 5px 0 #6e36a3, 0 0 18px 4px rgba(164, 99, 221, .45); }
+.catch-card.rarity-Legendary, .bag-row.rarity-Legendary {
+  border-color: #e39a26; background: linear-gradient(135deg, #fff6ea 0%, #fff0bf 45%, #fff6ea 55%, #ffe9a8 100%); background-size: 300% 300%;
+  box-shadow: 0 5px 0 #8a5200, 0 0 24px 6px rgba(255, 210, 127, .7); animation: shimmer 2.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .catch-card.rarity-Legendary, .bag-row.rarity-Legendary { animation: none; } }
+
+.aq-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+.aq-nav button {
+  pointer-events: auto; border: 2px solid var(--ink); border-radius: 10px; background: var(--cream);
+  color: var(--ink); font: 700 14px 'Nunito', sans-serif; width: 34px; height: 28px; cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.aq-nav button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }

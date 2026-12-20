@@ -86,7 +86,11 @@
     <div id="aquarium-panel" class="aquarium-panel" hidden>
       <div id="aq-title" class="aq-title"></div>
       <div id="aq-info" class="aq-info"></div>
-      <div class="aq-hint"><kbd>Space</kbd> / <kbd>Esc</kbd> to step back</div>
+      <div class="aq-nav">
+        <button id="aq-left" type="button" aria-label="Look left">◀</button>
+        <div class="aq-hint"><kbd>A</kbd><kbd>D</kbd> look around · <kbd>Space</kbd> / <kbd>Esc</kbd> step back</div>
+        <button id="aq-right" type="button" aria-label="Look right">▶</button>
+      </div>
     </div>
 
     <form id="chat-form" hidden>
