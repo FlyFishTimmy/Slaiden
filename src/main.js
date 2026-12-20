@@ -1,5 +1,6 @@
 import { ValleyScene, VALLEY_W, VALLEY_H, VALLEY_ZOOM } from './ValleyScene.js';
 import { PetHouseScene } from './PetHouseScene.js';
+import { CottageScene } from './CottageScene.js';
 import { ART, HAIR, SHIRT, drawToCanvas, playerPalette } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
@@ -180,6 +181,7 @@ async function start(code) {
     scene: [],
   });
   game.scene.add('pethouse', PetHouseScene, false);
+  game.scene.add('cottage', CottageScene, false);
   game.scene.add('valley', ValleyScene, true, { session });
 
   setupChat();

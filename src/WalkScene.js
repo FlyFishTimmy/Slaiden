@@ -20,6 +20,7 @@ export class WalkScene extends Phaser.Scene {
     this.leaving = false;
     this.animalTags = [];
     this.wantsDoor = false;
+    this.wantsHome = false;
   }
 
   setupWalk({ zoom, speed, spawn }) {
@@ -244,6 +245,62 @@ export class WalkScene extends Phaser.Scene {
       }
       a.tag.setPosition(a.sprite.x, a.sprite.y - a.sprite.height - 1);
     }
+  }
+
+  /**
+   * Waypoints from where you stand to `target`, around furniture: a breadth-first
+   * search over a 2 px grid of free spots, then straightened into a few legs.
+   * Falls back to walking straight if there's no way through.
+   */
+  findPath(target, W, H) {
+    const c = this.me.container, from = { x: c.x, y: c.y };
+    if (this.lineFree(from, target)) return [target];
+    const STEP = 2, cols = Math.ceil(W / STEP), rows = Math.ceil(H / STEP);
+    const idx = (x, y) => Math.round(y / STEP) * cols + Math.round(x / STEP);
+    const start = idx(from.x, from.y), goal = idx(target.x, target.y);
+    // Grid spots keep a little room from furniture: you count as at a waypoint within ~1.5 px,
+    // so the next leg may start that far off the line and must still not graze an edge.
+    const M = 1.6;
+    const roomy = (x, y) => this.free(x, y) && this.free(x - M, y) && this.free(x + M, y) && this.free(x, y - M) && this.free(x, y + M)
+      && this.free(x - M, y - M) && this.free(x + M, y - M) && this.free(x - M, y + M) && this.free(x + M, y + M);
+    const prev = new Int32Array(cols * rows).fill(-1);
+    prev[start] = start;
+    const queue = [start];
+    let found = false;
+    for (let q = 0; q < queue.length && !found; q++) {
+      const cur = queue[q], cx = cur % cols, cy = (cur / cols) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const n = ny * cols + nx;
+        if (prev[n] !== -1 || (n !== goal && !roomy(nx * STEP, ny * STEP))) continue;
+        prev[n] = cur;
+        if (n === goal) { found = true; break; }
+        queue.push(n);
+      }
+    }
+    if (!found) return [target];
+    const cells = [];
+    for (let n = goal; n !== start; n = prev[n]) cells.push({ x: (n % cols) * STEP, y: ((n / cols) | 0) * STEP });
+    cells.reverse();
+    cells[cells.length - 1] = target;
+    // Keep only the corners: skip ahead to the furthest point we can walk to in a straight line.
+    const out = [];
+    let at = from, i = 0;
+    while (i < cells.length) {
+      let j = cells.length - 1;
+      while (j > i && !this.lineFree(at, cells[j])) j--;
+      out.push(cells[j]);
+      at = cells[j];
+      i = j + 1;
+    }
+    return out;
+  }
+
+  lineFree(a, b) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5);
+    for (let i = 1; i <= n; i++) if (!this.free(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return false;
+    return true;
   }
 
   removeAnimal(sprite) {

@@ -27,6 +27,8 @@ const EXTRA_SOLIDS = [
 const DOCK = { x: 120, y: 144, w: 14, h: 34 };
 const DOOR = { x: 228, y: 94, w: 24, h: 24 };      // the Pet House barn door (tap target)
 const DOOR_ZONE = { x: 229, y: 116, w: 22, h: 10 }; // stand here to go in
+const HOME_DOOR = { x: 50, y: 92, w: 16, h: 18 };     // the cottage door (tap target)
+const HOME_ZONE = { x: 50, y: 112, w: 16, h: 8 };     // stand here to go home
 const FEET = { w: 10, h: 3 };
 const DOCK_END = { x: 120, y: 164, w: 14, h: 15 }; // stand here to fish
 const LIGHTS = [[39, 93, 16], [77, 93, 16], [212, 101, 14], [268, 101, 14], [240, 38, 18], [133, 87, 16], [165, 87, 16]];
@@ -60,15 +62,23 @@ export class ValleyScene extends WalkScene {
     this.fishing = new Fishing(this);
     this.extraState = () => this.fishing.publicState();
     this.dockPrompt = this.makePrompt('Dock · Space to fish', 127, 141, () => this.useDock());
+    this.homePrompt = this.makePrompt('Our Cottage · tap to enter', 58, 88, () => (this.atHomeDoor() ? this.enterCottage() : ((this.moveTarget = { x: 58, y: 114 }), (this.wantsHome = true))));
     this.events.once('shutdown', () => this.fishing.cancel());
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
 
     this.input.on('pointerdown', (p, over) => {
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
+      if (inRect(wp.x, wp.y, HOME_DOOR) || inRect(wp.x, wp.y, HOME_ZONE)) {
+        this.moveTarget = { x: 58, y: 114 };
+        this.wantsHome = true;
+        this.wantsDoor = false;
+        return;
+      }
+      this.wantsHome = false;
       if (inRect(wp.x, wp.y, DOOR) || inRect(wp.x, wp.y, DOOR_ZONE)) {
         this.moveTarget = { x: 240, y: 121 };
         this.wantsDoor = true;
@@ -81,6 +91,7 @@ export class ValleyScene extends WalkScene {
       this.keys[key].on('down', () => {
         if (this.session.typing) return;
         if (this.atDoor()) this.enterPetHouse();
+        else if (this.atHomeDoor()) this.enterCottage();
         else if (this.fishing.active || this.atDock()) this.fishing.press();
       });
     }
@@ -138,6 +149,15 @@ export class ValleyScene extends WalkScene {
     return inRect(c.x, c.y, DOOR_ZONE);
   }
 
+  atHomeDoor() {
+    const c = this.me.container;
+    return inRect(c.x, c.y, HOME_ZONE);
+  }
+
+  enterCottage() {
+    this.goTo('cottage', null, { x: 58, y: 100, zoom: 7 });
+  }
+
   enterPetHouse() {
     this.goTo('pethouse', null, { x: 240, y: 104, zoom: 7 });
   }
@@ -175,5 +195,8 @@ export class ValleyScene extends WalkScene {
     const near = this.atDoor() || Phaser.Math.Distance.Between(this.me.container.x, this.me.container.y, 240, 121) < 26;
     this.doorPrompt.setVisible(near);
     if (this.atDoor() && (dy < 0 || (this.wantsDoor && !this.moveTarget))) this.enterPetHouse();
+    const c = this.me.container;
+    this.homePrompt.setVisible(this.atHomeDoor() || Phaser.Math.Distance.Between(c.x, c.y, 58, 114) < 22);
+    if (this.atHomeDoor() && (dy < 0 || (this.wantsHome && !this.moveTarget))) this.enterCottage();
   }
 }
