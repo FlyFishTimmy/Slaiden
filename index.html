@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slaiden · a cozy world for two</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+</head>
+<body>
+  <div id="game"></div>
+
+  <!-- Lobby -->
+  <section id="lobby" class="panel-screen">
+    <div class="card lobby-card">
+      <div class="kicker">A COZY WORLD FOR TWO</div>
+      <h1>Slaiden</h1>
+
+      <div class="lobby-grid">
+        <div class="preview-box">
+          <canvas id="preview" width="96" height="112" aria-label="Your character"></canvas>
+        </div>
+        <div class="fields">
+          <label for="name">Your name</label>
+          <input id="name" maxlength="14" autocomplete="off" placeholder="Name">
+
+          <span class="label">Hair</span>
+          <div class="swatches" id="hair-swatches"></div>
+
+          <span class="label">Outfit</span>
+          <div class="swatches" id="shirt-swatches"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="create" class="btn primary">Create our room</button>
+        <div class="or">or join with a code</div>
+        <div class="join-row">
+          <label for="code" class="sr-only">Room code</label>
+          <input id="code" placeholder="MOCHI-1234" autocomplete="off">
+          <button id="join" class="btn">Join</button>
+        </div>
+        <p id="lobby-error" class="error" role="alert"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" hidden>
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="pill"><span class="ico coin" aria-hidden="true"></span><span id="coins">0</span><span class="sr-only"> coins</span></div>
+        <div class="pill"><span class="ico token" aria-hidden="true"></span><span id="tokens">0</span><span class="sr-only"> tokens</span></div>
+      </div>
+      <div class="hud-group">
+        <button class="pill dark" id="copy-link" title="Copy an invite link">Room <span id="room-code"></span> · Copy invite</button>
+        <div class="pill status" id="status" aria-live="polite">Connecting…</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill clock"><span id="clock-icon" class="ico sun" aria-hidden="true"></span><span id="clock-date"></span><span id="clock-time" class="clock-time"></span></div>
+      </div>
+    </div>
+    <div id="hints" class="hints">
+      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> or click to walk</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd> emotes</span>
+      <span><kbd>Enter</kbd> chat</span>
+      <span><kbd>Space</kbd> enter doors</span>
+    </div>
+    <nav class="toolbar" aria-label="Menu">
+      <button type="button">Bag</button>
+      <button type="button">Decorate</button>
+      <button type="button">Pets</button>
+      <button type="button">Adventure</button>
+      <button type="button">Shop</button>
+    </nav>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <form id="chat-form" hidden>
+      <label for="chat-input" class="sr-only">Say something</label>
+      <input id="chat-input" maxlength="60" autocomplete="off" placeholder="Say something sweet…">
+    </form>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

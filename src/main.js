@@ -1,0 +1,172 @@
+import { ValleyScene, VALLEY_W, VALLEY_H, VALLEY_ZOOM } from './ValleyScene.js';
+import { PetHouseScene } from './PetHouseScene.js';
+import { ART, HAIR, SHIRT, drawToCanvas, playerPalette } from './sprites.js';
+import { connect, newRoomCode, normalizeCode } from './net.js';
+import { createSession } from './session.js';
+import { clockLabel } from './lighting.js';
+
+const $ = (id) => document.getElementById(id);
+const PROFILE_KEY = 'slaiden.profile';
+
+// ---------- profile ----------
+const profile = {
+  name: '', hair: HAIR[0], shirt: SHIRT[0],
+  ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'),
+};
+const saveProfile = () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name, hair: profile.hair, shirt: profile.shirt }));
+
+function drawPreview() {
+  const canvas = $('preview');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(drawToCanvas(ART.player, playerPalette(profile), 8), 0, 0);
+}
+
+function buildSwatches(containerId, colors, field) {
+  const box = $(containerId);
+  box.innerHTML = '';
+  for (const color of colors) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch';
+    btn.style.background = color;
+    btn.setAttribute('aria-label', `${field} ${color}`);
+    btn.setAttribute('aria-pressed', String(profile[field] === color));
+    btn.addEventListener('click', () => {
+      profile[field] = color;
+      saveProfile();
+      buildSwatches(containerId, colors, field);
+      drawPreview();
+    });
+    box.appendChild(btn);
+  }
+}
+
+// ---------- lobby ----------
+const params = new URLSearchParams(location.search);
+$('name').value = profile.name;
+$('name').addEventListener('input', (e) => { profile.name = e.target.value.trim(); saveProfile(); });
+if (params.get('room')) $('code').value = normalizeCode(params.get('room'));
+buildSwatches('hair-swatches', HAIR, 'hair');
+buildSwatches('shirt-swatches', SHIRT, 'shirt');
+drawPreview();
+
+$('create').addEventListener('click', () => start(newRoomCode()));
+$('join').addEventListener('click', () => {
+  const code = normalizeCode($('code').value);
+  if (!/^[A-Z]+-\d{4}$/.test(code)) return showError('Codes look like MOCHI-1234.');
+  start(code);
+});
+$('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join').click(); });
+
+function showError(msg) { $('lobby-error').textContent = msg; }
+
+// ---------- HUD ----------
+const ui = {
+  setPartner(name, where) {
+    const el = $('status');
+    el.classList.toggle('online', !!name);
+    el.textContent = !name ? 'Waiting for your partner…' : where ? `${name} is in ${where}` : `${name} is here`;
+  },
+};
+
+function tickClock() {
+  const c = clockLabel();
+  $('clock-date').textContent = c.date;
+  $('clock-time').textContent = c.time;
+  $('clock-icon').className = `ico ${c.isNight ? 'moon' : 'sun'}`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
+}
+
+let game, session;
+
+async function start(code) {
+  if (!profile.name) { $('name').focus(); return showError('Pick a name first.'); }
+  showError('');
+  $('create').disabled = $('join').disabled = true;
+
+  let net;
+  try {
+    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
+  } catch (err) {
+    console.error(err);
+    $('create').disabled = $('join').disabled = false;
+    return showError('Could not connect. Check your internet and try again.');
+  }
+  net.room.onError((err) => {
+    console.warn('room error', err);
+    if (err.code === 'room-full') toast('That room already has two players.');
+  });
+
+  // Keep the code in the URL so a refresh rejoins the same room.
+  const url = new URL(location.href);
+  url.searchParams.set('room', code);
+  history.replaceState(null, '', url);
+
+  $('lobby').hidden = true;
+  $('hud').hidden = false;
+  $('room-code').textContent = code;
+  session = createSession(net, { ...profile, scene: 'valley' }, ui);
+
+  $('copy-link').addEventListener('click', async () => {
+    const invite = new URL(location.href);
+    invite.searchParams.delete('test');
+    try {
+      await navigator.clipboard.writeText(invite.toString());
+      toast('Invite link copied!');
+    } catch {
+      prompt('Send this link to your partner:', invite.toString());
+    }
+  });
+  document.querySelectorAll('.toolbar button').forEach((btn) => {
+    btn.addEventListener('click', () => toast(`${btn.textContent} is coming soon!`));
+  });
+  tickClock();
+  setInterval(tickClock, 1000);
+  setTimeout(() => $('hints').classList.add('faded'), 20000);
+
+  await document.fonts.load('16px "Pixelify Sans"').catch(() => {});
+
+  game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: VALLEY_W * VALLEY_ZOOM,
+    height: VALLEY_H * VALLEY_ZOOM,
+    pixelArt: true,
+    backgroundColor: '#4a3a4f',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: [],
+  });
+  game.scene.add('pethouse', PetHouseScene, false);
+  game.scene.add('valley', ValleyScene, true, { session });
+
+  setupChat();
+}
+
+function setupChat() {
+  const form = $('chat-form');
+  const input = $('chat-input');
+
+  const open = () => { form.hidden = false; session.typing = true; input.focus(); };
+  const close = () => { input.value = ''; form.hidden = true; input.blur(); session.typing = false; };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && form.hidden) { e.preventDefault(); open(); }
+    else if (e.key === 'Escape' && !form.hidden) close();
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (text) session.say(text);
+    close();
+  });
+}

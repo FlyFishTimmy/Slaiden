@@ -1,0 +1,72 @@
+// Everything about "us" that outlives a single scene: who is online, where they
+// are, and the one-off events (emotes, chat) that scenes turn into bubbles.
+
+export const PLACE_NAMES = { valley: 'the valley', pethouse: 'the Pet House' };
+const SEND_EVERY_MS = 66;
+
+export function createSession(net, profile, ui) {
+  const listeners = new Set();
+  const session = {
+    net, ui, profile,
+    selfId: null,
+    remotes: new Map(), // userId -> latest player state
+    typing: false,      // true while the chat box is open
+    lastSent: 0,
+
+    on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    emit(evt) { for (const fn of listeners) fn(evt); },
+
+    publish(state, force = false) {
+      const now = performance.now();
+      if (!force && now - this.lastSent < SEND_EVERY_MS) return false;
+      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, ...state });
+      this.lastSent = now;
+      return true;
+    },
+
+    emote(glyph) {
+      net.emote.send(glyph);
+      this.emit({ type: 'bubble', userId: 'me', text: glyph });
+    },
+    say(text) {
+      net.chat.send(text);
+      this.emit({ type: 'bubble', userId: 'me', text });
+    },
+
+    setPlace(place) {
+      profile.scene = place;
+      refreshStatus();
+    },
+  };
+
+  function refreshStatus() {
+    const partner = session.remotes.values().next().value;
+    if (!partner) return ui.setPartner(null);
+    const where = partner.scene && partner.scene !== profile.scene ? PLACE_NAMES[partner.scene] : null;
+    ui.setPartner(partner.name, where);
+  }
+
+  const onPlayer = (state, { userId, self, removed }) => {
+    if (self) return;
+    if (removed || !state) session.remotes.delete(userId);
+    else session.remotes.set(userId, state);
+    refreshStatus();
+  };
+  net.player.onChange(onPlayer);
+  net.room.onUserLeave(({ userId }) => { session.remotes.delete(userId); refreshStatus(); });
+
+  net.emote.onMessage((glyph, { userId }) => session.emit({ type: 'bubble', userId, text: String(glyph).slice(0, 4) }));
+  net.chat.onMessage((text, { userId }) => session.emit({ type: 'bubble', userId, text: String(text).slice(0, 60) }));
+
+  // Learn our own id, and pick up a partner who was already in the room.
+  net.room.getSelf().then(({ userId }) => {
+    session.selfId = userId;
+    for (const [id, state] of Object.entries(net.player.getAll() || {})) {
+      if (id !== userId && state) session.remotes.set(id, state);
+    }
+    refreshStatus();
+  }).catch((err) => console.warn('could not read room state', err));
+
+  refreshStatus();
+  return session;
+}
