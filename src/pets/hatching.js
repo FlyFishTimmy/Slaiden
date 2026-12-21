@@ -158,7 +158,8 @@ export function hatchEgg(session) {
     gainXp(store, XP.hatch);
   }
   store.remove('eggs', 'shrine');
-  showHatch(session, egg, petId);
+  if (session.hatchShow) session.hatchShow.mine(egg, petId);
+  else showHatch(session, egg, petId);
   return petId;
 }
 

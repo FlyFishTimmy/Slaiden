@@ -221,6 +221,20 @@ export function createMusic() {
     pet: (t) => { note('G5', t, 0.12, { gain: 0.05 }); note('B5', t + 0.1, 0.18, { gain: 0.05, release: 0.15 }); },
     munch: (t) => [0, 0.11, 0.22].forEach((d) => noise(t + d, 0.06, { gain: 0.07, from: 900, to: 500, q: 2 })),
     mail: (t) => { noise(t, 0.18, { gain: 0.04, from: 3000, to: 6000, type: 'highpass' }); note('C6', t + 0.15, 0.3, { gain: 0.06, release: 0.3 }); note('G6', t + 0.27, 0.4, { gain: 0.05, release: 0.4 }); },
+    // the hatching show
+    thump: (t) => { slide(t, 0.16, 110, 50, { gain: 0.22 }); slide(t + 0.2, 0.14, 100, 50, { gain: 0.14 }); },
+    pulse: (t, level = 0) => { const base = ['C5', 'E5', 'G5', 'C6', 'E6'][Math.min(4, level)]; note(base, t, 0.35, { gain: 0.07, release: 0.3 }); note(freq(base) * 1.5, t + 0.06, 0.35, { gain: 0.04, release: 0.3 }); noise(t, 0.4, { gain: 0.02 + level * 0.008, from: 2000, to: 8000, type: 'highpass' }); },
+    crack: (t) => { noise(t, 0.07, { gain: 0.12, from: 3000, to: 1500, q: 3 }); noise(t + 0.09, 0.05, { gain: 0.08, from: 2500, to: 1200, q: 3 }); },
+    rumble: (t) => { noise(t, 1.2, { gain: 0.09, from: 120, to: 60, type: 'lowpass' }); slide(t, 1.2, 60, 40, { gain: 0.08 }); },
+    sparkle: (t) => ['E6', 'G6', 'B6', 'E7', 'B6', 'G7'].forEach((n, i) => note(n, t + i * 0.06, 0.12, { gain: 0.035, type: 'sine' })),
+    boom: (t) => { slide(t, 0.5, 160, 40, { gain: 0.25 }); noise(t, 0.6, { gain: 0.12, from: 4000, to: 200, type: 'lowpass' }); },
+    fanfare: (t, level = 0) => {
+      const runs = [['C5', 'E5', 'G5', 'C6'], ['C5', 'E5', 'G5', 'C6', 'E6'], ['G4', 'C5', 'E5', 'G5', 'C6', 'E6'], ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7', 'E7']][Math.min(4, level)];
+      runs.forEach((n, i) => { note(n, t + i * 0.08, 0.14, { type: 'square', gain: 0.035 }); note(n, t + i * 0.08, 0.2, { gain: 0.05 }); });
+      const end = t + runs.length * 0.08;
+      for (const n of level >= 3 ? ['C6', 'E6', 'G6', 'C7'] : ['C6', 'E6', 'G6']) note(n, end, 0.9 + level * 0.2, { gain: 0.045, release: 0.6 });
+      if (level >= 3) ['G6', 'C7', 'E7'].forEach((n, i) => note(n, end + 0.5 + i * 0.12, 0.3, { gain: 0.03, type: 'sine', release: 0.3 }));
+    },
     send: (t) => { noise(t, 0.3, { gain: 0.04, from: 800, to: 5000 }); note('E6', t + 0.25, 0.2, { gain: 0.05, release: 0.2 }); },
   };
 
@@ -246,12 +260,12 @@ export function createMusic() {
       if (fxOut) fxOut.gain.setTargetAtTime(state.fx ? state.volume : 0, ctx.currentTime, 0.05);
     },
     /** A short sound effect by name (see SFX). Never more than one of the same every 60 ms. */
-    sfx(name) {
+    sfx(name, arg) {
       if (!state.fx || !SFX[name] || !ensure() || ctx.state !== 'running') return;
       const now = performance.now();
       if (now - (lastFx[name] || 0) < 60) return;
       lastFx[name] = now;
-      SFX[name](ctx.currentTime + 0.01);
+      SFX[name](ctx.currentTime + 0.01, arg);
     },
     /** A happy little "ta-da!" for level-ups and hatching. */
     jingle() {

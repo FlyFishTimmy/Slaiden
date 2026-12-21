@@ -11,6 +11,8 @@ import { setupBackup } from './ui/backup.js';
 import { setupIntro } from './ui/intro.js';
 import { setupSounds } from './ui/sounds.js';
 import { setupLetters } from './ui/letters.js';
+import { setupHatchShow } from './pets/hatchshow.js';
+import { eggCanvas } from './pets/hatching.js';
 import { setupWaters } from './fishing/waters.js';
 import { setupClothes } from './town/clothes.js';
 import { setupDecorate } from './home/decorate.js';
@@ -218,6 +220,7 @@ async function start(code) {
   setupBackup(session);
   setupSounds(session);
   setupLetters(session);
+  setupHatchShow(session, eggCanvas);
   setupRequests(session, { pet: petCanvas, fish: fishCanvas, crop: cropCanvas });
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
