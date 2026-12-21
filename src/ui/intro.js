@@ -42,6 +42,7 @@ export function setupIntro(session, game, settings) {
       running = true;
       session.typing = true;
       v.frozen = true;
+      cam.stopFollow(); // the valley's camera follows you; the tour moves it by hand
       document.body.classList.add('cinema');
       root.hidden = false;
       root.innerHTML = '<div class="intro-bar top"></div><div class="intro-bar bottom"><p class="intro-caption"></p><div class="intro-hint">Tap or press Space to continue</div></div><button type="button" class="intro-skip">Skip intro ›</button><div class="intro-black"></div>';
@@ -62,6 +63,7 @@ export function setupIntro(session, game, settings) {
           document.body.classList.remove('cinema');
           v.frozen = false;
           session.typing = false;
+          cam.startFollow(v.me.container, true, 0.12, 0.12);
           resolve();
         }, 750);
       };

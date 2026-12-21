@@ -1,7 +1,8 @@
 import { playerTextures, petTexture, sparkleTexture, lookKey, lookKeyOf } from '../art/sprites.js';
 import { resolveBuddies, ownedPets } from '../pets/buddies.js';
 import { PIECES, pieceTexture } from '../maps/decor.js';
-import { FURNITURE, itemArt, placedOf, available } from '../home/furniture.js';
+import { FURNITURE, itemArt, placedOf, available, fitsIn } from '../home/furniture.js';
+import { sideDoorArt } from '../maps/room.js';
 import { hasHabitat } from '../core/catalog.js';
 import { openAnimalCard } from '../pets/cards.js';
 import { setupSeats, updateSeats, seatState, poseActor, standUp } from '../home/together.js';
@@ -17,8 +18,55 @@ const UI_DEPTH = 9500; // name tags and bubbles sit above the lighting pass
  * implement free(x, y).
  */
 export class WalkScene extends Phaser.Scene {
+  /**
+   * The doorway to a house's extra rooms (home/rooms.js): drawn on a side
+   * wall at (x, y) (its top-left), with a "Rooms" chip when you stand by it.
+   */
+  setupRoomsDoor(house, x, y, flip) {
+    const key = `rooms_door_${flip ? 'r' : 'l'}`;
+    if (!this.textures.exists(key)) this.textures.addCanvas(key, sideDoorArt(flip).canvas);
+    this.add.image(x, y, key).setOrigin(0).setDepth(y + 24);
+    const spot = { x: flip ? x - 10 : x + 17, y: y + 17 };
+    this.roomsDoor = { house, spot, rect: { x: x - 2, y: y - 2, w: 11, h: 28 } };
+    this.roomsPrompt = this.makePrompt('🚪 More rooms · Space', spot.x + (flip ? -8 : 8), y - 2, () => this.useRoomsDoor());
+    this.roomsPrompt.setVisible(false);
+    this.wantsRooms = false;
+  }
+
+  nearRoomsDoor() {
+    const d = this.roomsDoor, c = this.me?.container;
+    return !!d && !!c && Math.hypot(c.x - d.spot.x, c.y - d.spot.y) < 14;
+  }
+
+  useRoomsDoor() {
+    if (this.nearRoomsDoor()) return this.session.rooms?.open(this.roomsDoor.house);
+    this.walkPath(this.routeTo ? this.routeTo(this.roomsDoor.spot) : this.findPath(this.roomsDoor.spot, this.cameras.main.getBounds().width, this.cameras.main.getBounds().height));
+    this.wantsRooms = true;
+  }
+
+  /** A tap on the doorway: walk there and open the rooms. */
+  tapRoomsDoor(wx, wy) {
+    const r = this.roomsDoor?.rect;
+    if (!r || wx < r.x || wx > r.x + r.w || wy < r.y || wy > r.y + r.h) return false;
+    this.useRoomsDoor();
+    return true;
+  }
+
+  updateRoomsDoor() {
+    if (!this.roomsDoor) return;
+    this.roomsPrompt.setVisible(!this.session.deco?.active && this.nearRoomsDoor());
+    if (this.wantsRooms && !this.moveTarget) {
+      this.wantsRooms = false;
+      if (this.nearRoomsDoor()) this.session.rooms?.open(this.roomsDoor.house);
+    }
+  }
+
+  /** Where you are, for your partner and the save: the scene, or the room (RoomScene). */
+  get place() { return this.roomId || this.scene.key; }
+
   init(data) {
     this.session = data.session;
+    this.roomId = data.roomId || null;
     this.spawn = data.spawn;
     // Phaser reuses scene objects between visits, so reset per-visit flags.
     this.leaving = false;
@@ -27,6 +75,7 @@ export class WalkScene extends Phaser.Scene {
     this.nextPosSave = 0;
     this.wantsDoor = false;
     this.wantsHome = false;
+    this.roomsDoor = null;
   }
 
   setupWalk({ zoom, speed, spawn }) {
@@ -36,7 +85,7 @@ export class WalkScene extends Phaser.Scene {
     this.moveTarget = null;
 
     const { session } = this;
-    session.setPlace(this.scene.key);
+    session.setPlace(this.place);
     this.me = this.makeActor(session.profile, spawn.x, spawn.y);
     if (spawn.flip) this.me.sprite.setFlipX(true);
 
@@ -62,7 +111,7 @@ export class WalkScene extends Phaser.Scene {
     if (!force && !this.dirty) return;
     const c = this.me.container;
     const sent = this.session.publish({
-      scene: this.scene.key, x: Math.round(c.x), y: Math.round(c.y),
+      scene: this.place, x: Math.round(c.x), y: Math.round(c.y),
       flip: this.me.sprite.flipX, moving: this.me.moving, sit: seatState(this),
       ...(this.extraState ? this.extraState() : {}),
     }, force);
@@ -71,7 +120,7 @@ export class WalkScene extends Phaser.Scene {
 
   syncRemotes() {
     for (const [id, st] of this.session.remotes) {
-      const here = st.scene === this.scene.key;
+      const here = st.scene === this.place;
       let actor = this.actors.get(id);
       if (!here) {
         if (actor) { this.destroyActor(actor); this.actors.delete(id); }
@@ -229,7 +278,7 @@ export class WalkScene extends Phaser.Scene {
     // Remember where you are, so a reload puts you back here.
     if (time > (this.nextPosSave || 0) && this.session.code) {
       this.nextPosSave = time + 2000;
-      try { localStorage.setItem(`slaiden.pos.${this.session.code}`, JSON.stringify({ scene: this.scene.key, x: Math.round(this.me.container.x), y: Math.round(this.me.container.y) })); } catch { /* ignore */ }
+      try { localStorage.setItem(`slaiden.pos.${this.session.code}`, JSON.stringify({ scene: this.place, x: Math.round(this.me.container.x), y: Math.round(this.me.container.y) })); } catch { /* ignore */ }
     }
     return move;
   }
@@ -531,7 +580,7 @@ export class WalkScene extends Phaser.Scene {
   moveGhost(pointer) {
     const deco = this.session.deco;
     const key = deco?.active && deco.holding;
-    if (!key || !itemArt(key) || FURNITURE[key]?.place !== this.decorPlace) { if (this.ghost) { this.ghost.destroy(); this.ghost = null; } return; }
+    if (!key || !itemArt(key) || !fitsIn(key, this.decorPlace)) { if (this.ghost) { this.ghost.destroy(); this.ghost = null; } return; }
     const a = itemArt(key);
     const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     // You point at the middle of the item; its anchor is at the bottom.
@@ -548,7 +597,7 @@ export class WalkScene extends Phaser.Scene {
 
   decoTap(pointer) {
     const deco = this.session.deco, store = this.session.store;
-    if (deco.holding && FURNITURE[deco.holding]?.place === this.decorPlace) {
+    if (deco.holding && fitsIn(deco.holding, this.decorPlace)) {
       this.moveGhost(pointer);
       const spot = this.ghost?.spot;
       if (!spot?.ok) return this.session.ui.toast?.('Not there: try a clear spot.');
@@ -608,7 +657,7 @@ export class WalkScene extends Phaser.Scene {
   }
 
   /** Fade + zoom toward a point, then switch scene. */
-  goTo(sceneKey, spawn, focus) {
+  goTo(sceneKey, spawn, focus, extra) {
     if (this.leaving) return;
     this.leaving = true;
     this.session.sfx?.('door');
@@ -619,6 +668,6 @@ export class WalkScene extends Phaser.Scene {
       cam.zoomTo(focus.zoom, 450, 'Sine.easeInOut');
     }
     cam.fadeOut(450, 74, 58, 79);
-    cam.once('camerafadeoutcomplete', () => this.scene.start(sceneKey, { session: this.session, spawn }));
+    cam.once('camerafadeoutcomplete', () => this.scene.start(sceneKey, { session: this.session, spawn, ...extra }));
   }
 }

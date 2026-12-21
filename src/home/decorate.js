@@ -6,7 +6,7 @@
 // The scene does the placing (WalkScene.decoTap); this module keeps the state:
 // session.deco = { active, holding, moving, open(), close(), changed() }.
 
-import { FURNITURE, PLACES, available, itemPreview, placedOf } from './furniture.js';
+import { FURNITURE, PLACES, available, itemPreview, placedOf, fitsIn } from './furniture.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,7 +28,7 @@ export function setupDecorate(session) {
       put.onclick = () => { deco.holding = null; changed(); };
       items.append(put);
     }
-    const keys = Object.keys(FURNITURE).filter((k) => FURNITURE[k].place === here && (available(store, k) > 0 || deco.holding === k));
+    const keys = Object.keys(FURNITURE).filter((k) => fitsIn(k, here) && (available(store, k) > 0 || deco.holding === k));
     for (const k of keys) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -58,7 +58,7 @@ export function setupDecorate(session) {
 
   function changed() { render(); }
   function open() {
-    if (!decoratable()) return session.ui.toast?.('You can decorate outside, in the Cottage and in the Pet House.');
+    if (!decoratable()) return session.ui.toast?.('You can decorate outside, in the Cottage, the Pet House and the rooms you build.');
     deco.active = true;
     bar.hidden = false;
     document.body.classList.add('decorating');

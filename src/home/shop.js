@@ -2,7 +2,8 @@
 // pet food and tokens. Everything bought is saved in the shared save.
 
 import { HABITATS, RODS, GARDEN, KIBBLE, EXCHANGE, XP, homeLevel, hasHabitat, rodLevel, gardenLevel, gainXp, todayKey } from '../core/catalog.js';
-import { FURNITURE, PLACES, ownedCount, placedCount, itemPreview } from './furniture.js';
+import { FURNITURE, PLACES, ownedCount, placedCount, itemPreview, fitsIn } from './furniture.js';
+import { isRoom, roomBuilt } from './rooms.js';
 import { PETS } from '../art/sprites.js';
 import { pieceCanvas } from '../maps/decor.js';
 import { deviceId } from '../core/save.js';
@@ -68,7 +69,9 @@ export function setupShop(session) {
     } else if (tab === 'decor') {
       $('shop-note').textContent = 'Buy things, then place them anywhere with Decorate. You can buy more than one of most things.';
       const rooms = el('div', 'shop-tabs shop-rooms');
+      if (isRoom(room) && !roomBuilt(store, room)) room = 'valley';
       for (const [id, label] of Object.entries(PLACES)) {
+        if (isRoom(id) && !roomBuilt(store, id)) continue; // a room's tab shows up once it's built
         const t = el('button', `shop-tab${id === room ? ' active' : ''}`, label);
         t.type = 'button';
         t.onclick = () => { room = id; render(); };
@@ -118,7 +121,7 @@ export function setupShop(session) {
   // After buying: if you're in the right room, go straight to placing it.
   function placeNow(id) {
     const f = FURNITURE[id];
-    if (session.profile.scene === f.place && session.deco) {
+    if (fitsIn(id, session.profile.scene) && session.deco) {
       close();
       session.deco.open();
       session.deco.holding = id;
@@ -128,7 +131,7 @@ export function setupShop(session) {
   }
 
   store.onChange(render);
-  const open = (which) => { if (which) tab = which; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
+  const open = (which) => { if (which) tab = which; if (PLACES[session.profile.scene]) room = session.profile.scene; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
   const close = () => { panel.hidden = true; session.typing = false; };
   $('shop-close').onclick = close;
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });

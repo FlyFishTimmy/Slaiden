@@ -58,11 +58,13 @@ export class CottageScene extends WalkScene {
     this.nextFlicker = 0;
     FIRE.prompt = this.makePrompt(FIRE.label, FIRE.at.x, FIRE.y, () => this.use(FIRE));
     this.usePrompt = this.makeDynamicPrompt(0, 0, () => { const s = this.nearSpot(); if (s) this.use(s); });
+    this.setupRoomsDoor('cottage', 0, 52, false);
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return; // decorating: the tap places things
-      if (over.includes(FIRE.prompt) || over.includes(this.usePrompt.chip) || over.some((o) => o.isAnimal)) return;
+      if (over.includes(FIRE.prompt) || over.includes(this.usePrompt.chip) || over.includes(this.roomsPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
+      if (this.tapRoomsDoor(wp.x, wp.y)) return;
       this.path = null;
       if (wp.x >= D.x && wp.x < D.x + D.w && wp.y >= D.y) {
         this.walkPath(this.routeTo({ x: D.x + D.w / 2, y: B.y2 }));
@@ -78,6 +80,7 @@ export class CottageScene extends WalkScene {
         if (this.seat) { trySit(this); return; } // stand up
         const s = this.nearSpot();
         if (s) this.use(s);
+        else if (this.nearRoomsDoor()) this.useRoomsDoor();
         else trySit(this);
       });
     }
@@ -148,6 +151,7 @@ export class CottageScene extends WalkScene {
     this.updateLighting();
     this.updateDecor();
     this.drawFlames(time);
+    this.updateRoomsDoor();
     const near = this.session.deco?.active ? null : this.nearSpot();
     FIRE.prompt.setVisible(near === FIRE);
     if (near && near !== FIRE) { this.usePrompt.set(near.label); this.usePrompt.chip.setPosition(near.at.x, near.y); }

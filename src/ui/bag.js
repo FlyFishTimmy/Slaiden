@@ -26,6 +26,7 @@ export function setupBag(session) {
     const extras = [
       ...Object.entries(CROPS).map(([id, c]) => ({ key: `crop_${id}`, name: c.name, value: c.value, art: () => cropCanvas(id, 4) })),
       { key: 'food_kibble', name: KIBBLE.name, value: 0, art: () => cropCanvas('kibble', 4) },
+      { key: 'wood', name: 'Wood', value: 0, wood: true, art: () => woodCanvas() },
       ...Object.entries(CROPS).map(([id, c]) => ({ key: `seed_${id}`, name: `${c.name} seeds`, value: 0, seed: true, art: () => cropCanvas(id, 4) })),
     ].map((x) => ({ ...x, n: store.balance(x.key) })).filter((x) => x.n > 0);
     for (const x of extras) {
@@ -38,7 +39,7 @@ export function setupBag(session) {
       name.textContent = `${x.name} × ${x.n}`;
       const sub = document.createElement('div');
       sub.className = 'bag-sub';
-      sub.textContent = x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
+      sub.textContent = x.wood ? 'For building new rooms (the doorway in the cottage or the Pet House)' : x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
       info.append(name, sub);
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
@@ -116,4 +117,13 @@ export function setupBag(session) {
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && $('animal-panel').hidden) close(); });
   return { open, close, toggle: () => (panel.hidden ? open() : close()) };
+}
+
+// A little log pile for the bag.
+function woodCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 12; c.height = 10;
+  const g = c.getContext('2d'), f = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  for (const [x, y] of [[0, 5], [6, 5], [3, 1]]) { f(x, y, 6, 4, '#4a3a4f'); f(x + 1, y + 1, 4, 2, '#b8743c'); f(x + 2, y + 1, 2, 2, '#e8c79a'); }
+  return c;
 }

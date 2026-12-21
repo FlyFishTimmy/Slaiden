@@ -61,12 +61,14 @@ export class PetHouseScene extends WalkScene {
     });
     this.makeShrinePrompt();
     this.setupAquarium();
+    this.setupRoomsDoor('pethouse', 341, 52, true);
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return; // decorating: the tap places things
-      if (Object.values(this.shrinePrompts).some((p) => over.includes(p)) || over.includes(this.tankPrompt) || over.some((o) => o.isAnimal)) return;
+      if (Object.values(this.shrinePrompts).some((p) => over.includes(p)) || over.includes(this.tankPrompt) || over.includes(this.roomsPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
+      if (this.tapRoomsDoor(wp.x, wp.y)) return;
       this.path = null;
       const B = INTERIOR.BOUNDS, D = INTERIOR.DOOR;
       // Tapping the tank walks up to the glass, then looks closer.
@@ -90,6 +92,7 @@ export class PetHouseScene extends WalkScene {
         if (this.viewing) this.leaveAquarium();
         else if (this.seat) trySit(this); // stand up
         else if (this.nearTank()) this.viewAquarium();
+        else if (this.nearRoomsDoor()) this.useRoomsDoor();
         else if (this.nearShrine()) this.useShrine();
         else trySit(this);
       });
@@ -361,6 +364,7 @@ export class PetHouseScene extends WalkScene {
     }
     if (this.wantsTank && !this.moveTarget) { this.wantsTank = false; if (this.nearTank()) this.viewAquarium(); }
     this.updateShrine(time);
+    this.updateRoomsDoor();
     this.tankPrompt.setVisible(!this.viewing && this.nearTank());
     if (this.tankPrompt.visible) this.tankPrompt.x = Phaser.Math.Clamp(this.me.container.x, T.x + 30, T.x + T.w - 30);
     if (this.viewing && this.fishCount !== this.lastPanelCount) { this.lastPanelCount = this.fishCount; this.renderAquariumPanel(this.selectedFish); }

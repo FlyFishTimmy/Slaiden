@@ -11,6 +11,7 @@
 // sitting); `ground` seats are on the floor (depth follows the sitter).
 
 import { placedOf } from './furniture.js';
+import { ROOM_SEATS } from './roomdecor.js';
 import { todayKey } from '../core/catalog.js';
 import { clockLabel } from '../core/lighting.js';
 
@@ -26,11 +27,14 @@ export const SEATS = {
   swing: { kind: 'swing', drop: 4, swing: true, seats: [{ dx: -5, dy: -5 }, { dx: 4, dy: -5 }] },
   campfire: { kind: 'campfire', drop: 3, ground: true, seats: [{ dx: -13, dy: 1, flip: false }, { dx: 13, dy: 1, flip: true }] },
 };
+Object.assign(SEATS, ROOM_SEATS); // the extra rooms' chairs, beds and the bathtub
 
 export const MOMENTS = {
   cozy: { glyph: '♥', text: 'Cozy time together 💕', coins: 10 },
   movie: { glyph: '🍿', text: 'Movie night on the couch! 🍿', coins: 15 },
   picnic: { glyph: '🧺', text: 'A little picnic together 🧺', coins: 15 },
+  tea: { glyph: '☕', text: 'Tea for two ☕', coins: 15 },
+  bath: { glyph: '🫧', text: 'A bubble bath together 🫧', coins: 15 },
   stars: { glyph: '🌠', text: 'A shooting star! Make a wish together 🌠', coins: 20 },
   swing: { glyph: '♪', text: 'Wheee! Swinging side by side 💕', coins: 15 },
   campfire: { glyph: '🍡', text: 'You roasted marshmallows together! 🍡', coins: 20 },

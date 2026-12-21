@@ -31,6 +31,10 @@ import { setupProgress } from './ui/progress.js';
 import { createMusic, TUNES } from './art/music.js';
 import { isNight } from './fishing/fishing.js';
 import { setupShop } from './home/shop.js';
+import { RoomScene } from './scenes/RoomScene.js';
+import { ROOMS } from './home/rooms.js';
+import { ROOM } from './maps/room.js';
+import { setupRoomsPanel } from './ui/roomsui.js';
 import { setupGarden, cropCanvas } from './home/garden.js';
 import { setupAdventures } from './pets/adventures.js';
 import { setupBook } from './pets/book.js';
@@ -280,7 +284,8 @@ async function start(code) {
   // Start where you left off last time.
   let pos = null;
   try { pos = JSON.parse(localStorage.getItem(`slaiden.pos.${code}`) || 'null'); } catch { /* ignore */ }
-  const startKey = ['valley', 'pethouse', 'cottage', 'town', 'coast', 'aquahouse', 'shelterhouse'].includes(pos?.scene) ? pos.scene : 'valley';
+  const roomId = ROOMS[pos?.scene] ? pos.scene : null; // you were in one of the extra rooms
+  const startKey = roomId ? 'room' : ['valley', 'pethouse', 'cottage', 'town', 'coast', 'aquahouse', 'shelterhouse'].includes(pos?.scene) ? pos.scene : 'valley';
   const spawn = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x, y: pos.y } : undefined;
   game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
   game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
@@ -289,6 +294,8 @@ async function start(code) {
   game.scene.add('shelterhouse', ShelterScene, startKey === 'shelterhouse', startKey === 'shelterhouse' ? { session, spawn } : undefined);
   game.scene.add('aquahouse', AquaHouseScene, startKey === 'aquahouse', startKey === 'aquahouse' ? { session, spawn } : undefined);
   game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
+  game.scene.add('room', RoomScene, startKey === 'room', startKey === 'room' ? { session, spawn, roomId } : undefined);
+  setupRoomsPanel(session, (id) => game.scene.getScenes(true)[0]?.goTo('room', ROOM.SPAWN, null, { roomId: id }));
   // Pick the tune for where you are: valley by day or night, or cozy indoors.
   const pickTune = () => {
     const key = game.scene.getScenes(true)[0]?.scene.key;

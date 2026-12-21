@@ -13,8 +13,17 @@ import { buildInterior } from '../maps/interior.js';
 import { PIECES, pieceRaw } from '../maps/decor.js';
 import { gridToCanvas } from '../art/sprites.js';
 import { hasHabitat, hasDecor, HABITATS } from '../core/catalog.js';
+import { ROOM_DECOR, drawItem } from './roomdecor.js';
+import { ROOMS, isRoom, houseOf } from './rooms.js';
 
 export const PLACES = { valley: 'Outdoors', cottage: 'Cottage', pethouse: 'Pet House' };
+for (const [id, r] of Object.entries(ROOMS)) PLACES[id] = r.name; // the extra rooms
+
+/** Whether an item can go in a place: its own place, or a room of its house. */
+export const fitsIn = (key, place) => {
+  const f = FURNITURE[key];
+  return !!f && (f.place === place || (isRoom(place) && f.place === houseOf(place)));
+};
 
 // key: { name, price, place, level?, from: 'valley' | 'cottage' | 'pethouse' | 'piece' | 'paint', glow?: [dx, dy, r, min] }
 export const FURNITURE = {
@@ -122,6 +131,10 @@ export const FURNITURE = {
   bird_perch: { name: 'Bird Perch', price: 55, place: 'pethouse', from: 'paint', level: 2 },
   ball_pit: { name: 'Ball Pit', price: 140, place: 'pethouse', from: 'paint', level: 3 },
 };
+// the extra rooms' own things (roomdecor.js)
+for (const [key, d] of Object.entries(ROOM_DECOR)) {
+  FURNITURE[key] = { name: d.name, price: d.price, place: d.place, from: 'draw', ...(d.level ? { level: d.level } : {}), ...(d.glow ? { glow: d.glow } : {}) };
+}
 
 // ---------- hand-drawn flower patches ----------
 const FLOWER_ROWS = {
@@ -760,6 +773,11 @@ export function itemArt(key) {
     const ox = -Math.floor(w / 2), shadow = [];
     if (P?.shadow) for (let y = -2; y <= 1; y++) for (let x = ox; x < ox + w + 2; x++) shadow.push([x, y]);
     art = { w, h, ox, oy: -h, pixels, shadow, solid: P?.solid || null, flat: !!P?.flat };
+  } else if (f.from === 'draw') {
+    const D = ROOM_DECOR[key], { w, h, pixels } = drawItem(D), ox = -Math.floor(w / 2), shadow = [];
+    if (!D.flat) for (let y = -1; y <= 0; y++) for (let x = ox + 1; x < ox + w - 1; x++) shadow.push([x, y]);
+    const solid = D.flat ? null : D.solid || { dx: ox + 1, dy: -4, w: w - 2, h: 4 };
+    art = { w, h, ox, oy: -h, pixels, shadow, solid, flat: !!D.flat };
   } else if (f.from === 'piece') {
     const p = PIECES[key], pc = pieceRaw(key);
     const ox = -Math.round(p.w / 2), shadow = [];
