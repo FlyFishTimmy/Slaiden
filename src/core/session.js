@@ -10,7 +10,15 @@ export function createSession(net, profile, ui) {
     net, ui, profile,
     selfId: null,
     remotes: new Map(), // userId -> latest player state
-    typing: false,      // true while the chat box is open
+    // True while the chat box or any panel is open: the game then ignores movement and Space.
+    // Panels set it themselves, but any visible panel counts too, so one that forgets still blocks keys.
+    _typing: false,
+    get typing() {
+      if (this._typing) return true;
+      if (typeof document === 'undefined') return false;
+      return [...document.querySelectorAll('.modal, .hatch-show, .intro')].some((m) => !m.hidden);
+    },
+    set typing(v) { this._typing = !!v; },
     lastSent: 0,
 
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },

@@ -167,7 +167,7 @@ export function hatchEgg(session) {
 function showHatch(session, egg, petId) {
   const panel = $('hatch-panel'), card = $('hatch-card');
   const pet = session.store.get('pets', petId);
-  const wasTyping = session.typing;
+  const wasTyping = session._typing;
   session.typing = true;
   card.className = 'card hatch-card';
   card.innerHTML = '';

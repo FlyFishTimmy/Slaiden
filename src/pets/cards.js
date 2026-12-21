@@ -67,7 +67,7 @@ export function openAnimalCard(session, type, id, opts = {}) {
   if (!data) return;
   const info = describe(visitor ? 'pets' : type, data);
   const naming = !!opts.naming && !visitor;
-  const wasTyping = session.typing;
+  const wasTyping = session._typing;
   session.typing = true;
 
   card.className = `card animal-card rarity-${info.rarity}`;

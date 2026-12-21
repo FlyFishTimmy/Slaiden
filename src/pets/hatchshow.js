@@ -49,8 +49,6 @@ export function setupHatchShow(session, eggCanvas) {
     return new Promise((resolve) => {
       const sfx = (n, a) => session.sfx?.(n, a);
       const rank = rankOf(pet.rarity), info = PETS[pet.species], shiny = !!pet.shiny;
-      const wasTyping = session.typing;
-      session.typing = true;
       root.hidden = false;
       root.className = 'hatch-show';
       document.body.classList.add('cinema-hatch');
@@ -180,7 +178,7 @@ export function setupHatchShow(session, eggCanvas) {
         const title = el('h2', 'hs-title', named ? `Meet ${pet.name}!` : `It's a ${shiny ? 'shiny ' : ''}${info.name}!`);
         const sub = el('div', 'hs-sub', named ? `A ${shiny ? 'shiny ' : ''}${info.name} · ${(pet.traits || []).join(' · ')}` : (pet.traits || []).join(' · '));
         const row = el('div', 'hs-btns');
-        const done = () => { document.body.classList.remove('cinema-hatch'); root.hidden = true; root.innerHTML = ''; session.typing = wasTyping; playing = false; resolve(); };
+        const done = () => { document.body.classList.remove('cinema-hatch'); root.hidden = true; root.innerHTML = ''; playing = false; resolve(); };
         if (mode === 'mine') {
           const b = el('button', 'btn primary', 'Give them a name');
           b.type = 'button';
