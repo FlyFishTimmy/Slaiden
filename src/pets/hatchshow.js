@@ -42,9 +42,9 @@ export function setupHatchShow(session, eggCanvas) {
   let playing = false;
 
   function play(h, mode) {
-    const pet = store.get('pets', h.petId);
+    const pet = mode === 'preview' ? h.pet : store.get('pets', h.petId);
     if (!pet || !PETS[pet.species]) return Promise.resolve();
-    markSeen(h.id);
+    if (mode !== 'preview') markSeen(h.id);
     playing = true;
     return new Promise((resolve) => {
       const sfx = (n, a) => session.sfx?.(n, a);
@@ -175,11 +175,22 @@ export function setupHatchShow(session, eggCanvas) {
         const banner = el('div', 'hs-banner', `${shiny ? '✨ Shiny · ' : ''}${pet.rarity}`);
         banner.style.background = RARITY_COLOR[pet.rarity];
         const named = pet.name && mode !== 'mine';
-        const title = el('h2', 'hs-title', named ? `Meet ${pet.name}!` : `It's a ${shiny ? 'shiny ' : ''}${info.name}!`);
+        const title = el('h2', 'hs-title', named ? `Meet ${pet.name}!` : `It's ${shiny ? 'a shiny' : /^[aeiou]/i.test(info.name) ? 'an' : 'a'} ${info.name}!`);
         const sub = el('div', 'hs-sub', named ? `A ${shiny ? 'shiny ' : ''}${info.name} · ${(pet.traits || []).join(' · ')}` : (pet.traits || []).join(' · '));
         const row = el('div', 'hs-btns');
         const done = () => { document.body.classList.remove('cinema-hatch'); root.hidden = true; root.innerHTML = ''; playing = false; resolve(); };
-        if (mode === 'mine') {
+        if (mode === 'preview') {
+          if (h.next) {
+            const b = el('button', 'btn primary', `Next: ${h.next} ›`);
+            b.type = 'button';
+            b.onclick = () => { done(); h.onNext?.(); };
+            row.append(b);
+          }
+          const stop = el('button', 'btn', h.next ? 'Stop' : 'Done');
+          stop.type = 'button';
+          stop.onclick = done;
+          row.append(stop);
+        } else if (mode === 'mine') {
           const b = el('button', 'btn primary', 'Give them a name');
           b.type = 'button';
           b.onclick = () => { done(); openAnimalCard(session, 'pets', h.petId, { naming: true }); };
@@ -217,7 +228,26 @@ export function setupHatchShow(session, eggCanvas) {
   store.onChange(consider);
   setInterval(pump, 800);
 
+  /** Test mode: every reveal in a row, Common to Legendary and then a shiny one. Nothing is hatched or saved. */
+  function preview(from = 0) {
+    const tiers = ['meadow', 'meadow', 'starlight', 'starlight', 'moonbeam', 'moonbeam'];
+    const picks = PET_RARITIES.map((r) => Object.keys(PETS).find((k) => PETS[k].rarity === r)).filter(Boolean);
+    const shows = picks.map((species, i) => ({ species, rarity: PETS[species].rarity, shiny: false, tier: tiers[i] }));
+    const leg = Object.keys(PETS).filter((k) => PETS[k].rarity === 'Legendary');
+    shows.push({ species: leg[leg.length - 1] || picks[picks.length - 1], rarity: 'Legendary', shiny: true, tier: 'moonbeam' });
+    const s = shows[from];
+    if (!s || playing) return;
+    const next = shows[from + 1];
+    play({
+      id: `preview-${from}`, tier: s.tier, by: session.profile.name || 'You', at: Date.now(),
+      pet: { species: s.species, rarity: s.rarity, shiny: s.shiny, traits: ['Cuddly', 'Brave'] },
+      next: next && (next.shiny ? 'Shiny Legendary' : next.rarity),
+      onNext: () => setTimeout(() => preview(from + 1), 300),
+    }, 'preview');
+  }
+
   session.hatchShow = {
+    preview,
     /** Called by whoever hatched: records the show for the partner and plays it here. */
     mine(egg, petId) {
       const h = { id: egg.id, petId, tier: egg.tier, by: session.profile.name || 'Someone', at: Date.now() };

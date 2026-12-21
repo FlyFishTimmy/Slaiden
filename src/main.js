@@ -193,6 +193,14 @@ async function start(code) {
       toast('The egg is ready to hatch!');
     };
     $('hud').append(skip);
+    // Test-only: watch every hatching reveal, Common to Legendary (nothing is hatched or saved).
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'dev-btn';
+    show.textContent = '🥚 Preview hatches';
+    show.style.top = 'calc(50% + 48px)';
+    show.onclick = () => session.hatchShow?.preview();
+    $('hud').append(show);
   }
 
   $('copy-link').addEventListener('click', async () => {
