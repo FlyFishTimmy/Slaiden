@@ -497,11 +497,80 @@ export function gridToCanvas(pixels, w, h) {
 }
 
 /** The stand frame for a look (for previews). */
-export const playerRows = (look) => (look.style === 'girl' ? ART.girl : ART.player);
+// ---------- clothes ----------
+// Tops recolour the outfit (t) and can add a pattern; hats are drawn over the
+// head (rows above the head are added when a hat sticks up). Names and prices
+// are in clothes.js.
+export const TOPS = {
+  tee_blue: { color: '#8fb8ff' }, tee_yellow: { color: '#ffd27f' }, tee_mint: { color: '#b8e3d0' },
+  tee_pink: { color: '#ff8fab' }, tee_lilac: { color: '#b9a8e6' }, tee_cream: { color: '#fffaf3' },
+  stripes: { color: '#ff8fab', pattern: 'stripes' },
+  overalls: { color: '#fffaf3', pattern: 'overalls', accent: '#5a8fd6' },
+  heart_sweater: { color: '#ffd6df', pattern: 'heart', accent: '#e0457b' },
+  sailor: { color: '#fffaf3', pattern: 'sailor', accent: '#3d4a8a' },
+  star_sweater: { color: '#4b4290', pattern: 'star', accent: '#ffd27f' },
+};
+export const HATS = {
+  beanie: { at: -1, rows: ['.....WW.....', '...ooBBoo...', '..oBBBBBBo..', '.oBBBBBBBBo.', '.oDDDDDDDDo.'], pal: { B: '#ff8fab', D: '#e0457b', W: '#fffaf3' } },
+  flower_crown: { at: 0, rows: ['..FYGFYGFY..'], pal: { F: '#ff9fb2', Y: '#ffe27a', G: '#57a254' } },
+  cat_ears: { at: -2, rows: ['..o......o..', '.oCo....oCo.'], pal: { C: '#ff9fb2' } },
+  straw_hat: { at: -1, rows: ['...oooooo...', '..oSSSSSSo..', '..oRRRRRRo..', 'oSSSSSSSSSSo', '.oooooooooo.'], pal: { S: '#e8c88a', R: '#ff8fab' } },
+  bunny_ears: { at: -4, rows: ['...oo..oo...', '..oWo..oWo..', '..oCo..oCo..', '..oCo..oCo..'], pal: { W: '#fffaf3', C: '#ffd6df' } },
+  frog_hat: { at: -2, rows: ['.ooo....ooo.', '.oWEo..oEWo.', '..oGGGGGGo..', '.oGGGGGGGGo.', '.oGGGGGGGGo.', '.oGGGGGGGGo.'], pal: { G: '#7cc461', W: '#fffaf3', E: '#3b2d40' } },
+};
+
+/** The look's top: falls back to the old outfit colour. */
+const topOf = (look) => TOPS[look.top] || { color: look.shirt || TOPS.tee_blue.color };
+
+/** Rows for a look (stand or step frame), with clothes applied. */
+export function dressRows(look, step = false) {
+  const girl = look.style === 'girl';
+  let rows = (girl ? (step ? GIRL_STEP : ART.girl) : (step ? PLAYER_STEP : ART.player)).slice();
+  const top = topOf(look), hat = HATS[look.hat];
+  // patterns on the outfit rows
+  const torso = rows.map((r, i) => (r.includes('t') ? i : -1)).filter((i) => i >= 0);
+  if (top.pattern) {
+    const first = torso[0] + (girl ? 1 : 0); // the girl's first row is her collar
+    rows = rows.map((r, i) => {
+      const k = torso.indexOf(i);
+      if (k < 0) return r;
+      const rel = i - first;
+      return [...r].map((ch, x) => {
+        if (ch !== 't') return ch;
+        switch (top.pattern) {
+          case 'stripes': return k % 2 ? 'w' : 't';
+          case 'overalls': return k === 0 ? (x === 3 || x === 8 ? 'a' : 't') : (k === 1 && x === 5 ? 'Y' : 'a');
+          case 'heart': return (rel === 0 && (x === 4 || x === 7)) || (rel === 1 && x >= 4 && x <= 7) || (rel === 2 && (x === 5 || x === 6)) ? 'a' : 't';
+          case 'star': return (rel === 0 && (x === 5 || x === 6)) || (rel === 1 && x >= 4 && x <= 7) || (rel === 2 && (x === 5 || x === 6)) ? 'a' : 't';
+          case 'sailor': return k === 0 && !girl ? (x === 5 || x === 6 ? 'w' : 'a') : (rel === 1 && (x === 5 || x === 6) ? 'R' : (k === 0 ? 'a' : 't'));
+          default: return ch;
+        }
+      }).join('');
+    });
+  }
+  if (hat) {
+    if (girl) rows = rows.map((r) => r.replace(/r/g, 'h')); // the bow comes off for a hat
+    const add = Math.max(0, -hat.at);
+    const W = rows[0].length;
+    rows = [...Array(add).fill('.'.repeat(W)), ...rows];
+    hat.rows.forEach((hr, i) => {
+      const y = i + (hat.at < 0 ? 0 : hat.at);
+      rows[y] = [...rows[y]].map((ch, x) => (hr[x] && hr[x] !== '.' ? hr[x] : ch)).join('');
+    });
+  }
+  return rows;
+}
+
+/** The stand frame for a look (for previews). */
+export const playerRows = (look) => dressRows(look);
 
 export function playerPalette(look) {
-  return { ...BASE, h: look.hair, t: look.shirt };
+  const top = topOf(look), hat = HATS[look.hat];
+  return { ...BASE, h: look.hair, t: top.color, a: top.accent || top.color, Y: '#ffe27a', R: '#e0457b', ...(hat ? hat.pal : {}) };
 }
+
+/** A string that changes whenever the look does. */
+export const lookKey = (look) => [look.style || 'boy', look.hair, look.top || look.shirt, look.hat || ''].join('|');
 
 export function drawToCanvas(rows, pal, scale = 1) {
   const canvas = document.createElement('canvas');
@@ -526,10 +595,9 @@ function ensure(scene, key, rows, pal) {
 
 /** Returns [standKey, stepKey] textures for a player look. */
 export function playerTextures(scene, look) {
-  const girl = look.style === 'girl';
-  const id = `player_${girl ? 'girl_' : ''}${look.hair}_${look.shirt}`.replace(/#/g, '');
+  const id = `player_${lookKey(look)}`.replace(/[#|]/g, '_');
   const pal = playerPalette(look);
-  return [ensure(scene, id, girl ? ART.girl : ART.player, pal), ensure(scene, id + '_step', girl ? GIRL_STEP : PLAYER_STEP, pal)];
+  return [ensure(scene, id, dressRows(look), pal), ensure(scene, id + '_step', dressRows(look, true), pal)];
 }
 
 export function petTexture(scene, species, shiny = false) {

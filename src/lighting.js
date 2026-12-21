@@ -80,7 +80,7 @@ export function addLighting(scene, w, h, lights, { depth = 9000, strength = {} }
   const glows = lights.map(([x, y, r, min = 0]) => Object.assign(scene.add.image(x, y, glowKey).setDisplaySize(r * 2, r * 2).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 3), { minAlpha: min }));
   full(vignetteKey, Phaser.BlendModes.NORMAL, depth + 4);
 
-  return function update() {
+  const update = function update() {
     const p = phaseWeights(gameTime().hour);
     morning.setAlpha(p.morning * 0.55 * k.morning);
     golden.setAlpha(p.golden * k.golden);
@@ -88,4 +88,8 @@ export function addLighting(scene, w, h, lights, { depth = 9000, strength = {} }
     const flicker = 0.94 + Math.sin(scene.time.now / 260) * 0.03 + Math.sin(scene.time.now / 97) * 0.03;
     for (const g of glows) g.setAlpha(Math.max(g.minAlpha, p.glow) * flicker);
   };
+  // Lamps you place add their own glow.
+  update.addGlow = (x, y, r, min = 0) => { const g = Object.assign(scene.add.image(x, y, glowKey).setDisplaySize(r * 2, r * 2).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth + 3), { minAlpha: min }); glows.push(g); return g; };
+  update.removeGlow = (g) => { const i = glows.indexOf(g); if (i >= 0) glows.splice(i, 1); g.destroy(); };
+  return update;
 }

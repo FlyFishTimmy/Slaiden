@@ -14,7 +14,12 @@ export const COTTAGE = {
   DESK: { x: 114, y: 46 },  // stand here to read letters
 };
 
+import { composeObjects } from './compose.js';
+
+// opts.full draws all the furniture in place; by default the cottage is bare
+// and the furniture comes back as items (see compose.js).
 export function buildCottage(opts = {}) {
+  const BARE = !opts.full;
   const { W, H, WALL_B } = COTTAGE;
   let G = new Array(W * H).fill(null);
   const S = new Uint8Array(W * H);
@@ -35,7 +40,7 @@ export function buildCottage(opts = {}) {
   const shade = (c, k = 0.3) => { if (!c) return c; const key = c + k; if (shadeCache[key]) return shadeCache[key]; const a = hex(c), t = [58, 42, 92]; return (shadeCache[key] = toHex(a.map((v, i) => v * (1 - k) + t[i] * k))); };
   const sprite = (rows, pal, cx, by) => { const w = rows[0].length, h = rows.length, x0 = Math.round(cx - w / 2), y0 = by - h; rows.forEach((r, y) => { for (let x = 0; x < w; x++) { const c = pal[r[x]]; if (c) px(x0 + x, y0 + y, c); } }); };
   const objs = [];
-  const add = (y, sh, draw, solid) => { objs.push({ y, sh, draw }); if (solid) solids.push(solid); };
+  const add = (y, sh, draw, solid, item) => { objs.push({ y, sh, draw, solid, item }); if (solid && !(BARE && item)) solids.push(solid); };
 
   const INK = '#4a3a4f', CREAM = '#fff6ea';
   const PLASTER = { base: '#fbead0', dk: '#f1dbbd', hi: '#fff4e2' };
@@ -94,10 +99,13 @@ export function buildCottage(opts = {}) {
   for (let y = WALL_B; y < H; y++) { shR(6, y, 2, 1); shR(W - 8, y, 2, 1); }
 
   // rugs: a big heart rug in the middle, a round one by the fire
-  ell(89, 80, 28, 10, '#c0607e'); ell(89, 80, 26.5, 8.8, ROSE.m); ell(89, 80, 22, 6.6, ROSE.l);
-  for (let k = 0; k < 360; k += 20) { const a = (k * Math.PI) / 180; px(89 + Math.cos(a) * 24.2, 80 + Math.sin(a) * 7.7, CREAM); }
-  sprite(HEART, { r: ROSE.m }, 89, 84);
-  ell(149, 50, 18, 5.5, '#b8743c'); ell(149, 50, 16.5, 4.5, '#e9c46a'); ell(149, 50, 12, 2.8, '#f6dc8a');
+  // (rugs lie flat on the floor, under everything)
+  add(-1, null, () => {
+    ell(89, 80, 28, 10, '#c0607e'); ell(89, 80, 26.5, 8.8, ROSE.m); ell(89, 80, 22, 6.6, ROSE.l);
+    for (let k = 0; k < 360; k += 20) { const a = (k * Math.PI) / 180; px(89 + Math.cos(a) * 24.2, 80 + Math.sin(a) * 7.7, CREAM); }
+    sprite(HEART, { r: ROSE.m }, 89, 84);
+  }, null, { key: 'rug_heart', x: 89, by: 90, flat: true });
+  add(-1, null, () => { ell(149, 50, 18, 5.5, '#b8743c'); ell(149, 50, 16.5, 4.5, '#e9c46a'); ell(149, 50, 12, 2.8, '#f6dc8a'); }, null, { key: 'rug_round', x: 149, by: 56, flat: true });
 
   // front wall with the door
   const D = COTTAGE.DOOR;
@@ -124,13 +132,13 @@ export function buildCottage(opts = {}) {
       px(x, y, (x - 9) % 5 === 4 || (y - 41) % 5 === 4 ? shade(q, 0.18) : q);
     }
     rect(8, 31, 1, 25, WOOD.dd); rect(41, 31, 1, 25, WOOD.dd); rect(8, 55, 34, 2, WOOD.d); rect(9, 55, 32, 1, WOOD.m);
-  }, { x: 8, y: 40, w: 34, h: 17 });
+  }, { x: 8, y: 40, w: 34, h: 17 }, { key: 'bed', x: 25, by: 57 });
 
   // nightstand with a lamp
   add(44, () => shR(44, 44, 11, 2), () => {
     rect(44, 35, 11, 9, WOOD.dd); rect(45, 36, 9, 7, WOOD.m); rect(45, 36, 9, 1, WOOD.l); rect(48, 39, 3, 1, '#ffd27f');
     rect(48, 31, 3, 4, WOOD.d); rect(45, 26, 9, 5, '#ffe9b0'); rect(45, 26, 9, 1, '#fff6d8'); rect(46, 30, 7, 1, '#f2c46d');
-  }, { x: 44, y: 39, w: 11, h: 5 });
+  }, { x: 44, y: 39, w: 11, h: 5 }, { key: 'nightstand', x: 49, by: 44 });
 
   // bookshelf
   add(42, () => shR(61, 42, 17, 2), () => {
@@ -142,7 +150,7 @@ export function buildCottage(opts = {}) {
       while (x < 75) { const w = 1 + ((k * 7) % 3 === 0 ? 1 : 0), h = 5 + (k % 3 === 0 ? 1 : 0); rect(x, sy + 7 - h, w, h, BOOK[k % BOOK.length]); x += w + ((k % 5) === 0 ? 1 : 0); k++; }
     }
     ell(72, 15, 2.5, 2, '#57a254'); rect(71, 15, 3, 2, '#c0607e');
-  }, { x: 60, y: 37, w: 17, h: 5 });
+  }, { x: 60, y: 37, w: 17, h: 5 }, { key: 'bookshelf', x: 68, by: 42 });
 
   // writing desk with a letter, under the right window
   add(42, () => shR(99, 42, 22, 2), () => {
@@ -151,13 +159,13 @@ export function buildCottage(opts = {}) {
     rect(103, 28, 8, 3, CREAM); px(106, 29, ROSE.d); px(107, 29, ROSE.d); rect(103, 28, 8, 1, '#ffffff');
     rect(113, 26, 1, 4, '#8a5432'); px(113, 25, '#ff9fb2'); ell(115, 29, 1.5, 1, '#7cc8ec');
     rect(104, 42, 10, 1, WOOD.dd); rect(104, 38, 10, 4, '#c0607e'); rect(105, 38, 8, 1, ROSE.m);
-  }, { x: 98, y: 37, w: 22, h: 5 });
+  }, { x: 98, y: 37, w: 22, h: 5 }, { key: 'desk', x: 109, by: 42 });
 
   // floor lamp and a plant between the desk and the fireplace
   add(44, () => shE(127, 44, 4, 1.4), () => {
     rect(125, 42, 5, 2, INK); rect(127, 20, 1, 22, INK);
     rect(123, 15, 9, 6, '#c98a6a'); rect(124, 15, 7, 5, '#ffd98a'); rect(124, 15, 7, 1, '#fff0bf');
-  }, { x: 124, y: 41, w: 7, h: 3 });
+  }, { x: 124, y: 41, w: 7, h: 3 }, { key: 'floor_lamp', x: 127, by: 44 });
 
   // fireplace (the flames are drawn by the scene so they can flicker)
   add(37, () => shR(134, 37, 32, 2), () => {
@@ -189,14 +197,14 @@ export function buildCottage(opts = {}) {
     rect(132, 69, 2, 2, WOOD.dd); rect(166, 69, 2, 2, WOOD.dd);
     // a knitted blanket over the back
     for (let y = 56; y < 64; y++) for (let x = 156; x < 164; x++) px(x, y, (x + y) % 2 ? '#b8e3d0' : '#9fd9c2');
-  }, { x: 129, y: 63, w: 42, h: 8 });
+  }, { x: 129, y: 63, w: 42, h: 8 }, { key: 'couch', x: 150, by: 70 });
 
   // dining table for two, with a vase of flowers
   const chair = (cx, by, flip) => add(by, () => shR(cx - 3, by, 7, 1), () => {
     rect(cx - 3, by - 9, 7, 6, WOOD.dd); rect(cx - 2, by - 8, 5, 4, WOOD.m);
     rect(cx - 3, by - 4, 7, 2, WOOD.l); rect(cx - 3, by - 2, 1, 2, WOOD.dd); rect(cx + 3, by - 2, 1, 2, WOOD.dd);
     px(cx + (flip ? 1 : -1), by - 7, ROSE.m);
-  }, { x: cx - 3, y: by - 3, w: 7, h: 3 });
+  }, { x: cx - 3, y: by - 3, w: 7, h: 3 }, { key: flip ? 'chair_r' : 'chair_l', x: cx, by });
   chair(74, 64, false); chair(104, 64, true);
   add(64, () => shE(90, 64, 13, 2), () => {
     ell(89, 57, 12, 6, WOOD.dd); ell(89, 56.5, 11, 5, WOOD.l); ell(89, 57, 10, 4, WOOD.m);
@@ -205,7 +213,7 @@ export function buildCottage(opts = {}) {
     rect(88, 51, 3, 5, '#8fb8ff'); rect(88, 51, 3, 1, '#cfe0ff');
     [[87, 49, '#ff8a7a'], [89, 48, '#ffd27f'], [91, 49, ROSE.m], [88, 47, '#b9a8e6']].forEach(([fx, fy, c]) => { px(fx, fy, c); px(fx, fy + 1, '#57a254'); });
     rect(81, 55, 3, 2, CREAM); px(84, 55, CREAM); rect(95, 55, 3, 2, CREAM); px(94, 55, CREAM);
-  }, { x: 78, y: 58, w: 23, h: 6 });
+  }, { x: 78, y: 58, w: 23, h: 6 }, { key: 'table', x: 89, by: 64 });
 
   // kitchen island with a kettle and fruit
   add(92, () => shR(12, 92, 34, 2), () => {
@@ -216,46 +224,29 @@ export function buildCottage(opts = {}) {
     rect(16, 75, 5, 5, '#ff8fab'); rect(17, 74, 3, 1, '#ff8fab'); rect(21, 76, 1, 2, '#ff8fab'); px(18, 73, INK); rect(17, 76, 1, 2, '#ffd6df');
     ell(34, 79, 4, 1.6, '#c98a6a'); [[32, 78, '#ff5a3c'], [34, 77, '#ffd27f'], [36, 78, '#7cc461'], [33, 77, '#ff5a3c']].forEach(([fx, fy, c]) => { px(fx, fy, c); px(fx + 1, fy, c); });
     rect(26, 76, 4, 4, CREAM); rect(26, 76, 4, 1, '#ffffff'); px(30, 77, CREAM);
-  }, { x: 11, y: 82, w: 34, h: 10 });
+  }, { x: 11, y: 82, w: 34, h: 10 }, { key: 'kitchen', x: 28, by: 92 });
 
   // pet bed for your walking buddy, and plants
   add(94, () => shE(148, 94, 9, 2), () => {
     ell(148, 90, 9, 4.5, '#b9a8e6'); ell(148, 90, 7, 3, '#e6dcff'); ell(148, 91, 5, 2, '#d3c6f5');
     px(147, 89, '#ff9fb2'); px(149, 89, '#ff9fb2'); px(148, 90, '#ff9fb2');
-  });
+  }, null, { key: 'pet_bed', x: 148, by: 94 });
   const plant = (cx, by, big) => { const r = big ? 6 : 4; add(by, () => shE(cx + 1, by, r, 1.5), () => {
     rect(cx - r + 2, by - (big ? 7 : 5), 2 * r - 3, big ? 7 : 5, '#c25e48'); rect(cx - r + 2, by - (big ? 7 : 5), 2 * r - 3, 1, '#e0735e');
     ell(cx, by - (big ? 12 : 8), r, r * 0.8, '#3f7f47'); ell(cx - 2, by - (big ? 14 : 10), r * 0.6, r * 0.45, '#57a254'); ell(cx + 2, by - (big ? 13 : 9), r * 0.5, r * 0.4, '#7cc461');
-  }, { x: cx - r + 2, y: by - 3, w: 2 * r - 3, h: 3 }); };
+  }, { x: cx - r + 2, y: by - 3, w: 2 * r - 3, h: 3 }, { key: big ? 'plant_big' : 'plant_small', x: cx, by }); };
   plant(162, 100, true); plant(14, 50, false); plant(57, 47, false);
 
   // baked characters (design mockup only)
   for (const a of opts.actors || []) add(a.depth ?? a.by, a.noShadow ? null : () => shE(a.cx + 1, a.by, 6, 1.8), () => sprite(a.rows, a.pal, a.cx, a.by));
 
   // ---------- compose ----------
-  objs.forEach((o) => { if (o.sh) o.sh(); });
-  for (let i = 0; i < W * H; i++) if (S[i]) G[i] = shade(G[i]);
-  const ground = G;
-  const sprites = [];
-  objs.slice().sort((a, b) => a.y - b.y).forEach((o) => {
-    G = new Array(W * H).fill(null);
-    o.draw();
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let i = 0; i < W * H; i++) {
-      if (!G[i]) continue;
-      const x = i % W, y = (i / W) | 0;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    }
-    if (x1 < 0) return;
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, pixels = new Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pixels[y * w + x] = G[(y0 + y) * W + x0 + x];
-    sprites.push({ x: x0, y: y0, w, h, depth: o.y, pixels });
-  });
+  const { ground, sprites, items } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: BARE });
 
   const result = {
-    W, H, ground, sprites, solids,
+    W, H, ground, sprites, solids, items,
     // [x, y, radius, minimum alpha]: the fire and the lamps always glow
-    lights: [[26, 15, 14, 0], [109, 15, 14, 0], [149, 30, 26, 0.6], [49, 28, 11, 0.45], [127, 18, 12, 0.45], [89, 7, 24, 0.2]],
+    lights: [[26, 15, 14, 0], [109, 15, 14, 0], [149, 30, 26, 0.6], [89, 7, 24, 0.2]].concat(BARE ? [] : [[49, 28, 11, 0.45], [127, 18, 12, 0.45]]),
   };
   if (opts.flat) {
     const flat = ground.slice();

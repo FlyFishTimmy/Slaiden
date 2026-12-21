@@ -2,14 +2,20 @@ import { WalkScene } from './WalkScene.js';
 import { COTTAGE, buildCottage } from './cottage.js';
 import { gridToCanvas } from './sprites.js';
 import { addLighting } from './lighting.js';
+import { placedOf } from './furniture.js';
+import { itemArt } from './furniture.js';
 
 const ZOOM = 7;
 const FEET = { w: 10, h: 3 };
-const SPOTS = [
-  { key: 'bed', at: COTTAGE.BED, r: 14, label: 'Bed · Space to rest', y: 22 },
-  { key: 'fire', at: { x: 149, y: 44 }, r: 16, label: 'Fireplace · Space to cuddle up', y: 2 },
-  { key: 'desk', at: COTTAGE.DESK, r: 12, label: 'Letters · coming soon', y: 24 },
-];
+// Things you can use: the fireplace (always here) and furniture you've placed.
+const FIRE = { key: 'fire', at: { x: 149, y: 44 }, r: 16, label: 'Fireplace · Space to cuddle up', y: 2 };
+const USABLE = {
+  bed: { label: 'Bed · Space to rest', r: 22 },
+  wardrobe: { label: 'Wardrobe · Space to change', r: 16 },
+  desk: { label: 'Letters · coming soon', r: 14 },
+  couch: { label: 'Couch · Space to sit', r: 18 },
+};
+const WARDROBE_START = { x: 40, y: 47 }; // where your first wardrobe goes
 
 let HOME; // built once, shared by every visit
 const home = () => (HOME ||= buildCottage());
@@ -36,16 +42,28 @@ export class CottageScene extends WalkScene {
     this.updateLighting = addLighting(this, r.W, r.H, r.lights, { strength: { morning: 0.5, golden: 0.75, night: 0.7 } });
     this.setupCompanions(null); // your buddy comes in with you; the others are at the Pet House
 
-    this.setupDecor('cottage');
+    const B = COTTAGE.BOUNDS, D = COTTAGE.DOOR;
+    this.setupDecor('cottage', {
+      bounds: { x1: B.x1 + 2, x2: B.x2 - 2, y1: B.y1 + 2, y2: B.y2 },
+      keepClear: [{ x: D.x - 4, y: 88, w: D.w + 8, h: 22 }, { x: 132, y: 34, w: 34, h: 14 }], // door mat, hearth
+      baseSolids: () => this.room.solids,
+    });
+    // You start with a wardrobe, already standing by the wall (move it any time).
+    const st = this.session.store;
+    if (!st.get('flags', 'wardrobe_placed')) {
+      st.put('flags', 'wardrobe_placed', { at: Date.now() });
+      if (!placedOf(st, 'cottage').some((p) => p.item === 'wardrobe')) st.put('placed', 'pl-wardrobe', { item: 'wardrobe', place: 'cottage', ...WARDROBE_START, by: 'home' });
+    }
     this.flames = this.add.graphics().setDepth(37.5);
     this.nextFlicker = 0;
-    for (const s of SPOTS) s.prompt = this.makePrompt(s.label, s.at.x, s.y, () => this.use(s));
+    FIRE.prompt = this.makePrompt(FIRE.label, FIRE.at.x, FIRE.y, () => this.use(FIRE));
+    this.usePrompt = this.makeDynamicPrompt(0, 0, () => { const s = this.nearSpot(); if (s) this.use(s); });
 
     this.input.on('pointerdown', (p, over) => {
-      if (SPOTS.some((s) => over.includes(s.prompt)) || over.some((o) => o.isAnimal)) return;
+      if (this.session.deco?.active) return; // decorating: the tap places things
+      if (over.includes(FIRE.prompt) || over.includes(this.usePrompt.chip) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
-      const B = COTTAGE.BOUNDS, D = COTTAGE.DOOR;
       if (wp.x >= D.x && wp.x < D.x + D.w && wp.y >= D.y) {
         this.walkPath(this.routeTo({ x: D.x + D.w / 2, y: B.y2 }));
         this.wantsDoor = true;
@@ -56,19 +74,31 @@ export class CottageScene extends WalkScene {
     });
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
-        if (this.session.typing) return;
+        if (this.session.typing || this.session.deco?.active) return;
         const s = this.nearSpot();
         if (s) this.use(s);
       });
     }
   }
 
+  /** The closest thing you can use: the fireplace or a placed bed, wardrobe, desk, couch. */
   nearSpot() {
     const c = this.me.container;
-    return SPOTS.find((s) => Phaser.Math.Distance.Between(c.x, c.y, s.at.x, s.at.y) < s.r) || null;
+    let best = null, bd = Infinity;
+    const spots = [FIRE, ...placedOf(this.session.store, 'cottage').filter((p) => USABLE[p.item]).map((p) => {
+      const a = itemArt(p.item);
+      return { key: p.item, ...USABLE[p.item], at: { x: p.x, y: p.y + 4 }, y: p.y + a.oy - 3 };
+    })];
+    for (const s of spots) {
+      const d = Phaser.Math.Distance.Between(c.x, c.y, s.at.x, s.at.y);
+      if (d < s.r && d < bd) { best = s; bd = d; }
+    }
+    return best;
   }
 
   use(spot) {
+    if (spot.key === 'wardrobe') return this.session.clothes?.open('wardrobe');
+    if (spot.key === 'couch') { this.session.emote('♥'); return this.session.ui.toast?.('Comfy! Movie night?'); }
     if (spot.key === 'bed') { this.session.emote('zzz'); this.session.ui.toast?.('Cozy… a little nap never hurts.'); }
     else if (spot.key === 'fire') { this.session.emote('♥'); this.session.ui.toast?.('Toasty warm by the fire.'); }
     else this.session.ui.toast?.('Writing letters to each other is coming soon!');
@@ -117,8 +147,10 @@ export class CottageScene extends WalkScene {
     this.updateLighting();
     this.updateDecor();
     this.drawFlames(time);
-    const near = this.nearSpot();
-    for (const s of SPOTS) s.prompt.setVisible(s === near);
+    const near = this.session.deco?.active ? null : this.nearSpot();
+    FIRE.prompt.setVisible(near === FIRE);
+    if (near && near !== FIRE) { this.usePrompt.set(near.label); this.usePrompt.chip.setPosition(near.at.x, near.y); }
+    this.usePrompt.chip.setVisible(!!near && near !== FIRE);
     if (this.atDoor() && (dy > 0 || (this.wantsDoor && !this.moveTarget))) {
       this.goTo('valley', { x: 58, y: 117 });
     }

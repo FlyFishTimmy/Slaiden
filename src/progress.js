@@ -2,7 +2,9 @@
 // in the HUD, celebrates level-ups with what just unlocked, and pays the daily
 // together bonus the first time you're both online each day.
 
-import { levelFromXp, homeXp, HABITATS, DECOR, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp } from './catalog.js';
+import { FURNITURE } from './furniture.js';
+import { CLOTHES } from './clothes.js';
+import { levelFromXp, homeXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp } from './catalog.js';
 import { EGGS } from './hatching.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +14,8 @@ export function unlocksAt(level) {
   const out = [];
   for (const e of Object.values(EGGS)) if (e.level === level) out.push(`🥚 ${e.name}`);
   for (const h of Object.values(HABITATS)) if (h.level === level) out.push(`🏡 ${h.name} habitat`);
-  for (const d of Object.values(DECOR)) if (d.level === level) out.push(`🪴 ${d.name}`);
+  for (const d of Object.values(FURNITURE)) if (d.level === level && !d.habitat) out.push(`🪴 ${d.name}`);
+  for (const c of Object.values(CLOTHES)) if (c.level === level) out.push(`👕 ${c.name}`);
   for (const r of RODS) if (r.level === level) out.push(`🎣 ${r.name}`);
   for (const g of GARDEN) if (g.level === level) out.push('🌱 More garden plots');
   for (const c of Object.values(CROPS)) if (c.level === level && level > 1) out.push(`🌾 ${c.name} seeds`);

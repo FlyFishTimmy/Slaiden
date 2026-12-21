@@ -47,11 +47,22 @@ export class PetHouseScene extends WalkScene {
     this.homeSpot = (i) => { const [x, y] = PET_SPOTS[(i * 5) % PET_SPOTS.length]; return { x, y }; };
     this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt));
 
-    this.setupDecor('pethouse');
+    const I = INTERIOR;
+    this.setupDecor('pethouse', {
+      bounds: { x1: I.BOUNDS.x1 + 2, x2: I.BOUNDS.x2 - 2, y1: I.BOUNDS.y1 + 2, y2: I.BOUNDS.y2 },
+      keepClear: [
+        { x: I.DOOR.x - 4, y: 88, w: I.DOOR.w + 8, h: 22 },    // the door mat
+        { x: I.SHRINE.x - 14, y: 38, w: 28, h: 16 },           // in front of the shrine
+        { x: I.ARCH.x - 12, y: 74, w: 24, h: 30 },             // the arch between rooms
+        { x: 14, y: 70, w: 142, h: 8 },                        // in front of the tank glass
+      ],
+      baseSolids: () => this.room.solids,
+    });
     this.makeShrinePrompt();
     this.setupAquarium();
 
     this.input.on('pointerdown', (p, over) => {
+      if (this.session.deco?.active) return; // decorating: the tap places things
       if (Object.values(this.shrinePrompts).some((p) => over.includes(p)) || over.includes(this.tankPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
@@ -74,7 +85,7 @@ export class PetHouseScene extends WalkScene {
     });
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
-        if (this.session.typing) return;
+        if (this.session.typing || this.session.deco?.active) return;
         if (this.viewing) this.leaveAquarium();
         else if (this.nearTank()) this.viewAquarium();
         else if (this.nearShrine()) this.useShrine();
@@ -308,26 +319,9 @@ export class PetHouseScene extends WalkScene {
   // ---------- movement ----------
   /** Waypoints for a tap-walk: through the arch between hall and room, and around the benches. */
   routeTo(target) {
-    const c = this.me.container, pts = [];
-    let at = { x: c.x, y: c.y };
-    const AISLE = 85;
-    const behindBenches = (p) => inHall(p.x) && p.y > 84;
-    if (inHall(at.x) !== inHall(target.x)) {
-      if (inHall(at.x) && behindBenches(at)) pts.push({ x: AISLE, y: at.y });
-      pts.push({ ...INTERIOR.ARCH });
-      at = INTERIOR.ARCH;
-    }
-    if (inHall(target.x) && behindBenches(at) !== behindBenches(target)) {
-      pts.push({ x: AISLE, y: Math.max(at.y, 92) }, { x: AISLE, y: target.y > 84 ? 92 : 78 });
-    }
-    // Something in the way (a plant, the counter)? Step out into the open floor first.
-    if (!this.lineFree(at, target)) {
-      const open = inHall(target.x) ? 78 : 64;
-      if (this.lineFree(at, { x: at.x, y: open }) && this.lineFree({ x: target.x, y: open }, target)) pts.push({ x: at.x, y: open }, { x: target.x, y: open });
-    }
-    pts.push(target);
-    return pts;
+    return this.findPath(target, INTERIOR.W, INTERIOR.H);
   }
+
 
   lineFree(a, b) {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2);

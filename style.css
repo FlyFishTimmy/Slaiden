@@ -356,3 +356,28 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .style-picker button { font: inherit; font-weight: 800; color: inherit; display: flex; align-items: center; gap: 8px; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 6px 14px 6px 8px; cursor: pointer; }
 .style-picker button[aria-pressed="true"] { border-color: var(--ink); background: #fff0f3; }
 .style-picker canvas { image-rendering: pixelated; width: 24px; height: auto; }
+
+/* ---------- clothes (tailor + wardrobe) ---------- */
+.clothes-top { display: flex; align-items: center; gap: 14px; }
+.clothes-me { flex: none; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 6px 10px; }
+.clothes-me canvas, .clothes-cell canvas { image-rendering: pixelated; display: block; }
+.clothes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow-y: auto; max-height: 46vh; padding: 2px; }
+.clothes-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 8px 6px; text-align: center; }
+.clothes-cell.wearing { border-color: #ff8fab; background: #fff5f8; }
+.clothes-cell.locked { opacity: .55; }
+.clothes-cell .btn { width: 100%; }
+
+/* ---------- decorate mode ---------- */
+.deco-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 40; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.deco-bar[hidden] { display: none; }
+.deco-head { display: flex; align-items: center; gap: 10px; }
+.deco-head span { flex: 1; font-size: 14px; opacity: .8; }
+.deco-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.deco-item { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 84px; font: inherit; font-size: 12px; color: inherit; background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 6px 4px; cursor: pointer; }
+.deco-item canvas { image-rendering: pixelated; height: 44px; width: auto; max-width: 72px; object-fit: contain; }
+.deco-item.holding { border-color: #ff8fab; background: #fff5f8; }
+.deco-item .deco-n { font-weight: 700; }
+.deco-empty { font-size: 14px; opacity: .75; padding: 6px 2px; }
+.lobby-tip { font-size: 13px; opacity: .75; margin: 2px 0 0; }
+.shop-rooms { margin-bottom: 4px; }
+body.decorating #game canvas { cursor: crosshair; }

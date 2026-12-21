@@ -27,6 +27,7 @@ export function setupBag(session) {
     const extras = [
       ...Object.entries(CROPS).map(([id, c]) => ({ key: `crop_${id}`, name: c.name, value: c.value, art: () => cropCanvas(id, 4) })),
       { key: 'food_kibble', name: KIBBLE.name, value: 0, art: () => cropCanvas('kibble', 4) },
+      ...Object.entries(CROPS).map(([id, c]) => ({ key: `seed_${id}`, name: `${c.name} seeds`, value: 0, seed: true, art: () => cropCanvas(id, 4) })),
     ].map((x) => ({ ...x, n: store.balance(x.key) })).filter((x) => x.n > 0);
     for (const x of extras) {
       const row = document.createElement('div');
@@ -38,7 +39,7 @@ export function setupBag(session) {
       name.textContent = `${x.name} × ${x.n}`;
       const sub = document.createElement('div');
       sub.className = 'bag-sub';
-      sub.textContent = x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
+      sub.textContent = x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
       info.append(name, sub);
       const btns = document.createElement('div');
       btns.className = 'bag-btns';

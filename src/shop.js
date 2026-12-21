@@ -1,7 +1,8 @@
 // The Shop: spend coins on habitats (which unlock animals), decor, upgrades,
 // pet food and tokens. Everything bought is saved in the shared save.
 
-import { HABITATS, DECOR, RODS, GARDEN, KIBBLE, EXCHANGE, XP, homeLevel, hasHabitat, hasDecor, rodLevel, gardenLevel, gainXp, todayKey } from './catalog.js';
+import { HABITATS, RODS, GARDEN, KIBBLE, EXCHANGE, XP, homeLevel, hasHabitat, rodLevel, gardenLevel, gainXp, todayKey } from './catalog.js';
+import { FURNITURE, PLACES, ownedCount, placedCount, itemPreview } from './furniture.js';
 import { PETS } from './sprites.js';
 import { pieceCanvas } from './decor.js';
 import { deviceId } from './save.js';
@@ -12,7 +13,7 @@ const TABS = [['habitats', 'Habitats'], ['decor', 'Decor'], ['upgrades', 'Upgrad
 export function setupShop(session) {
   const { store, ui } = session;
   const panel = $('shop-panel'), list = $('shop-list'), tabs = $('shop-tabs');
-  let tab = 'habitats';
+  let tab = 'habitats', room = 'valley';
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -58,20 +59,32 @@ export function setupShop(session) {
           onBuy: () => buy(h.price, h.name, () => {
             store.put('habitats', id, { at: Date.now(), by: session.profile.name });
             gainXp(store, XP.build);
-            ui.toast?.(`${h.name} built! ${h.unlocks.map((s) => PETS[s].name).join(', ')} can hatch now.`);
+            const where = FURNITURE[id] ? ' Place it outside with Decorate.' : '';
+            ui.toast?.(`${h.name} built! ${h.unlocks.map((s) => PETS[s].name).join(', ')} can hatch now.${where}`);
+            if (FURNITURE[id]) placeNow(id);
           }),
         });
       }
     } else if (tab === 'decor') {
-      $('shop-note').textContent = 'Make home cozier. Decor appears in its spot right away.';
-      for (const [id, d] of Object.entries(DECOR)) {
+      $('shop-note').textContent = 'Buy things, then place them anywhere with Decorate. You can buy more than one of most things.';
+      const rooms = el('div', 'shop-tabs shop-rooms');
+      for (const [id, label] of Object.entries(PLACES)) {
+        const t = el('button', `shop-tab${id === room ? ' active' : ''}`, label);
+        t.type = 'button';
+        t.onclick = () => { room = id; render(); };
+        rooms.append(t);
+      }
+      list.append(rooms);
+      for (const [id, f] of Object.entries(FURNITURE)) {
+        if (f.place !== room || f.habitat || f.starter) continue;
+        const n = ownedCount(store, id), out = n - placedCount(store, id);
         row({
-          art: pieceCanvas(id, 3), name: d.name, level: d.level, price: d.price, owned: hasDecor(store, id),
-          sub: `${d.desc} (${d.where})`,
-          onBuy: () => buy(d.price, d.name, () => {
-            store.put('decor', id, { at: Date.now(), by: session.profile.name });
+          art: itemPreview(id, 40), name: f.name, level: f.level, price: f.price,
+          sub: n ? `You have ${n}${out ? ` (${out} to place)` : ''}.` : PLACES[f.place],
+          onBuy: () => buy(f.price, f.name, () => {
+            store.add(`furn_${id}`, 1);
             gainXp(store, XP.decor);
-            ui.toast?.(`${d.name} is in the ${d.where}!`);
+            placeNow(id);
           }),
         });
       }
@@ -100,6 +113,18 @@ export function setupShop(session) {
       row({ name: '1 Token', price: EXCHANGE.coins, owned: used >= EXCHANGE.perDay, sub: `${EXCHANGE.perDay - used} left today.`,
         onBuy: () => buy(EXCHANGE.coins, 'a token', () => { store.add('tokens', 1); store.put('exchange', key, { n: used + 1 }); ui.toast?.('+1 token!'); }) });
     }
+  }
+
+  // After buying: if you're in the right room, go straight to placing it.
+  function placeNow(id) {
+    const f = FURNITURE[id];
+    if (session.profile.scene === f.place && session.deco) {
+      close();
+      session.deco.open();
+      session.deco.holding = id;
+      session.deco.changed();
+      ui.toast?.(`Tap where the ${f.name} goes!`);
+    } else ui.toast?.(`Got the ${f.name}! Place it in the ${PLACES[f.place]} with Decorate.`);
   }
 
   store.onChange(render);

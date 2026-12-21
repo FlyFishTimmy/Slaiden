@@ -7,6 +7,8 @@ import { PLOTS, plotData, growth, harvest, cropTexture } from './garden.js';
 import { plotCount, CROPS, HARVEST } from './catalog.js';
 import { sparkleTexture } from './sprites.js';
 import { formatLeft } from './hatching.js';
+import { addAmbient } from './ambient.js';
+import { placedOf } from './furniture.js';
 
 export const VALLEY_W = 312;
 export const VALLEY_H = 192;
@@ -19,14 +21,13 @@ const world = () => (WORLD ||= buildWorld());
 const EXTRA_SOLIDS = [
   { x: 26, y: 84, w: 64, h: 26 },   // cottage
   { x: 198, y: 92, w: 84, h: 26 },  // pet house
-  { x: 71, y: 109, w: 5, h: 4 },    // mailbox
-  { x: 151, y: 154, w: 16, h: 8 },  // bench
-  { x: 49, y: 143, w: 6, h: 4 },    // garden sign
-  { x: 4, y: 126, w: 44, h: 5 },    // garden fence (top)
-  { x: 45, y: 126, w: 4, h: 53 },   // garden fence (side)
-  { x: 236, y: 132, w: 24, h: 5 },  // pet yard fence, left of gate
-  { x: 276, y: 132, w: 36, h: 5 },  // pet yard fence, right of gate
-  { x: 235, y: 132, w: 4, h: 64 },  // pet yard fence (side)
+];
+// Places that must stay clear when decorating (doors, the dock, the stairs, the plots).
+const KEEP_CLEAR = [
+  { x: 44, y: 106, w: 28, h: 18 },   // cottage door
+  { x: 222, y: 112, w: 36, h: 16 },  // pet house door
+  { x: 116, y: 140, w: 22, h: 40 },  // dock
+  { x: 134, y: 24, w: 28, h: 32 },   // stairs to town
 ];
 const DOCK = { x: 120, y: 144, w: 14, h: 34 };
 const DOOR = { x: 228, y: 94, w: 24, h: 24 };      // the Pet House barn door (tap target)
@@ -35,7 +36,8 @@ const HOME_DOOR = { x: 50, y: 92, w: 16, h: 18 };     // the cottage door (tap t
 const HOME_ZONE = { x: 50, y: 112, w: 16, h: 8 };     // stand here to go home
 const FEET = { w: 10, h: 3 };
 const DOCK_END = { x: 120, y: 164, w: 14, h: 15 }; // stand here to fish
-const LIGHTS = [[39, 93, 16], [77, 93, 16], [212, 101, 14], [268, 101, 14], [240, 38, 18], [133, 87, 16], [165, 87, 16]];
+const LIGHTS = [[39, 93, 16], [77, 93, 16], [212, 101, 14], [268, 101, 14], [240, 38, 18]];
+const STAIRS_TOP = { x: 140, y: 26, w: 16, h: 8 }; // walk up here to go to town
 
 const inRect = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
@@ -69,10 +71,25 @@ export class ValleyScene extends WalkScene {
     this.homePrompt = this.makePrompt('Our Cottage · tap to enter', 58, 88, () => (this.atHomeDoor() ? this.enterCottage() : ((this.moveTarget = { x: 58, y: 114 }), (this.wantsHome = true))));
     this.events.once('shutdown', () => this.fishing.cancel());
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
-    this.setupDecor('valley');
+    this.setupDecor('valley', {
+      bounds: { x1: 6, x2: VALLEY_W - 6, y1: 52, y2: VALLEY_H - 2 },
+      keepClear: [...KEEP_CLEAR, ...PLOTS.map((p) => ({ x: p.x - 8, y: p.y - 5, w: 16, h: 14 }))],
+      baseSolids: () => this.solids,
+      terrainOk: (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h], [r.x + r.w / 2, r.y + r.h / 2]].every(([x, y]) => this.terrainFree(x, y)),
+    });
     this.setupPlots();
+    const pond = w.pond;
+    this.ambient = addAmbient(this, {
+      area: { x: 10, y: 56, w: VALLEY_W - 20, h: VALLEY_H - 64 },
+      water: [{ x: pond.x, y: pond.y, rx: pond.rx - 2, ry: pond.ry - 2 }],
+      trees: () => placedOf(this.session.store, 'valley').filter((p) => p.item.startsWith('tree_')).map((p) => ({ x: p.x, y: p.y, kind: p.item.slice(5) })),
+      skyTop: 26,
+    });
+    this.townPrompt = this.makePrompt('Town ↑ · shops', 148, 50, () => this.walkPath(this.findPath({ x: 148, y: 30 }, VALLEY_W, VALLEY_H)));
 
     this.input.on('pointerdown', (p, over) => {
+      if (this.session.deco?.active) return; // decorating: the tap places things
+      if (over.includes(this.townPrompt)) return;
       if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
@@ -81,30 +98,30 @@ export class ValleyScene extends WalkScene {
       const tapped = PLOTS.findIndex((pl) => Math.abs(wp.x - pl.x) < 8 && Math.abs(wp.y - pl.y) < 6);
       if (tapped >= 0) {
         // Walk to just below the plot, then use it.
-        this.moveTarget = { x: PLOTS[tapped].x, y: PLOTS[tapped].y + 4 };
+        this.walkPath(this.findPath({ x: PLOTS[tapped].x, y: PLOTS[tapped].y + 4 }, VALLEY_W, VALLEY_H));
         this.wantsPlot = tapped;
         this.wantsDoor = this.wantsHome = false;
         return;
       }
       this.wantsPlot = -1;
       if (inRect(wp.x, wp.y, HOME_DOOR) || inRect(wp.x, wp.y, HOME_ZONE)) {
-        this.moveTarget = { x: 58, y: 114 };
+        this.walkPath(this.findPath({ x: 58, y: 114 }, VALLEY_W, VALLEY_H));
         this.wantsHome = true;
         this.wantsDoor = false;
         return;
       }
       this.wantsHome = false;
       if (inRect(wp.x, wp.y, DOOR) || inRect(wp.x, wp.y, DOOR_ZONE)) {
-        this.moveTarget = { x: 240, y: 121 };
+        this.walkPath(this.findPath({ x: 240, y: 121 }, VALLEY_W, VALLEY_H));
         this.wantsDoor = true;
       } else {
-        this.moveTarget = { x: Phaser.Math.Clamp(wp.x, 4, VALLEY_W - 4), y: Phaser.Math.Clamp(wp.y, 8, VALLEY_H - 1) };
+        this.walkPath(this.findPath({ x: Phaser.Math.Clamp(wp.x, 6, VALLEY_W - 6), y: Phaser.Math.Clamp(wp.y, 28, VALLEY_H - 1) }, VALLEY_W, VALLEY_H));
         this.wantsDoor = false;
       }
     });
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
-        if (this.session.typing) return;
+        if (this.session.typing || this.session.deco?.active) return;
         if (this.atDoor()) this.enterPetHouse();
         else if (this.atHomeDoor()) this.enterCottage();
         else if (this.fishing.active || this.atDock()) this.fishing.press();
@@ -265,16 +282,24 @@ export class ValleyScene extends WalkScene {
       if (fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y) return false;
     }
     if (this.decorBlocked(fx, fy, FEET.w, FEET.h)) return false;
-    // Cliff face: only the stairs go through it.
+    // Cliff face: only the stairs go through it; above the cliff only the stairs top.
     for (const sx of [fx, x, fx + FEET.w]) {
       const top = w.cliffTop(Math.floor(sx));
       const onStairs = sx > w.ST0 + 1 && sx < w.ST1 - 1;
-      if (!onStairs && y >= top - 1 && y <= top + w.FACE + 2) return false;
+      if (!onStairs && y <= top + w.FACE + 2) return false;
     }
     // Pond (the dock is walkable).
     const p = w.pond, ex = (x - p.x) / (p.rx + 1), ey = (y - p.y) / (p.ry + 1);
     if (ex * ex + ey * ey < 1 && !inRect(x, y, DOCK)) return false;
     return true;
+  }
+
+  /** Ground you could build on: not the cliff, not in the pond. */
+  terrainFree(x, y) {
+    const w = this.world;
+    if (y <= w.cliffTop(Math.floor(x)) + w.FACE + 4) return false;
+    const p = w.pond, ex = (x - p.x) / (p.rx + 2), ey = (y - p.y) / (p.ry + 2);
+    return ex * ex + ey * ey >= 1;
   }
 
   update(time, delta) {
@@ -285,6 +310,7 @@ export class ValleyScene extends WalkScene {
     this.updateLighting();
     this.updateDecor();
     this.updatePlots(time);
+    this.ambient(time, Math.min(delta, 100) / 1000);
     if (this.me.moving && this.fishing.active) this.fishing.cancel();
     this.fishing.update(time);
     this.dockPrompt.setVisible(!this.fishing.active && Phaser.Math.Distance.Between(this.me.container.x, this.me.container.y, 127, 170) < 18);
@@ -295,5 +321,7 @@ export class ValleyScene extends WalkScene {
     const c = this.me.container;
     this.homePrompt.setVisible(this.atHomeDoor() || Phaser.Math.Distance.Between(c.x, c.y, 58, 114) < 22);
     if (this.atHomeDoor() && (dy < 0 || (this.wantsHome && !this.moveTarget))) this.enterCottage();
+    this.townPrompt.setVisible(Math.abs(c.x - 148) < 14 && c.y < 66 && c.y > 34);
+    if (inRect(c.x, c.y, STAIRS_TOP) && dy <= 0) this.goTo('town', null, { x: 148, y: 20, zoom: 5 });
   }
 }

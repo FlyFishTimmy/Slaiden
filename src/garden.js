@@ -24,13 +24,21 @@ export function growth(p, now = Date.now()) {
   return { left, ready: left === 0, stage: left === 0 ? 2 : (now - p.at) / total < 0.5 ? 0 : 1 };
 }
 
+/** Plant a seed you're carrying (buy seeds from Posy in town). */
 export function plant(session, i, crop) {
   const { store } = session, c = CROPS[crop];
   if (i >= plotCount(store)) return { error: 'Buy more plots in the Shop.' };
   if (plotData(store, i)) return { error: 'Something is already growing there.' };
-  if (homeLevel(store) < c.level) return { error: `${c.name} seeds unlock at Home Level ${c.level}.` };
-  if (!store.spend('coins', c.seed)) return { error: `${c.name} seeds cost ${c.seed} coins.` };
+  if (!store.spend(`seed_${crop}`, 1)) return { error: `You have no ${c.name.toLowerCase()} seeds. Posy sells them in town!` };
   store.put('plots', `p${i}`, { crop, at: Date.now(), by: session.profile.name || 'Someone' });
+  return { ok: true };
+}
+
+export function buySeeds(session, crop, n) {
+  const { store } = session, c = CROPS[crop];
+  if (homeLevel(store) < c.level) return { error: `${c.name} seeds unlock at Home Level ${c.level}.` };
+  if (!store.spend('coins', c.seed * n)) return { error: `That's ${c.seed * n} coins.` };
+  store.add(`seed_${crop}`, n);
   return { ok: true };
 }
 
@@ -78,39 +86,50 @@ export function cropCanvas(crop, scale = 4) {
   return c;
 }
 
-// ---------- seed picker ----------
+// ---------- panels: planting at a plot, and Posy's seed shop ----------
+function rowFor(id, sub, btns) {
+  const row = document.createElement('div');
+  row.className = 'egg-row';
+  const info = document.createElement('div');
+  info.className = 'bag-info';
+  const name = document.createElement('div');
+  name.className = 'bag-name';
+  name.textContent = CROPS[id].name;
+  const s = document.createElement('div');
+  s.className = 'bag-sub';
+  s.textContent = sub;
+  info.append(name, s);
+  row.append(cropCanvas(id, 4), info, ...btns);
+  return row;
+}
+const button = (label, onClick, disabled, primary = true) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `btn small${primary ? ' primary' : ''}`;
+  b.textContent = label;
+  b.disabled = !!disabled;
+  b.onclick = onClick;
+  return b;
+};
+
 export function setupGarden(session) {
   const panel = $('garden-panel'), list = $('garden-list');
   let plot = 0;
   function render() {
     list.innerHTML = '';
-    const level = homeLevel(session.store), coins = session.store.balance('coins');
-    for (const [id, c] of Object.entries(CROPS)) {
-      const locked = level < c.level;
-      const row = document.createElement('div');
-      row.className = `egg-row${locked ? ' locked' : ''}`;
-      const info = document.createElement('div');
-      info.className = 'bag-info';
-      const name = document.createElement('div');
-      name.className = 'bag-name';
-      name.textContent = c.name;
-      const sub = document.createElement('div');
-      sub.className = 'bag-sub';
-      sub.textContent = locked ? `Unlocks at Home Level ${c.level}.` : `Grows in ${c.min} min · gives ${HARVEST} · sells for ${c.value} each`;
-      info.append(name, sub);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn small primary';
-      btn.textContent = locked ? `🔒 Lv ${c.level}` : `${c.seed} 🪙`;
-      btn.disabled = locked || coins < c.seed;
-      btn.onclick = () => {
+    const { store } = session;
+    const have = Object.keys(CROPS).filter((id) => store.balance(`seed_${id}`) > 0);
+    $('garden-note').textContent = have.length
+      ? "Crops grow even while you're away. Sell them or feed them to your pets."
+      : "You don't have any seeds yet. Posy sells them in town, up the stairs at the top of the valley!";
+    for (const id of have) {
+      const c = CROPS[id];
+      list.append(rowFor(id, `${store.balance(`seed_${id}`)} seeds · grows in ${c.min} min · gives ${HARVEST}`, [button('Plant', () => {
         const res = plant(session, plot, id);
         if (res.error) return session.ui.toast?.(res.error);
         close();
         session.ui.toast?.(`Planted ${c.name.toLowerCase()} seeds. Ready in ${c.min} minutes!`);
-      };
-      row.append(cropCanvas(id, 4), info, btn);
-      list.append(row);
+      })]));
     }
   }
   const open = (i) => { plot = i; panel.hidden = false; session.typing = true; render(); $('garden-close').focus(); };
@@ -119,4 +138,30 @@ export function setupGarden(session) {
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
   session.garden = { open, close };
+  // A little welcome gift so the garden can start right away.
+  if (!session.store.get('flags', 'starter_seeds')) { session.store.put('flags', 'starter_seeds', { at: Date.now() }); session.store.add('seed_carrot', 3); }
+
+  // Posy's seed shop (in town)
+  const sp = $('seeds-panel'), sl = $('seeds-list');
+  function renderShop() {
+    if (sp.hidden) return;
+    sl.innerHTML = '';
+    const { store } = session, level = homeLevel(store), coins = store.balance('coins');
+    $('seeds-coins').textContent = `${coins.toLocaleString()} coins`;
+    for (const [id, c] of Object.entries(CROPS)) {
+      const locked = level < c.level;
+      const buy = (n) => () => { const res = buySeeds(session, id, n); if (res.error) session.ui.toast?.(res.error); else session.ui.toast?.(`+${n} ${c.name.toLowerCase()} seed${n > 1 ? 's' : ''}`); };
+      const row = rowFor(id, locked ? `Unlocks at Home Level ${c.level}.` : `${c.seed} coins each · you have ${store.balance(`seed_${id}`)} · sells for ${c.value}`,
+        locked ? [button(`🔒 Lv ${c.level}`, null, true)] : [button(`1 · ${c.seed} 🪙`, buy(1), coins < c.seed, false), button(`5 · ${c.seed * 5} 🪙`, buy(5), coins < c.seed * 5)]);
+      if (locked) row.classList.add('locked');
+      sl.append(row);
+    }
+  }
+  session.store.onChange(renderShop);
+  const openShop = () => { sp.hidden = false; session.typing = true; renderShop(); $('seeds-close').focus(); };
+  const closeShop = () => { sp.hidden = true; session.typing = false; };
+  $('seeds-close').onclick = closeShop;
+  sp.addEventListener('click', (e) => { if (e.target === sp) closeShop(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeShop(); });
+  session.seedShop = { open: openShop, close: closeShop };
 }

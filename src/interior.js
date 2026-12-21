@@ -23,7 +23,12 @@ export const INTERIOR = {
   TANK_CAPACITY: 40,
 };
 
+import { composeObjects } from './compose.js';
+
+// opts.full draws all the furniture in place; by default the Pet House is bare
+// and the furniture comes back as items (see compose.js).
 export function buildInterior(opts = {}) {
+  const BARE = !opts.full;
   const { W, H, WALL_B } = INTERIOR;
   let G = new Array(W * H).fill(null);
   const S = new Uint8Array(W * H);
@@ -47,9 +52,10 @@ export function buildInterior(opts = {}) {
   const objs = [];
   // Objects remember the offset they were created with.
   const withOX = (ox, fn) => () => { const prev = OX; OX = ox; fn(); OX = prev; };
-  const add = (y, sh, draw, solid) => {
-    objs.push({ y, sh: sh && withOX(OX, sh), draw: withOX(OX, draw) });
-    if (solid) solids.push({ ...solid, x: solid.x + OX });
+  const add = (y, sh, draw, solid, item) => {
+    const sol = solid && { ...solid, x: solid.x + OX };
+    objs.push({ y, sh: sh && withOX(OX, sh), draw: withOX(OX, draw), solid: sol, item: item && { ...item, x: item.x + OX } });
+    if (sol && !(BARE && item)) solids.push(sol);
   };
   const mix = (c, to, k) => { const a = hex(c), b = hex(to); return toHex(a.map((v, i) => v * (1 - k) + b[i] * k)); };
 
@@ -140,19 +146,21 @@ export function buildInterior(opts = {}) {
   [[40, 3.5], [87, 4.5], [127, 3], [137, 4]].forEach(([rx, r]) => { const ry = sandTop(rx) + 1; ell(rx, ry, r, r * 0.6, '#8f897f'); ell(rx - 0.6, ry - 0.6, r - 1, r * 0.6 - 0.8, '#b5afa3'); });
 
   // hall floor: a blue runner rug, benches facing the tank, plants
-  ell(85, 92, 66, 9, '#3f8de0'); ell(85, 92, 64, 7.6, '#8fb8ff'); ell(85, 92, 54, 4.6, '#cfe0ff');
-  for (let x = 28; x < 144; x += 8) { px(x, 92, '#8fb8ff'); px(x + 1, 91, '#8fb8ff'); px(x + 2, 92, '#8fb8ff'); }
+  add(-1, null, () => {
+    ell(85, 92, 66, 9, '#3f8de0'); ell(85, 92, 64, 7.6, '#8fb8ff'); ell(85, 92, 54, 4.6, '#cfe0ff');
+    for (let x = 28; x < 144; x += 8) { px(x, 92, '#8fb8ff'); px(x + 1, 91, '#8fb8ff'); px(x + 2, 92, '#8fb8ff'); }
+  }, null, { key: 'rug_runner', x: 85, by: 101, flat: true });
   const bench = (cx, by) => add(by, () => shR(cx - 13, by, 30, 2), () => {
     rect(cx - 14, by - 9, 28, 3, WOOD.l); rect(cx - 14, by - 7, 28, 1, WOOD.d);
     rect(cx - 15, by - 6, 30, 4, WOOD.dd); rect(cx - 14, by - 5, 28, 2, WOOD.m);
     for (let x = cx - 13; x < cx + 14; x += 5) px(x, by - 5, WOOD.l);
     rect(cx - 14, by - 2, 2, 2, WOOD.dd); rect(cx + 12, by - 2, 2, 2, WOOD.dd);
-  }, { x: cx - 15, y: by - 5, w: 30, h: 5 });
+  }, { x: cx - 15, y: by - 5, w: 30, h: 5 }, { key: 'hall_bench', x: cx, by });
   bench(50, 90); bench(120, 90);
   const palm = (px0, by) => add(by, () => shE(px0 + 3, by, 6, 1.6), () => {
     rect(px0 - 4, by - 7, 9, 7, '#c0607e'); rect(px0 - 4, by - 7, 9, 1, '#ff9fb2'); rect(px0 + 3, by - 6, 2, 6, '#a04a64');
     ell(px0, by - 13, 7, 4, '#3f7f47'); ell(px0 - 3, by - 15, 4, 2.5, '#57a254'); ell(px0 + 3, by - 15, 4, 2.5, '#57a254'); ell(px0, by - 17, 3, 2, '#7cc461');
-  }, { x: px0 - 5, y: by - 4, w: 11, h: 4 });
+  }, { x: px0 - 5, y: by - 4, w: 11, h: 4 }, { key: 'palm', x: px0, by });
   palm(14, 80); palm(152, 80);
 
   // the room, offset to the right
@@ -228,12 +236,14 @@ export function buildInterior(opts = {}) {
 
   // rug: mint and scalloped, like the roof
   const RX = 89, RY = 71;
-  ell(RX, RY, 33, 13, '#2f6e57');
-  ell(RX, RY, 32, 12, '#82d2b2');
-  for (let a = 0; a < 28; a++) { const t = (a / 28) * Math.PI * 2; ell(RX + Math.cos(t) * 31, RY + Math.sin(t) * 11.5, 2.2, 1.6, '#a6e6cc'); }
-  ell(RX, RY, 24, 8, '#c8f4e2');
-  ell(RX, RY, 24, 8, null, (x, y) => { if (!inE(x, y - 1, RX, RY, 24, 8)) px(x, y, '#a6e6cc'); });
-  sprite(['.hh.hh.', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'], { h: '#ff9fb2' }, RX, RY + 3);
+  add(-1, null, () => {
+    ell(RX, RY, 33, 13, '#2f6e57');
+    ell(RX, RY, 32, 12, '#82d2b2');
+    for (let a = 0; a < 28; a++) { const t = (a / 28) * Math.PI * 2; ell(RX + Math.cos(t) * 31, RY + Math.sin(t) * 11.5, 2.2, 1.6, '#a6e6cc'); }
+    ell(RX, RY, 24, 8, '#c8f4e2');
+    ell(RX, RY, 24, 8, null, (x, y) => { if (!inE(x, y - 1, RX, RY, 24, 8)) px(x, y, '#a6e6cc'); });
+    sprite(['.hh.hh.', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'], { h: '#ff9fb2' }, RX, RY + 3);
+  }, null, { key: 'rug_mint', x: RX, by: RY + 13, flat: true });
 
   // front wall with the door gap
   const D = INTERIOR.DOOR;
@@ -266,17 +276,17 @@ export function buildInterior(opts = {}) {
     const sack = (sx, c) => { rect(sx - 4, 16, 9, 11, '#8a6a4a'); rect(sx - 3, 17, 7, 10, c); rect(sx - 3, 17, 7, 2, '#fff0d8'); rect(sx - 4, 15, 9, 1, '#8a6a4a'); px(sx, 22, INK); px(sx - 1, 21, INK); px(sx + 1, 21, INK); px(sx, 23, INK); };
     sack(133, '#e9d2a6'); sack(144, '#f5c6b0');
     ell(155, 22, 4, 5, '#7fb6d8'); ell(155, 22, 3, 4, '#cfeefe'); rect(152, 16, 7, 2, WOOD.d); rect(154, 23, 3, 2, '#ff9f68');
-  }, { x: 124, y: 36, w: 40, h: 6 });
+  }, { x: 124, y: 36, w: 40, h: 6 }, { key: 'food_counter', x: 144, by: 41 });
 
   // food and water bowls
   [[134, 49, '#e8a06a', '#ff9fb2'], [146, 49, '#8fd0f0', '#8fb8ff']].forEach(([bx, by, fill, rim]) => add(by, () => shE(bx + 1, by, 5, 1.5), () => {
     ell(bx, by - 1, 5, 2.4, INK); ell(bx, by - 1, 4, 1.8, rim); ell(bx, by - 1.6, 3, 1, fill);
-  }));
+  }, null, { key: rim === '#ff9fb2' ? 'food_bowl' : 'water_bowl', x: bx, by }));
 
   // pet beds
   [[25, 58, '#8a74c4', '#b9a8e6', '#e6dcff'], [34, 82, '#469c7b', '#82d2b2', '#d8fbec']].forEach(([cx, cy, o, m, l]) => add(cy + 3, () => shE(cx + 2, cy + 3, 11, 3), () => {
     ell(cx, cy, 11, 5, o); ell(cx, cy - 0.5, 10, 4.2, m); ell(cx, cy, 7, 2.6, l); ell(cx - 2, cy - 0.5, 3, 1, '#ffffff');
-  }));
+  }, null, { key: m === '#b9a8e6' ? 'cushion_lilac' : 'cushion_mint', x: cx, by: cy + 3 }));
 
   // cat tree
   add(77, () => shE(166, 77, 9, 2), () => {
@@ -285,28 +295,28 @@ export function buildInterior(opts = {}) {
     rect(155, 58, 16, 4, '#8a74c4'); rect(155, 58, 16, 1, '#b9a8e6');
     rect(157, 42, 14, 4, '#8a74c4'); rect(157, 42, 14, 1, '#b9a8e6');
     rect(169, 46, 1, 6, '#fff6ea'); ell(169, 53, 1.6, 1.6, '#ff9fb2');
-  }, { x: 153, y: 73, w: 20, h: 5 });
+  }, { x: 153, y: 73, w: 20, h: 5 }, { key: 'cat_tree', x: 163, by: 77 });
 
   // ball
-  add(94, () => shE(150, 94, 4, 1.2), () => { ell(149, 91, 3, 3, '#ff7f7a'); rect(146, 91, 7, 1, TRIM); px(148, 89, '#ffc0bc'); });
+  add(94, () => shE(150, 94, 4, 1.2), () => { ell(149, 91, 3, 3, '#ff7f7a'); rect(146, 91, 7, 1, TRIM); px(148, 89, '#ffc0bc'); }, null, { key: 'toy_ball', x: 149, by: 94 });
 
   // hay basket
   add(97, () => shE(21, 97, 10, 2), () => {
     ell(19, 91, 9, 4, '#e8c25a'); for (let k = 0; k < 9; k++) px(12 + k * 1.8, 88 + (k % 3), '#f6dc85');
     rect(10, 91, 19, 6, '#8a5432'); for (let x = 10; x < 29; x += 2) rect(x, 92, 1, 4, '#b8743c'); rect(10, 91, 19, 1, '#b8743c'); rect(10, 96, 19, 1, '#6b4430');
-  }, { x: 9, y: 92, w: 21, h: 6 });
+  }, { x: 9, y: 92, w: 21, h: 6 }, { key: 'hay_basket', x: 19, by: 97 });
 
   // floor lamp
   add(47, () => shE(16, 47, 4, 1.5), () => {
     rect(10, 45, 7, 2, INK); rect(13, 22, 1, 23, INK);
     rect(8, 16, 11, 7, '#c98a6a'); rect(9, 16, 9, 6, '#ffd98a'); rect(9, 16, 9, 1, '#fff0bf'); rect(8, 22, 11, 1, '#b8743c');
-  }, { x: 9, y: 43, w: 9, h: 5 });
+  }, { x: 9, y: 43, w: 9, h: 5 }, { key: 'pet_lamp', x: 13, by: 47 });
 
   // potted plant by the counter
   add(45, () => shE(119, 45, 5, 1.5), () => {
     rect(115, 38, 8, 7, '#d0704a'); rect(115, 38, 8, 1, '#e8916a'); rect(121, 39, 2, 6, '#a85438');
     ell(119, 33, 6, 6, '#3f7f47'); ell(118, 32, 4.5, 4.5, '#57a254'); ell(117, 31, 2, 2, '#7cc461'); px(121, 30, '#ff9fb2');
-  }, { x: 114, y: 41, w: 10, h: 5 });
+  }, { x: 114, y: 41, w: 10, h: 5 }, { key: 'pet_plant', x: 119, by: 45 });
 
 
   }
@@ -327,28 +337,10 @@ export function buildInterior(opts = {}) {
   for (const a of opts.actors || []) add(a.depth ?? a.by, a.noShadow ? null : () => shE(a.cx + 1, a.by, 6, 1.8), () => sprite(a.rows, a.pal, a.cx, a.by));
 
   // ---------- compose ----------
-  objs.forEach((o) => { if (o.sh) o.sh(); });
-  for (let i = 0; i < W * H; i++) if (S[i]) G[i] = shade(G[i]);
-  const ground = G;
-  const sprites = [];
-  const sorted = objs.slice().sort((a, b) => a.y - b.y);
-  sorted.forEach((o) => {
-    G = new Array(W * H).fill(null);
-    o.draw();
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let i = 0; i < W * H; i++) {
-      if (!G[i]) continue;
-      const x = i % W, y = (i / W) | 0;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    }
-    if (x1 < 0) return;
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, pixels = new Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pixels[y * w + x] = G[(y0 + y) * W + x0 + x];
-    sprites.push({ x: x0, y: y0, w, h, depth: o.y, pixels });
-  });
+  const { ground, sprites, items } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: BARE });
 
   const result = {
-    W, H, ground, sprites, solids,
+    W, H, ground, sprites, solids, items,
     // [x, y, radius, minimum alpha]: the shrine always glows a little
     lights: [[200, 13, 14, 0], [318, 13, 14, 0], [183, 19, 16, 0.25], [259, 24, 18, 0.45], [45, 2, 18, 0.2], [85, 2, 18, 0.2], [125, 2, 18, 0.2]],
   };

@@ -1,7 +1,10 @@
 import { ValleyScene, VALLEY_W, VALLEY_H, VALLEY_ZOOM } from './ValleyScene.js';
 import { PetHouseScene } from './PetHouseScene.js';
 import { CottageScene } from './CottageScene.js';
-import { HAIR, SHIRT, STYLES, drawToCanvas, playerPalette, playerRows } from './sprites.js';
+import { TownScene } from './TownScene.js';
+import { setupClothes } from './clothes.js';
+import { setupDecorate } from './decorate.js';
+import { HAIR, SHIRT, STYLES, TOPS, drawToCanvas, playerPalette, playerRows } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './save.js';
@@ -22,10 +25,12 @@ const PROFILE_KEY = 'slaiden.profile';
 
 // ---------- profile ----------
 const profile = {
-  name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy',
+  name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy', top: null, hat: null,
   ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'),
 };
-const saveProfile = () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style }));
+// Starting clothes: the tee for your character (or the outfit colour you'd already picked).
+if (!TOPS[profile.top]) profile.top = Object.keys(TOPS).find((k) => TOPS[k].color === profile.shirt && k.startsWith('tee_')) || (profile.style === 'girl' ? 'tee_pink' : 'tee_blue');
+const saveProfile = (p = profile) => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: p.name, hair: p.hair, shirt: p.shirt, style: p.style, top: p.top, hat: p.hat }));
 
 function drawPreview() {
   const canvas = $('preview');
@@ -72,11 +77,11 @@ $('name').addEventListener('input', (e) => { profile.name = e.target.value.trim(
 if (params.get('room')) $('code').value = normalizeCode(params.get('room'));
 document.querySelectorAll('#style-picker button').forEach((btn) => btn.addEventListener('click', () => {
   profile.style = STYLES.includes(btn.dataset.style) ? btn.dataset.style : 'boy';
+  if (profile.top === 'tee_blue' || profile.top === 'tee_pink') profile.top = profile.style === 'girl' ? 'tee_pink' : 'tee_blue';
   saveProfile();
   drawPreview();
 }));
 buildSwatches('hair-swatches', HAIR, 'hair');
-buildSwatches('shirt-swatches', SHIRT, 'shirt');
 drawPreview();
 
 $('create').addEventListener('click', () => start(newRoomCode()));
@@ -125,7 +130,7 @@ async function start(code) {
 
   let net;
   try {
-    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
+    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style, top: profile.top, hat: profile.hat, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
   } catch (err) {
     console.error(err);
     $('create').disabled = $('join').disabled = false;
@@ -146,6 +151,7 @@ async function start(code) {
   $('room-code').textContent = code;
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
   session.code = code;
+  session.saveProfile = () => saveProfile(session.profile);
   session.music = createMusic();
   session.store = createStore(code, net);
   setupBuddies(session, code);
@@ -193,6 +199,8 @@ async function start(code) {
   setupGarden(session);
   setupBook(session);
   const shop = setupShop(session);
+  setupClothes(session);
+  const deco = setupDecorate(session);
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -200,7 +208,7 @@ async function start(code) {
       if (name === 'Bag') bag.toggle();
       else if (name === 'Pets') pets.toggle();
       else if (name === 'Shop') shop.toggle();
-      else if (name === 'Decorate') shop.toggle('decor');
+      else if (name === 'Decorate') deco.toggle();
       else if (name === 'Adventure') trips.toggle();
     });
   });
@@ -211,6 +219,7 @@ async function start(code) {
     if (k === 'b' && $('pets-panel').hidden && (!session.typing || !$('bag-panel').hidden)) bag.toggle();
     if (k === 'p' && $('bag-panel').hidden && (!session.typing || !$('pets-panel').hidden)) pets.toggle();
     if (k === 'h' && (!session.typing || !$('settings-panel').hidden)) settings.toggle();
+    if (k === 'g' && !session.typing) deco.toggle();
     if (k === 'm' && !session.typing) { session.music.setOn(!session.music.on); toast(session.music.on ? '🎵 Music on' : 'Music off'); settings.refresh(); }
   });
   tickClock();
@@ -236,16 +245,17 @@ async function start(code) {
   // Start where you left off last time.
   let pos = null;
   try { pos = JSON.parse(localStorage.getItem(`slaiden.pos.${code}`) || 'null'); } catch { /* ignore */ }
-  const startKey = ['valley', 'pethouse', 'cottage'].includes(pos?.scene) ? pos.scene : 'valley';
+  const startKey = ['valley', 'pethouse', 'cottage', 'town'].includes(pos?.scene) ? pos.scene : 'valley';
   const spawn = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x, y: pos.y } : undefined;
   game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
   game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
+  game.scene.add('town', TownScene, startKey === 'town', startKey === 'town' ? { session, spawn } : undefined);
   game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
   // Pick the tune for where you are: valley by day or night, or cozy indoors.
   const pickTune = () => {
     const key = game.scene.getScenes(true)[0]?.scene.key;
     if (!key) return;
-    session.music.setTune(key === 'valley' ? (isNight() ? 'night' : 'valley') : 'home');
+    session.music.setTune(key === 'valley' || key === 'town' ? (isNight() ? 'night' : 'valley') : 'home');
     settings.refresh();
   };
   pickTune();

@@ -163,3 +163,6 @@ export function pieceTexture(scene, id) {
   if (!scene.textures.exists(key)) { const p = PIECES[id]; scene.textures.addCanvas(key, paint(p.w, p.h, p.draw)); }
   return key;
 }
+
+/** A piece's art at 1× (one canvas pixel per game pixel). */
+export function pieceRaw(id) { const p = PIECES[id]; return paint(p.w, p.h, p.draw); }

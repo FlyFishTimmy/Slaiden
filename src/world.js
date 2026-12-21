@@ -3,7 +3,12 @@
 // one sprite per object, and with collision boxes collected along the way.
 // Deterministic (seeded), so both players always get the same valley.
 
-export function buildWorld() {
+import { composeObjects } from './compose.js';
+
+// opts.full: draw every tree, bush and lamp in place (the old decorated valley).
+// By default the valley is bare and those come back as items you can buy.
+export function buildWorld(opts = {}) {
+  const BARE = !opts.full;
   const W = 312, H = 192;
   let G = new Array(W * H).fill(null);
   const solids = [];
@@ -80,7 +85,8 @@ export function buildWorld() {
   pr(141, 46, 14, 80); pc(148, 128, 15);
   pr(54, 114, 94, 12); pr(52, 104, 13, 12);
   pr(148, 118, 98, 12); pr(232, 112, 15, 8);
-  pr(118, 134, 30, 12); pr(262, 128, 12, 8);
+  pr(118, 134, 30, 12);
+  if (!BARE) pr(262, 128, 12, 8); // the path through the yard gate
   // nibble edges
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (P[i] && (!P[i - 1] || !P[i + 1]) && (!P[i - W] || !P[i + W]) && rnd() < 0.6) P[i] = 2; }
   const PA = { base: '#e6c28d', speck: '#d3a873', peb: '#f6e0b6', edge: '#c99a63', lip: '#b07e4e' };
@@ -122,20 +128,20 @@ export function buildWorld() {
   // ---------- decor: flowers ----------
   const FL = ['#ff9fb2', '#fff6ea', '#b9a8e6', '#ffd27f', '#ff8a7a'];
   const flowers = (x0, y0, n, col) => { for (let i = 0; i < n; i++) { const fx = x0 + ri(-6, 6), fy = y0 + ri(-4, 4); if (!inb(fx, fy) || P[fy * W + fx]) continue; const c = col || FL[ri(0, FL.length - 1)]; px(fx, fy + 1, '#4f8f45'); px(fx - 1, fy, c); px(fx + 1, fy, c); px(fx, fy - 1, c); px(fx, fy + 1 - 1, '#ffe27a'); px(fx, fy + 1, c); px(fx, fy + 2, '#4f8f45'); } };
-  flowers(72, 134, 5); flowers(178, 142, 6); flowers(200, 152, 4); flowers(222, 170, 5); flowers(172, 56, 5); flowers(112, 54, 4, '#fff6ea'); flowers(14, 58, 5); flowers(122, 18, 4); flowers(176, 20, 5, '#b9a8e6'); flowers(160, 182, 6); flowers(30, 188, 4); flowers(150, 102, 3, '#ffd27f'); flowers(8, 122, 4, '#ff9fb2');
+  if (!BARE) { flowers(72, 134, 5); flowers(178, 142, 6); flowers(200, 152, 4); flowers(222, 170, 5); flowers(172, 56, 5); flowers(112, 54, 4, '#fff6ea'); flowers(14, 58, 5); flowers(122, 18, 4); flowers(176, 20, 5, '#b9a8e6'); flowers(160, 182, 6); flowers(30, 188, 4); flowers(150, 102, 3, '#ffd27f'); flowers(8, 122, 4, '#ff9fb2'); }
 
   // ---------- objects ----------
   const objs = [];
-  const add = (y, sh, draw) => objs.push({ y, sh, draw });
+  // item: { key, x, by } marks something you can buy and place (see compose.js).
+  const add = (y, sh, draw, solid, item) => { objs.push({ y, sh, draw, solid, item }); if (solid && !(BARE && item)) solids.push(solid); };
 
   const TP = {
     green: { out: '#2e5b3a', d: '#3f7f47', m: '#57a254', l: '#7cc461', s: '#9fe07a' },
     cherry: { out: '#9c4a66', d: '#e087a2', m: '#f4abc0', l: '#ffcfdc', s: '#fff0f4' },
     amber: { out: '#874624', d: '#d4742f', m: '#eea040', l: '#ffc66a', s: '#ffe3a0' }
   };
-  const tree = (cx, by, kind) => {
+  const tree = (cx, by, kind, item = true) => {
     const p = TP[kind];
-    solids.push({ x: cx - 4, y: by - 3, w: 8, h: 4 });
     add(by, () => shE(cx + 5, by, 13, 4), () => {
       rect(cx - 3, by - 11, 6, 11, '#8a5a3c'); rect(cx + 1, by - 11, 2, 11, '#6b4430'); px(cx - 2, by - 8, '#a8744e'); px(cx - 2, by - 5, '#a8744e');
       px(cx - 4, by - 1, '#6b4430'); px(cx + 3, by - 1, '#6b4430'); rect(cx - 4, by, 8, 1, '#5c3a27');
@@ -149,12 +155,13 @@ export function buildWorld() {
       for (let k = 0; k < 70; k++) { const [x, y] = pts[ri(0, pts.length - 1)].split(',').map(Number); const c = get(x, y); if (c === p.m) { px(x, y, p.d); px(x + 1, y + 1, p.d); px(x - 1, y + 1, p.d); } else if (c === p.l) px(x, y, p.s); else if (c === p.d && rnd() < 0.5) px(x, y - 1, p.m); }
       if (kind === 'cherry') for (let k = 0; k < 6; k++) { const fx = cx + ri(-14, 18), fy = by + ri(-1, 4); if (!P[fy * W + fx]) px(fx, fy, '#ffcfdc'); }
       if (kind === 'amber') for (let k = 0; k < 5; k++) { const fx = cx + ri(-12, 16), fy = by + ri(-1, 4); if (!P[fy * W + fx]) px(fx, fy, '#eea040'); }
-    });
+    }, { x: cx - 4, y: by - 3, w: 8, h: 4 }, item ? { key: `tree_${kind}`, x: cx, by } : null);
   };
-  const bush = (cx, by, r, berries) => (solids.push({ x: cx - r, y: by - 3, w: 2 * r, h: 3 }), add(by, () => shE(cx + 3, by, r + 2, 2.5), () => {
+  const BUSH_KEY = { '#ff7f9f': 'bush_pink', '#ffd27f': 'bush_yellow', '#b9a8e6': 'bush_lilac' };
+  const bush = (cx, by, r, berries) => (add(by, () => shE(cx + 3, by, r + 2, 2.5), () => {
     ell(cx, by - r, r + 1, r * 0.8 + 1, '#2e5b3a'); ell(cx, by - r, r, r * 0.8, '#3f7f47'); ell(cx - 1, by - r - 1, r - 1.5, r * 0.8 - 1.5, '#57a254'); ell(cx - 2, by - r - 2, r - 3.5, r * 0.8 - 3, '#7cc461');
     if (berries) [[-2, -1], [2, -3], [3, 1], [-3, -4]].forEach(([bx, bY]) => { px(cx + bx, by - r + bY, berries); px(cx + bx, by - r + bY - 1, '#ffe0e6'); });
-  }));
+  }, { x: cx - r, y: by - 3, w: 2 * r, h: 3 }, { key: BUSH_KEY[berries] || 'bush', x: cx, by }));
 
   // cottage
   add(108, () => { for (let y = 84; y < 110; y++) { const w = Math.min(9, 3 + Math.floor((y - 84) / 3)); shR(96, y, w, 1); } shR(20, 108, 80, 2); }, () => {
@@ -239,11 +246,11 @@ export function buildWorld() {
   });
 
   // fences
-  const fenceH = (fx0, fx1, fy, gap) => add(fy, () => { for (let x = fx0 + 1; x <= fx1 + 1; x++) if (!(gap && x > gap[0] && x < gap[1] + 1)) shR(x, fy + 1, 1, 1); }, () => {
+  const fenceH = (fx0, fx1, fy, gap, key) => add(fy, () => { for (let x = fx0 + 1; x <= fx1 + 1; x++) if (!(gap && x > gap[0] && x < gap[1] + 1)) shR(x, fy + 1, 1, 1); }, () => {
     for (let x = fx0; x <= fx1; x++) { if (gap && x >= gap[0] && x < gap[1]) continue; px(x, fy - 6, '#d29d66'); px(x, fy - 5, '#a8754a'); px(x, fy - 3, '#d29d66'); px(x, fy - 2, '#a8754a'); }
     for (let x = fx0; x <= fx1; x += 6) { if (gap && x >= gap[0] - 1 && x < gap[1]) continue; rect(x, fy - 8, 3, 9, '#c58d58'); px(x, fy - 8, '#e8b77f'); px(x + 1, fy - 8, '#e8b77f'); rect(x + 2, fy - 7, 1, 8, '#8f6038'); rect(x, fy, 3, 1, '#6b4430'); }
-  });
-  const fenceV = (fx, fy0, fy1) => { for (let y = fy0 + 6; y <= fy1; y += 6) add(y, () => shR(fx + 3, y - 4, 1, 5), () => { rect(fx, y - 8, 3, 9, '#c58d58'); px(fx, y - 8, '#e8b77f'); px(fx + 1, y - 8, '#e8b77f'); rect(fx + 2, y - 7, 1, 8, '#8f6038'); rect(fx + 1, y - 14, 1, 6, '#a8754a'); px(fx, y - 12, '#d29d66'); }); };
+  }, { x: fx0, y: fy - 3, w: fx1 - fx0 + 3, h: 4 }, { key: key || (gap ? 'fence_gate' : 'fence'), x: Math.round((fx0 + fx1) / 2), by: fy + 1 });
+  const fenceV = (fx, fy0, fy1) => { for (let y = fy0 + 6; y <= fy1; y += 6) add(y, () => shR(fx + 3, y - 4, 1, 5), () => { rect(fx, y - 8, 3, 9, '#c58d58'); px(fx, y - 8, '#e8b77f'); px(fx + 1, y - 8, '#e8b77f'); rect(fx + 2, y - 7, 1, 8, '#8f6038'); rect(fx + 1, y - 14, 1, 6, '#a8754a'); px(fx, y - 12, '#d29d66'); }, { x: fx, y: y - 3, w: 3, h: 3 }, { key: 'fence_post', x: fx + 1, by: y + 1 }); };
   fenceH(4, 46, 130, null); fenceV(46, 130, 178);
   fenceH(236, 311, 136, [260, 276]); fenceV(236, 136, 196);
 
@@ -254,18 +261,18 @@ export function buildWorld() {
     else { px(c.x, c.y - 1, '#f2a03a'); px(c.x - 1, c.y - 3, '#5f9f50'); px(c.x, c.y - 4, '#82c96a'); px(c.x + 1, c.y - 3, '#5f9f50'); px(c.x, c.y - 2, '#4f8f45'); px(c.x - 1, c.y - 2, '#82c96a'); }
   }));
   // scarecrow-ish sign for garden
-  add(146, () => shE(52, 146, 3, 1), () => { rect(51, 136, 2, 10, '#8a5a3c'); rect(46, 132, 12, 6, '#6b4430'); rect(47, 133, 10, 4, '#d9a066'); sprite(['.g.', 'ggg', '.g.'], { g: '#5f9f50' }, 52, 137); });
+  add(146, () => shE(52, 146, 3, 1), () => { rect(51, 136, 2, 10, '#8a5a3c'); rect(46, 132, 12, 6, '#6b4430'); rect(47, 133, 10, 4, '#d9a066'); sprite(['.g.', 'ggg', '.g.'], { g: '#5f9f50' }, 52, 137); }, { x: 49, y: 143, w: 6, h: 4 }, { key: 'garden_sign', x: 52, by: 146 });
 
   // lamps
-  const lamp = (lx, by) => (solids.push({ x: lx - 1, y: by - 3, w: 4, h: 3 }), add(by, () => shE(lx + 4, by, 4, 1.5), () => {
+  const lamp = (lx, by) => (add(by, () => shE(lx + 4, by, 4, 1.5), () => {
     rect(lx - 1, by - 2, 4, 2, '#4a3a4f'); rect(lx, by - 20, 2, 18, '#4a3a4f'); rect(lx, by - 20, 1, 18, '#6b5a70');
     rect(lx - 3, by - 28, 8, 8, '#4a3a4f'); rect(lx - 2, by - 27, 6, 6, '#ffe08a'); rect(lx - 1, by - 26, 3, 3, '#fff6c9'); rect(lx - 4, by - 29, 10, 1, '#4a3a4f'); rect(lx - 2, by - 30, 6, 1, '#4a3a4f'); px(lx, by - 31, '#4a3a4f');
-  }));
+  }, { x: lx - 1, y: by - 3, w: 4, h: 3 }, { key: 'lamp', x: lx, by }));
   lamp(132, 114); lamp(164, 114);
   // mailbox
-  add(113, () => shE(75, 113, 4, 1.5), () => { rect(72, 104, 2, 9, '#8a5a3c'); rect(68, 99, 10, 6, '#e0605a'); rect(68, 99, 10, 1, '#f08a80'); rect(68, 104, 10, 1, '#b8453f'); rect(77, 96, 1, 5, '#4a3a4f'); rect(78, 96, 3, 2, '#ffd27f'); });
+  add(113, () => shE(75, 113, 4, 1.5), () => { rect(72, 104, 2, 9, '#8a5a3c'); rect(68, 99, 10, 6, '#e0605a'); rect(68, 99, 10, 1, '#f08a80'); rect(68, 104, 10, 1, '#b8453f'); rect(77, 96, 1, 5, '#4a3a4f'); rect(78, 96, 3, 2, '#ffd27f'); }, { x: 71, y: 109, w: 5, h: 4 }, { key: 'mailbox', x: 73, by: 113 });
   // bench
-  add(162, () => shR(152, 162, 18, 2), () => { rect(151, 150, 16, 2, '#8a5432'); rect(151, 153, 16, 2, '#8a5432'); rect(151, 150, 16, 1, '#b57d4e'); rect(151, 153, 16, 1, '#b57d4e'); rect(151, 157, 16, 3, '#b57d4e'); rect(151, 157, 16, 1, '#d29d66'); rect(151, 159, 16, 1, '#8a5432'); rect(152, 160, 2, 2, '#5c3a27'); rect(164, 160, 2, 2, '#5c3a27'); });
+  add(162, () => shR(152, 162, 18, 2), () => { rect(151, 150, 16, 2, '#8a5432'); rect(151, 153, 16, 2, '#8a5432'); rect(151, 150, 16, 1, '#b57d4e'); rect(151, 153, 16, 1, '#b57d4e'); rect(151, 157, 16, 3, '#b57d4e'); rect(151, 157, 16, 1, '#d29d66'); rect(151, 159, 16, 1, '#8a5432'); rect(152, 160, 2, 2, '#5c3a27'); rect(164, 160, 2, 2, '#5c3a27'); }, { x: 151, y: 154, w: 16, h: 8 }, { key: 'bench', x: 159, by: 162 });
   // dock
   add(150, () => { shR(121, 176, 14, 2); shR(134, 150, 2, 26); }, () => {
     for (let y = 146; y < 176; y++) { const r = (y - 146) % 4; for (let x = 120; x < 134; x++) { let c = r === 3 ? '#7a4f33' : r === 0 ? '#d29d66' : '#b57d4e'; if (x === 120) c = '#8a5432'; if (x === 133) c = '#7a4f33'; if (r !== 3 && (x * 5 + y) % 13 === 0) c = '#a06c44'; px(x, y, c); } }
@@ -273,41 +280,25 @@ export function buildWorld() {
     rect(120, 179, 3, 1, '#a8e4f7'); rect(131, 179, 3, 1, '#a8e4f7');
   });
   // yard props
-  add(146, () => shE(292, 152, 9, 2), () => { ell(290, 148, 9, 4.5, '#8a74c4'); ell(290, 147, 8, 3.5, '#b9a8e6'); ell(290, 147.5, 5.5, 2, '#e6dcff'); });
-  add(176, () => shE(252, 176, 4, 1), () => { ell(250, 174, 3.5, 2, '#3f8de0'); ell(250, 173.4, 2.5, 1, '#ffd27f'); ell(257, 174, 3.5, 2, '#d9607e'); ell(257, 173.4, 2.5, 1, '#8fd0f0'); });
-  add(185, () => shE(284, 185, 3, 1), () => { ell(282, 182, 3, 3, '#ff7f7a'); rect(279, 182, 6, 1, '#fff6ea'); px(281, 180, '#ffc0bc'); });
+  add(146, () => shE(292, 152, 9, 2), () => { ell(290, 148, 9, 4.5, '#8a74c4'); ell(290, 147, 8, 3.5, '#b9a8e6'); ell(290, 147.5, 5.5, 2, '#e6dcff'); }, null, { key: 'yard_cushion', x: 290, by: 152 });
+  add(176, () => shE(252, 176, 4, 1), () => { ell(250, 174, 3.5, 2, '#3f8de0'); ell(250, 173.4, 2.5, 1, '#ffd27f'); ell(257, 174, 3.5, 2, '#d9607e'); ell(257, 173.4, 2.5, 1, '#8fd0f0'); }, null, { key: 'yard_bowls', x: 253, by: 176 });
+  add(185, () => shE(284, 185, 3, 1), () => { ell(282, 182, 3, 3, '#ff7f7a'); rect(279, 182, 6, 1, '#fff6ea'); px(281, 180, '#ffc0bc'); }, null, { key: 'yard_ball', x: 282, by: 185 });
   // hay
-  add(172, () => shE(300, 172, 7, 2), () => { ell(298, 168, 7, 4.5, '#c99a3a'); ell(297, 167, 6, 3.5, '#e8c25a'); for (let k = 0; k < 8; k++) px(292 + k * 1.5, 165 + (k % 3), '#f6dc85'); });
+  add(172, () => shE(300, 172, 7, 2), () => { ell(298, 168, 7, 4.5, '#c99a3a'); ell(297, 167, 6, 3.5, '#e8c25a'); for (let k = 0; k < 8; k++) px(292 + k * 1.5, 165 + (k % 3), '#f6dc85'); }, { x: 291, y: 168, w: 14, h: 4 }, { key: 'yard_hay', x: 298, by: 172 });
 
   // trees and bushes
-  [[10, 28, 'green'], [38, 26, 'green'], [66, 29, 'amber'], [98, 26, 'green'], [122, 28, 'green'], [178, 27, 'green'], [206, 25, 'green'], [236, 28, 'amber'], [264, 26, 'green'], [294, 28, 'green']].forEach(([x, y, k]) => tree(x, y, k));
+  [[10, 28, 'green'], [38, 26, 'green'], [66, 29, 'amber'], [98, 26, 'green'], [122, 28, 'green'], [178, 27, 'green'], [206, 25, 'green'], [236, 28, 'amber'], [264, 26, 'green'], [294, 28, 'green']].forEach(([x, y, k]) => tree(x, y, k, false)); // the forest above the cliff stays
   tree(6, 102, 'green'); tree(112, 104, 'amber'); tree(302, 124, 'cherry'); tree(186, 196, 'green');
+  // Clean copies to take item art from (a bare valley doesn't draw them).
+  if (BARE) { tree(156, 150, 'green'); tree(156, 150, 'cherry'); tree(156, 150, 'amber'); fenceH(150, 162, 150, null, 'fence_short'); }
   bush(186, 115, 6, '#ff7f9f'); bush(14, 124, 5); bush(214, 184, 6, '#ffd27f'); bush(150, 194, 7); bush(50, 192, 6, '#ff7f9f'); bush(104, 116, 4); bush(172, 66, 5, '#b9a8e6'); bush(126, 66, 5);
   // rocks
-  [[178, 158], [26, 112], [214, 134], [118, 190]].forEach(([rx, ry]) => (solids.push({ x: rx - 4, y: ry - 3, w: 8, h: 3 }), add(ry, () => shE(rx + 2, ry, 4, 1.2), () => { ell(rx, ry - 2, 4, 2.6, '#8f897f'); ell(rx - 0.6, ry - 2.6, 3, 1.8, '#b5afa3'); px(rx - 2, ry - 3, '#d6d0c4'); })));
+  [[178, 158], [26, 112], [214, 134], [118, 190]].forEach(([rx, ry]) => add(ry, () => shE(rx + 2, ry, 4, 1.2), () => { ell(rx, ry - 2, 4, 2.6, '#8f897f'); ell(rx - 0.6, ry - 2.6, 3, 1.8, '#b5afa3'); px(rx - 2, ry - 3, '#d6d0c4'); }, { x: rx - 4, y: ry - 3, w: 8, h: 3 }, { key: 'rock', x: rx, by: ry }));
 
   // ---------- compose (game version) ----------
   // Shadows land on the ground only; each object becomes its own sprite so the
   // game can y-sort it together with the players.
-  objs.forEach((o) => { if (o.sh) o.sh(); });
-  for (let i = 0; i < W * H; i++) if (S[i]) G[i] = shade(G[i]);
-  const ground = G;
-  const sprites = [];
-  objs.sort((a, b) => a.y - b.y).forEach((o) => {
-    G = new Array(W * H).fill(null);
-    o.draw();
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let i = 0; i < W * H; i++) {
-      if (!G[i]) continue;
-      const x = i % W, y = (i / W) | 0;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    }
-    if (x1 < 0) return;
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, pixels = new Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pixels[y * w + x] = G[(y0 + y) * W + x0 + x];
-    sprites.push({ x: x0, y: y0, w, h, depth: o.y, pixels });
-  });
-  G = ground;
-  return { W, H, ground, sprites, solids, cliffTop, ST0, ST1, FACE, pond: { x: PX, y: PY, rx: PRX, ry: PRY } };
+  const { ground, sprites, items } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: BARE });
+  return { W, H, ground, sprites, solids, items, cliffTop, ST0, ST1, FACE, pond: { x: PX, y: PY, rx: PRX, ry: PRY } };
 }
 

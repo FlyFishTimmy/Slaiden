@@ -1,0 +1,162 @@
+// The town, up the stairs from the valley: a little plaza with a fountain and
+// two shops — Bramble's Tailor (clothes) and Posy's Seeds (garden seeds).
+// Native 312×192, shown at 4× like the valley. Returns the same shape as the
+// other builders: ground, sprites (y-sorted), solids, lights.
+
+import { composeObjects } from './compose.js';
+
+export const TOWN = {
+  W: 312, H: 192,
+  SPAWN: { x: 148, y: 166 },            // arriving up the stairs
+  EXIT: { x: 138, y: 184, w: 20, h: 8 }, // stairs back down to the valley
+  // shopkeepers stand behind their stalls; you shop from the front
+  TAILOR: { x: 102, y: 94, door: { x: 72, y: 74, w: 16, h: 12 } },
+  SEEDS: { x: 210, y: 94, door: { x: 224, y: 74, w: 16, h: 12 } },
+  FOUNTAIN: { x: 156, y: 128 },
+};
+
+export function buildTown() {
+  const { W, H } = TOWN;
+  let G = new Array(W * H).fill(null);
+  const S = new Uint8Array(W * H);
+  const solids = [];
+  let seed = 20261221;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const px = (x, y, c) => { x = Math.floor(x); y = Math.floor(y); if (c && inb(x, y)) G[y * W + x] = c; };
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
+  const inE = (x, y, cx, cy, rx, ry) => { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; return dx * dx + dy * dy <= 1; };
+  const ell = (cx, cy, rx, ry, c, fn) => { for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx); x++) if (inE(x, y, cx, cy, rx, ry)) { if (fn) fn(x, y); else px(x, y, c); } };
+  const mark = (x, y) => { if (inb(x, y)) S[Math.floor(y) * W + Math.floor(x)] = 1; };
+  const shE = (cx, cy, rx, ry) => ell(cx, cy, rx, ry, null, mark);
+  const shR = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) mark(x + i, y + j); };
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const toHex = (r) => '#' + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const cache = {};
+  const shade = (c) => { if (!c) return c; if (cache[c]) return cache[c]; const a = hex(c), t = [58, 42, 92]; return (cache[c] = toHex(a.map((v, i) => v * 0.7 + t[i] * 0.3))); };
+  const sprite = (rows, pal, cx, by) => { const w = rows[0].length, x0 = Math.round(cx - w / 2), y0 = by - rows.length; rows.forEach((r, y) => { for (let x = 0; x < w; x++) { const c = pal[r[x]]; if (c) px(x0 + x, y0 + y, c); } }); };
+  const objs = [];
+  const add = (y, sh, draw, solid) => { objs.push({ y, sh, draw }); if (solid) solids.push(solid); };
+
+  const INK = '#4a3a4f', CREAM = '#fff6ea';
+  const GR = { a: '#88c96b', b: '#7abd5f', d: '#5f9f50', l: '#a7dc7f' };
+  const COB = { a: '#e9dcc6', b: '#d9c9ae', d: '#bfae93', l: '#f6ecdb' };
+
+  // ---------- ground ----------
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = rnd(); px(x, y, r < 0.06 ? GR.d : r < 0.2 ? GR.b : r < 0.25 ? GR.l : GR.a); }
+  // cobbled plaza, a street in front of the shops, and the path down
+  const cobble = (x, y) => { const bx = Math.floor((x + (Math.floor(y / 4) % 2) * 3) / 6), by = Math.floor(y / 4); const edge = (x + (Math.floor(y / 4) % 2) * 3) % 6 === 0 || y % 4 === 0; px(x, y, edge ? COB.d : (bx * 7 + by * 3) % 5 === 0 ? COB.b : (bx + by) % 7 === 0 ? COB.l : COB.a); };
+  ell(156, 132, 118, 46, null, cobble);
+  for (let y = 86; y < 104; y++) for (let x = 20; x < 292; x++) cobble(x, y);
+  for (let y = 150; y < H; y++) for (let x = 136; x < 160; x++) cobble(x, y);
+  // stairs down at the bottom
+  for (let y = 182; y < H; y++) { const r = (y - 182) % 3; for (let x = 138; x < 158; x++) px(x, y, x === 138 || x === 157 ? '#8f7d66' : r === 0 ? '#efe2c8' : r === 1 ? '#d6c3a2' : '#b8a382'); }
+  rect(137, 182, 1, 10, '#6e4d40'); rect(158, 182, 1, 10, '#6e4d40');
+  // flowers in the grass
+  for (let k = 0; k < 60; k++) { const x = Math.floor(rnd() * W), y = 100 + Math.floor(rnd() * 90); if (G[y * W + x] !== GR.a && G[y * W + x] !== GR.b) continue; const c = ['#ff9fb2', '#fff6ea', '#ffd27f', '#b9a8e6'][k % 4]; px(x, y, c); px(x, y + 1, GR.d); }
+
+  // ---------- back: a row of trees and a hedge ----------
+  for (let x = -6; x < W + 10; x += 15) {
+    const cx = x + Math.floor(rnd() * 5), cy = 10 + Math.floor(rnd() * 4);
+    ell(cx, cy, 11, 10, '#2e5b3a'); ell(cx, cy, 10, 9, '#3f7f47'); ell(cx - 2, cy - 2, 7, 6, '#57a254'); ell(cx - 4, cy - 4, 3, 2.5, '#7cc461');
+  }
+  for (let x = 0; x < W; x++) { const h = 22 + Math.round(Math.sin(x / 5) * 1.5); for (let y = 18; y < h + 6; y++) px(x, y, y > h + 3 ? '#2e5b3a' : y % 3 === 0 ? '#3f7f47' : '#57a254'); }
+
+  // ---------- shops ----------
+  const shop = ({ x0, x1, roof, roofDk, awnA, awnB, sign, door }) => {
+    const top = 34, bot = 86;
+    add(bot, () => { shR(x0 + 2, bot, x1 - x0, 3); }, () => {
+      // walls (timber and plaster, like the cottage)
+      for (let y = top + 12; y < bot; y++) for (let x = x0; x < x1; x++) px(x, y, (y % 6 === 5 && (x + y) % 3 === 0) ? '#f1dbbd' : '#fbead0');
+      for (const bx of [x0, x0 + Math.floor((x1 - x0) / 2) - 1, x1 - 3]) { rect(bx, top + 12, 3, bot - top - 12, '#8a5a3c'); rect(bx + 2, top + 12, 1, bot - top - 12, '#6b4430'); }
+      rect(x0, bot - 4, x1 - x0, 4, '#a39b90'); rect(x0, bot - 4, x1 - x0, 1, '#c2baae');
+      // roof
+      for (let y = top - 6; y < top + 14; y++) {
+        const inset = Math.max(0, top + 2 - y) * 2;
+        for (let x = x0 - 4 + inset; x < x1 + 4 - inset; x++) {
+          const row = y - top + 6;
+          px(x, y, row % 4 === 3 ? roofDk : ((x + (Math.floor(row / 4) % 2) * 2) % 5 === 0 ? roofDk : roof));
+        }
+      }
+      rect(x0 - 4, top + 13, x1 - x0 + 8, 1, roofDk);
+      // chimney
+      rect(x1 - 18, top - 14, 7, 10, '#c25e48'); rect(x1 - 19, top - 15, 9, 2, '#8a3a34');
+      // windows with displays
+      const win = (wx) => { rect(wx, top + 22, 14, 12, '#6b4430'); rect(wx + 1, top + 23, 12, 10, '#bfe6fb'); rect(wx + 1, top + 23, 5, 3, '#e8f7ff'); rect(wx, top + 34, 14, 2, '#8a5a3c'); };
+      win(x0 + 8); win(x1 - 22);
+      sign.display(x0 + 8, top + 23); sign.display(x1 - 22, top + 23);
+      // striped awning over the door
+      const ax0 = door.x - 6, ax1 = door.x + door.w + 6;
+      for (let y = door.y - 14; y < door.y - 8; y++) for (let x = ax0; x < ax1; x++) px(x, y, Math.floor((x - ax0) / 3) % 2 ? awnB : awnA);
+      for (let x = ax0; x < ax1; x += 3) { px(x + 1, door.y - 8, Math.floor((x - ax0) / 3) % 2 ? awnB : awnA); }
+      // door
+      rect(door.x - 1, door.y - 8, door.w + 2, door.h + 8, '#6b4430');
+      rect(door.x, door.y - 7, door.w, door.h + 7, '#b8743c');
+      for (let y = door.y - 5; y < door.y + door.h; y += 4) rect(door.x + 1, y, door.w - 2, 1, '#8a5432');
+      px(door.x + door.w - 3, door.y + 2, '#ffd27f');
+      // hanging sign
+      rect(door.x + door.w / 2 - 9, top + 2, 18, 10, '#6b4430'); rect(door.x + door.w / 2 - 8, top + 3, 16, 8, '#f6dc8a');
+      sign.icon(door.x + door.w / 2, top + 11);
+    }, { x: x0 - 2, y: top + 12, w: x1 - x0 + 4, h: bot - top - 12 });
+  };
+  const T = TOWN.TAILOR.door, SD = TOWN.SEEDS.door;
+  shop({
+    x0: 32, x1: 128, roof: '#ff9fb2', roofDk: '#e07a92', awnA: '#ff8fab', awnB: CREAM, door: T,
+    sign: {
+      icon: (cx, by) => sprite(['ooooooo', 'tttottt', '.ttttt.', '.ttttt.', '.ttttt.'].map((r) => r), { o: INK, t: '#8fb8ff' }, cx, by - 1),
+      display: (x, y) => { sprite(['.tt.tt.', 'ttttttt', '.ttttt.', '.ttttt.'], { t: '#ff8fab' }, x + 4, y + 8); sprite(['.bb.', 'bbbb', 'bbbb'], { b: '#ffd27f' }, x + 10, y + 8); },
+    },
+  });
+  shop({
+    x0: 184, x1: 280, roof: '#7cc461', roofDk: '#4f8f45', awnA: '#7cc461', awnB: CREAM, door: SD,
+    sign: {
+      icon: (cx, by) => sprite(['.g.g.', 'ggggg', '..g..', 'bbbbb', '.bbb.'], { g: '#4f8f45', b: '#c25e48' }, cx, by - 1),
+      display: (x, y) => { for (const [dx, c] of [[3, '#ff9f45'], [7, '#ff5a6e'], [11, '#9f8fff']]) { rect(x + dx - 1, y + 6, 3, 3, '#c25e48'); px(x + dx, y + 5, c); px(x + dx - 1, y + 4, '#57a254'); px(x + dx + 1, y + 4, '#57a254'); } },
+    },
+  });
+  // little stalls in front of each shop with the shopkeeper's counter
+  const stall = (cx, by, cloth) => add(by, () => shR(cx - 9, by, 20, 2), () => {
+    rect(cx - 10, by - 8, 20, 8, '#8a5432'); rect(cx - 10, by - 8, 20, 2, '#d29d66');
+    for (let x = cx - 10; x < cx + 10; x += 4) rect(x, by - 6, 2, 6, cloth);
+    rect(cx - 10, by - 1, 20, 1, '#6b4430');
+  }, { x: cx - 10, y: by - 5, w: 20, h: 5 });
+  stall(TOWN.TAILOR.x, 102, '#ffd6df');
+  stall(TOWN.SEEDS.x, 102, '#d8fbec');
+
+  // ---------- fountain ----------
+  const F = TOWN.FOUNTAIN;
+  add(F.y + 6, () => shE(F.x + 3, F.y + 6, 20, 4), () => {
+    ell(F.x, F.y + 1, 20, 7, '#8f897f'); ell(F.x, F.y, 19, 6, '#c4beb2'); ell(F.x, F.y + 0.5, 16, 4.6, '#3f8de0'); ell(F.x, F.y, 15, 4, '#5aa9e6'); ell(F.x - 3, F.y - 1, 8, 1.6, '#9fd8ff');
+    rect(F.x - 2, F.y - 14, 4, 14, '#d6d0c4'); rect(F.x + 1, F.y - 14, 1, 14, '#b5afa3');
+    ell(F.x, F.y - 14, 7, 2.2, '#8f897f'); ell(F.x, F.y - 14.5, 6, 1.6, '#9fd8ff');
+    rect(F.x - 1, F.y - 20, 2, 6, '#cfeefe');
+  }, { x: F.x - 18, y: F.y - 4, w: 36, h: 10 });
+
+  // ---------- lamps, planters, benches ----------
+  const lamp = (lx, by) => add(by, () => shE(lx + 4, by, 4, 1.5), () => {
+    rect(lx - 1, by - 2, 4, 2, INK); rect(lx, by - 20, 2, 18, INK); rect(lx, by - 20, 1, 18, '#6b5a70');
+    rect(lx - 3, by - 28, 8, 8, INK); rect(lx - 2, by - 27, 6, 6, '#ffe08a'); rect(lx - 1, by - 26, 3, 3, '#fff6c9'); rect(lx - 4, by - 29, 10, 1, INK); rect(lx - 2, by - 30, 6, 1, INK);
+  }, { x: lx - 1, y: by - 3, w: 4, h: 3 });
+  lamp(56, 124); lamp(256, 124); lamp(128, 168); lamp(168, 168);
+  const planter = (cx, by) => add(by, () => shR(cx - 7, by, 16, 2), () => {
+    rect(cx - 8, by - 6, 16, 6, '#b8743c'); rect(cx - 8, by - 6, 16, 1, '#d29d66'); rect(cx - 8, by - 1, 16, 1, '#8a5432');
+    for (let k = 0; k < 7; k++) { const fx = cx - 6 + k * 2; px(fx, by - 8, ['#ff9fb2', '#ffd27f', '#fff6ea', '#b9a8e6'][k % 4]); px(fx, by - 7, '#57a254'); }
+  }, { x: cx - 8, y: by - 4, w: 16, h: 4 });
+  planter(100, 140); planter(212, 140); planter(30, 106); planter(282, 106);
+  const bench = (cx, by) => add(by, () => shR(cx - 7, by, 18, 2), () => {
+    rect(cx - 8, by - 12, 16, 2, '#8a5432'); rect(cx - 8, by - 9, 16, 2, '#8a5432'); rect(cx - 8, by - 12, 16, 1, '#b57d4e');
+    rect(cx - 8, by - 5, 16, 3, '#b57d4e'); rect(cx - 8, by - 5, 16, 1, '#d29d66'); rect(cx - 7, by - 2, 2, 2, '#5c3a27'); rect(cx + 5, by - 2, 2, 2, '#5c3a27');
+  }, { x: cx - 8, y: by - 6, w: 16, h: 6 });
+  bench(110, 120); bench(202, 120);
+  // bunting between the shops
+  for (let x = 128; x < 184; x++) { const sag = Math.round(Math.sin(((x - 128) / 56) * Math.PI) * 6); px(x, 50 + sag, '#5c4d61'); if ((x - 128) % 5 === 2) { const c = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'][((x - 128) / 5 | 0) % 4]; px(x, 51 + sag, c); px(x - 1, 51 + sag, c); px(x + 1, 51 + sag, c); px(x, 52 + sag, c); } }
+
+  const { ground, sprites } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: false });
+  // the back hedge and the edges can't be walked into
+  solids.push({ x: 0, y: 0, w: W, h: 30 });
+  return {
+    W, H, ground, sprites, solids,
+    // shop windows and the street lamps
+    lights: [[47, 62, 12], [113, 62, 12], [199, 62, 12], [265, 62, 12], [56, 98, 14], [256, 98, 14], [128, 142, 14], [168, 142, 14]],
+  };
+}

@@ -1,6 +1,8 @@
-import { playerTextures, petTexture, sparkleTexture } from './sprites.js';
+import { playerTextures, petTexture, sparkleTexture, lookKey } from './sprites.js';
 import { resolveBuddies, ownedPets } from './buddies.js';
-import { PIECES, ownsPiece, pieceTexture } from './decor.js';
+import { PIECES, pieceTexture } from './decor.js';
+import { FURNITURE, itemArt, placedOf, available } from './furniture.js';
+import { hasHabitat } from './catalog.js';
 import { openAnimalCard } from './cards.js';
 
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
@@ -82,6 +84,7 @@ export class WalkScene extends Phaser.Scene {
       actor.fish = st.fish || null;
       actor.sprite.setFlipX(!!st.flip);
       if (actor.name !== st.name) { actor.name = st.name; actor.label.setText(st.name || ''); }
+      this.refreshLook(actor, st);
     }
     for (const [id, actor] of this.actors) {
       if (!this.session.remotes.has(id)) { this.destroyActor(actor); this.actors.delete(id); }
@@ -106,7 +109,19 @@ export class WalkScene extends Phaser.Scene {
     const label = this.uiText(look.name || '', 13, { backgroundColor: '#fff6ea', padding: { x: 4 / z, y: 1 / z } }).setOrigin(0.5, 1);
     const lift = sprite.height + 2; // the name sits just above the head
     const ui = this.add.container(x, y - lift, [label]).setDepth(UI_DEPTH);
-    return { container, sprite, label, ui, textures, lift, name: look.name, moving: false, target: null, bubbleObj: null };
+    return { container, sprite, label, ui, textures, lift, lookKey: lookKey(look), name: look.name, moving: false, target: null, bubbleObj: null };
+  }
+
+  /** Swap an actor's textures if their look (character, hair, clothes) changed. */
+  refreshLook(actor, look) {
+    const key = lookKey(look);
+    if (actor.lookKey === key) return;
+    const had = actor.lookKey !== undefined;
+    actor.lookKey = key;
+    if (!had) return; // made with this look
+    actor.textures = playerTextures(this, look);
+    actor.sprite.setTexture(actor.textures[0]);
+    actor.lift = actor.sprite.height + 2;
   }
 
   destroyActor(actor) {
@@ -184,6 +199,7 @@ export class WalkScene extends Phaser.Scene {
   }
 
   updateWalk(time, delta) {
+    this.refreshLook(this.me, this.session.profile); // after changing clothes
     const dt = Math.min(delta, 100) / 1000;
     const move = this.moveMe(dt);
     this.syncRemotes();
@@ -390,40 +406,158 @@ export class WalkScene extends Phaser.Scene {
     }
   }
 
-  // ---------- things you've built or bought, shown where they belong ----------
-  setupDecor(place) {
+  // ---------- things you've placed (see furniture.js and decorate.js) ----------
+  /**
+   * place: 'valley' | 'cottage' | 'pethouse'
+   * opts.bounds: where an item's anchor may go; opts.keepClear: rects that must
+   * stay walkable (doors, the dock…); opts.baseSolids(): the room's own solids;
+   * opts.terrainOk(rect): extra ground rules (the pond, the cliff).
+   */
+  setupDecor(place, opts = {}) {
     this.decorPlace = place;
-    this.decorImgs = new Map(); // id -> { img, glow }
+    this.decorOpts = opts;
+    this.placedImgs = new Map(); // placed id -> { img, shadow, glow, sig }
+    this.fixedImgs = new Map();  // fixed pieces (the axolotl grotto)
     this.decorSolids = [];
     this.decorSig = null;
+    this.ghost = null;
+    // Decorate mode: the pointer places or picks up items.
+    this.input.on('pointermove', (p) => this.moveGhost(p));
+    this.input.on('pointerdown', (p) => { if (this.session.deco?.active) this.decoTap(p); });
+  }
+
+  itemTexture(key) {
+    const tk = `item_${key}`;
+    if (!this.textures.exists(tk)) {
+      const a = itemArt(key);
+      this.textures.addCanvas(tk, a.canvas());
+      // the shadow, as its own little image
+      if (a.shadow.length) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [x, y] of a.shadow) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        const c = document.createElement('canvas');
+        c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3a2a5c';
+        for (const [x, y] of a.shadow) ctx.fillRect(x - x0, y - y0, 1, 1);
+        this.textures.addCanvas(`${tk}_sh`, c);
+        a.shadowOrigin = [x0, y0];
+      }
+    }
+    return tk;
   }
 
   updateDecor() {
     if (!this.decorPlace) return;
     const store = this.session.store;
-    const owned = Object.keys(PIECES).filter((id) => PIECES[id].place === this.decorPlace && ownsPiece(store, id));
-    const sig = owned.join(',');
+    const list = placedOf(store, this.decorPlace);
+    const fixed = this.decorPlace === 'pethouse' && hasHabitat(store, 'grotto') ? ['grotto'] : [];
+    const sig = list.map((p) => `${p.id}@${p.x},${p.y}`).join('|') + '#' + fixed.join(',');
     if (sig === this.decorSig) return;
+    const first = this.decorSig === null;
     this.decorSig = sig;
-    for (const [id, d] of this.decorImgs) if (!owned.includes(id)) { d.img.destroy(); d.glow?.destroy(); this.decorImgs.delete(id); }
+    const ids = new Set(list.map((p) => p.id));
+    for (const [id, d] of this.placedImgs) if (!ids.has(id)) { this.dropPlaced(d); this.placedImgs.delete(id); }
     this.decorSolids = [];
-    for (const id of owned) {
-      const p = PIECES[id];
-      if (!this.decorImgs.has(id)) {
-        const img = this.add.image(p.x, p.by, pieceTexture(this, id)).setOrigin(0.5, 1).setDepth(p.depthOverride ?? p.by);
-        const glow = p.glow && this.textures.exists('light_glow')
-          ? this.add.image(p.x + p.glow[0], p.by + p.glow[1], 'light_glow').setDisplaySize(p.glow[2], p.glow[2]).setBlendMode(Phaser.BlendModes.ADD).setDepth(9003).setAlpha(0.5)
-          : null;
-        this.decorImgs.set(id, { img, glow });
-        if (this.decorSig !== null && this.time) this.tweens.add({ targets: img, scaleY: { from: 0.2, to: 1 }, duration: 380, ease: 'Back.Out' });
+    for (const p of list) {
+      const a = itemArt(p.item);
+      if (!a) continue;
+      const key = `${p.item}@${p.x},${p.y}`;
+      let d = this.placedImgs.get(p.id);
+      if (d && d.sig !== key) { this.dropPlaced(d); d = null; }
+      if (!d) {
+        const tk = this.itemTexture(p.item);
+        const img = this.add.image(p.x + a.ox, p.y + a.oy, tk).setOrigin(0).setDepth(a.flat ? -995 : p.y);
+        img.placedId = p.id;
+        const shadow = this.textures.exists(`${tk}_sh`) ? this.add.image(p.x + a.shadowOrigin[0], p.y + a.shadowOrigin[1], `${tk}_sh`).setOrigin(0).setDepth(-990).setAlpha(0.3) : null;
+        const glow = a.glow && this.updateLighting?.addGlow ? this.updateLighting.addGlow(p.x + a.glow[0], p.y + a.glow[1], a.glow[2], a.glow[3]) : null;
+        d = { img, shadow, glow, sig: key, item: p.item, x: p.x, y: p.y };
+        this.placedImgs.set(p.id, d);
+        if (!first) { img.setOrigin(0.5, 1).setPosition(p.x + a.ox + a.w / 2, p.y + a.oy + a.h); this.tweens.add({ targets: img, scaleY: { from: 0.3, to: 1 }, scaleX: { from: 1.2, to: 1 }, duration: 320, ease: 'Back.Out' }); }
       }
-      for (const s of p.solids || []) this.decorSolids.push({ x: p.x + s.dx, y: p.by + s.dy, w: s.w, h: s.h });
+      if (a.solid) this.decorSolids.push({ x: p.x + a.solid.dx, y: p.y + a.solid.dy, w: a.solid.w, h: a.solid.h, id: p.id });
+    }
+    // The grotto sits inside the aquarium tank at a fixed spot.
+    for (const id of fixed) if (!this.fixedImgs.has(id)) {
+      const pc = PIECES[id];
+      this.fixedImgs.set(id, this.add.image(pc.x, pc.by, pieceTexture(this, id)).setOrigin(0.5, 1).setDepth(pc.depthOverride ?? pc.by));
     }
   }
 
-  /** True if a feet box overlaps something you've built. */
+  dropPlaced(d) {
+    d.img.destroy(); d.shadow?.destroy();
+    if (d.glow) this.updateLighting?.removeGlow?.(d.glow);
+  }
+
+  /** True if a feet box overlaps something you've placed. */
   decorBlocked(fx, fy, fw, fh) {
     return (this.decorSolids || []).some((s) => fx < s.x + s.w && fx + fw > s.x && fy < s.y + s.h && fy + fh > s.y);
+  }
+
+  /** Can item `key` go with its anchor at (x, y)? `ignore`: a placed id to leave out (when moving it). */
+  canPlace(key, x, y, ignore) {
+    const a = itemArt(key), o = this.decorOpts || {}, B = o.bounds;
+    if (!a || !B) return false;
+    if (x < B.x1 || x > B.x2 || y < B.y1 || y > B.y2) return false;
+    const r = a.solid ? { x: x + a.solid.dx, y: y + a.solid.dy, w: a.solid.w, h: a.solid.h } : { x: x - 1, y: y - 2, w: 2, h: 2 };
+    const hit = (q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y;
+    if ((o.keepClear || []).some(hit)) return false;
+    if ((o.baseSolids?.() || []).some(hit)) return false;
+    if (o.terrainOk && !o.terrainOk(r)) return false;
+    if (a.solid) {
+      if (this.decorSolids.some((s) => s.id !== ignore && hit(s))) return false;
+      // not on top of anyone
+      const feet = [this.me.container, ...[...this.actors.values()].map((rm) => rm.container)].filter(Boolean);
+      if (feet.some((c) => hit({ x: c.x - 6, y: c.y - 4, w: 12, h: 5 }))) return false;
+    }
+    return true;
+  }
+
+  moveGhost(pointer) {
+    const deco = this.session.deco;
+    const key = deco?.active && deco.holding;
+    if (!key || !itemArt(key) || FURNITURE[key]?.place !== this.decorPlace) { if (this.ghost) { this.ghost.destroy(); this.ghost = null; } return; }
+    const a = itemArt(key);
+    const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    // You point at the middle of the item; its anchor is at the bottom.
+    const x = Math.round(wp.x), y = Math.round(wp.y - (a.oy + a.h / 2));
+    if (!this.ghost || this.ghost.itemKey !== key) {
+      this.ghost?.destroy();
+      this.ghost = this.add.image(0, 0, this.itemTexture(key)).setOrigin(0).setDepth(9500).setAlpha(0.75);
+      this.ghost.itemKey = key;
+    }
+    const ok = this.canPlace(key, x, y, deco.moving);
+    this.ghost.setPosition(x + a.ox, y + a.oy).setTint(ok ? 0xffffff : 0xff6f7f);
+    this.ghost.spot = { x, y, ok };
+  }
+
+  decoTap(pointer) {
+    const deco = this.session.deco, store = this.session.store;
+    if (deco.holding && FURNITURE[deco.holding]?.place === this.decorPlace) {
+      this.moveGhost(pointer);
+      const spot = this.ghost?.spot;
+      if (!spot?.ok) return this.session.ui.toast?.('Not there: try a clear spot.');
+      const id = deco.moving || `pl-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      store.put('placed', id, { item: deco.holding, place: this.decorPlace, x: spot.x, y: spot.y, by: this.session.profile.name || 'Someone' });
+      deco.moving = null;
+      if (available(store, deco.holding) <= 0) deco.holding = null; // keep going if you have more
+      deco.changed?.();
+      this.moveGhost(pointer);
+      return;
+    }
+    // Pick up something you placed, to move it.
+    const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    let best = null;
+    for (const [id, d] of this.placedImgs) {
+      const b = d.img.getBounds();
+      if (wp.x >= b.x && wp.x < b.right && wp.y >= b.y && wp.y < b.bottom && (!best || d.img.depth > best.d.img.depth)) best = { id, d };
+    }
+    if (!best) return;
+    store.remove('placed', best.id);
+    deco.holding = best.d.item;
+    deco.moving = null;
+    deco.changed?.();
+    this.moveGhost(pointer);
   }
 
   /** A prompt chip whose text can change. Returns { chip, set(text) }. */

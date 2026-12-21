@@ -26,17 +26,15 @@
           <label for="name">Your name</label>
           <input id="name" maxlength="14" autocomplete="off" placeholder="Name">
 
-          <span class="label">Character</span>
+          <span class="label">Who are you?</span>
           <div class="style-picker" id="style-picker">
-            <button type="button" data-style="boy" aria-pressed="true"><canvas aria-hidden="true"></canvas>Boy</button>
-            <button type="button" data-style="girl" aria-pressed="false"><canvas aria-hidden="true"></canvas>Girl</button>
+            <button type="button" data-style="boy" aria-pressed="true"><canvas aria-hidden="true"></canvas>Him</button>
+            <button type="button" data-style="girl" aria-pressed="false"><canvas aria-hidden="true"></canvas>Her</button>
           </div>
 
           <span class="label">Hair</span>
           <div class="swatches" id="hair-swatches"></div>
-
-          <span class="label">Outfit</span>
-          <div class="swatches" id="shirt-swatches"></div>
+          <p class="lobby-tip">New clothes are sold at the tailor in town. Change at the wardrobe at home.</p>
         </div>
       </div>
 
@@ -173,7 +171,8 @@
           <dl>
             <dt><kbd>B</kbd></dt><dd>Bag: sell fish and crops, or keep fish in the aquarium</dd>
             <dt><kbd>P</kbd></dt><dd>Pets: choose who walks with you, and the 📖 Pet Book</dd>
-            <dt>Shop / Decorate</dt><dd>Habitats (unlock new animals), decor, upgrades, pet food, tokens</dd>
+            <dt>Shop</dt><dd>Habitats (unlock new animals), furniture and decorations, upgrades, pet food, tokens</dd>
+            <dt><kbd>G</kbd> Decorate</dt><dd>Place what you've bought: pick it, then tap where it goes. Tap a placed thing to move it. Works outside, in the Cottage and the Pet House</dd>
             <dt>Adventure</dt><dd>Send pets on trips for coins, tokens and crops</dd>
             <dt><kbd>H</kbd></dt><dd>This help</dd>
             <dt><kbd>M</kbd></dt><dd>Music on / off</dd>
@@ -183,8 +182,11 @@
         <section>
           <h4>Growing together</h4>
           <dl>
-            <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor and more. Tap the ★ to see what's next</dd>
-            <dt>Garden</dt><dd>Plant seeds in the plots by the cottage; they grow even while you're away</dd>
+            <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
+            <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
+            <dt>Town</dt><dd>Up the stone stairs at the top of the valley: Bramble's Tailor sells clothes, Posy sells seeds</dd>
+            <dt>Wardrobe</dt><dd>In the Cottage: change into any clothes you own</dd>
+            <dt>Garden</dt><dd>Plant seeds from town in the plots by the cottage; they grow even while you're away</dd>
             <dt>Pet card</dt><dd>Pet and feed your pets to grow your bond. Every new heart pays a reward</dd>
             <dt>Together bonus</dt><dd>Both online on a new day? You each get tokens and coins</dd>
           </dl>
@@ -223,13 +225,49 @@
     </div>
   </section>
 
+  <section id="seeds-panel" class="modal" hidden>
+    <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="seeds-title">
+      <div class="modal-head">
+        <h2 id="seeds-title">Posy's Seeds</h2>
+        <span id="seeds-coins" class="shop-coins"></span>
+        <button type="button" id="seeds-close" class="btn small" aria-label="Close seed shop">Close</button>
+      </div>
+      <p class="bag-aquarium">Seeds go in your Bag. Plant them in the garden plots in the valley.</p>
+      <div id="seeds-list" class="bag-list"></div>
+    </div>
+  </section>
+
+  <section id="clothes-panel" class="modal" hidden>
+    <div class="card modal-card clothes-card" role="dialog" aria-modal="true" aria-labelledby="clothes-title">
+      <div class="modal-head">
+        <h2 id="clothes-title">Wardrobe</h2>
+        <button type="button" id="clothes-close" class="btn small" aria-label="Close clothes">Close</button>
+      </div>
+      <div class="clothes-top">
+        <div id="clothes-me" class="clothes-me"></div>
+        <p id="clothes-note" class="bag-aquarium"></p>
+      </div>
+      <div id="clothes-tabs" class="shop-tabs"></div>
+      <div id="clothes-list" class="clothes-grid"></div>
+    </div>
+  </section>
+
+  <div id="deco-bar" class="deco-bar card" hidden>
+    <div class="deco-head">
+      <strong>Decorate</strong>
+      <span id="deco-hint">Pick something, then tap where it goes.</span>
+      <button type="button" id="deco-done" class="btn small primary">Done</button>
+    </div>
+    <div id="deco-items" class="deco-items"></div>
+  </div>
+
   <section id="garden-panel" class="modal" hidden>
     <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="garden-title">
       <div class="modal-head">
         <h2 id="garden-title">Plant seeds</h2>
         <button type="button" id="garden-close" class="btn small" aria-label="Close seeds">Close</button>
       </div>
-      <p class="bag-aquarium">Crops grow even while you're away. Sell them or feed them to your pets.</p>
+      <p id="garden-note" class="bag-aquarium">Crops grow even while you're away.</p>
       <div id="garden-list" class="bag-list"></div>
     </div>
   </section>
