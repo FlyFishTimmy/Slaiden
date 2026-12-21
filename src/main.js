@@ -8,6 +8,7 @@ import { ShelterScene } from './scenes/ShelterScene.js';
 import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
 import { setupBackup } from './ui/backup.js';
+import { setupIntro } from './ui/intro.js';
 import { setupWaters } from './fishing/waters.js';
 import { setupClothes } from './town/clothes.js';
 import { setupDecorate } from './home/decorate.js';
@@ -277,6 +278,7 @@ async function start(code) {
   pickTune();
   setInterval(pickTune, 1000);
 
+  setupIntro(session, game, settings);
   setupChat();
 }
 

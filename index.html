@@ -76,6 +76,7 @@
       <button type="button">Shop</button>
     </nav>
     <div id="toast" class="toast" role="status" hidden></div>
+    <div id="intro-card" class="card intro-card" role="status" hidden></div>
 
     <!-- Fishing -->
     <div id="fish-panel" class="fish-panel" role="status" hidden></div>
@@ -142,6 +143,7 @@
         </div>
         <button type="button" id="backup-save" class="btn small primary">💾 Download backup</button>
         <button type="button" id="backup-load" class="btn small">Load backup</button>
+        <button type="button" id="intro-replay" class="btn small">🎬 Replay intro</button>
         <input type="file" id="backup-file" accept=".json,application/json" hidden>
       </div>
       <h3 class="help-title">Help · how to play</h3>
@@ -297,6 +299,11 @@
       <p class="bag-aquarium">Keep one of every fish in a tank to open the next water: Pond → River → Sea.</p>
       <div id="fishlog-list"></div>
     </div>
+  </section>
+
+  <div id="intro" class="intro" hidden></div>
+  <section id="intro-done" class="modal" hidden>
+    <div id="intro-done-body" class="card modal-card level-card intro-done" role="dialog" aria-modal="true" aria-label="Welcome"></div>
   </section>
 
   <section id="orders-panel" class="modal" hidden>

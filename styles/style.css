@@ -438,3 +438,32 @@ body.decorating #game canvas { cursor: crosshair; }
 /* Backup */
 .backup-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fffdf6; border: 2px dashed #e3cfc6; border-radius: 12px; padding: 10px 12px; }
 .backup-text { flex: 1 1 100%; }
+
+/* First-time intro: letterbox cinematic + getting-started card */
+.intro { position: fixed; inset: 0; z-index: 60; cursor: pointer; }
+.intro-bar { position: absolute; left: 0; right: 0; background: #1f1824; transition: transform .7s ease; }
+.intro-bar.top { top: 0; height: 11vh; transform: translateY(-100%); }
+.intro-bar.bottom { bottom: 0; min-height: 19vh; transform: translateY(100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 24px; }
+.intro.on .intro-bar { transform: none; }
+.intro-caption { margin: 0; max-width: 820px; min-height: 2.6em; text-align: center; color: #fff6ea; font-family: 'Pixelify Sans', monospace; font-size: clamp(17px, 2.3vw, 26px); line-height: 1.35; text-shadow: 0 2px 0 #000; }
+.intro-hint { margin-top: 8px; color: #a99bb0; font-size: 13px; letter-spacing: .04em; }
+.intro-skip { position: absolute; top: calc(11vh + 12px); right: 16px; border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(31, 24, 36, .7); color: #fff6ea; font: inherit; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .6s .6s; }
+.intro.on .intro-skip { opacity: 1; }
+.intro-black { position: absolute; inset: 0; background: #1f1824; transition: opacity 1.4s ease; pointer-events: none; }
+.intro-black.gone { opacity: 0; }
+body.cinema #hud { opacity: 0; transition: opacity .5s; }
+#hud { transition: opacity .5s; }
+.intro-card { position: absolute; left: 12px; top: 128px; width: min(300px, calc(100vw - 24px)); padding: 12px 14px; pointer-events: auto; border: 3px solid #ff8fab; animation: intro-pop .35s ease; }
+.intro-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.intro-kicker { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #c0607e; }
+.intro-card-skip { border: 0; background: none; color: #8a7a86; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px; }
+.intro-card-title { font-family: 'Pixelify Sans', monospace; font-size: 22px; margin: 4px 0 2px; }
+.intro-card-title.done { color: #2f8a4a; }
+.intro-card-text { font-size: 15px; line-height: 1.35; color: #4a3a4f; }
+.intro-dots { display: flex; gap: 6px; margin-top: 10px; }
+.intro-dots i { width: 10px; height: 10px; border-radius: 50%; background: #eadbd5; }
+.intro-dots i.on { background: #ff8fab; }
+.intro-done { text-align: center; align-items: center; }
+.intro-done-text { margin: 0; line-height: 1.45; max-width: 440px; }
+.intro-done-gift { margin: 0; font-weight: 800; color: #b8743c; }
+@keyframes intro-pop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
