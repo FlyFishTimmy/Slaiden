@@ -135,6 +135,15 @@
         <label class="music-vol">Volume <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume"></label>
         <span id="music-now" class="music-now"></span>
       </div>
+      <div class="backup-row">
+        <div class="backup-text">
+          <div class="bag-name">Backup</div>
+          <div id="backup-note" class="bag-sub">Your place lives in your two browsers. Download a backup now and then, just in case.</div>
+        </div>
+        <button type="button" id="backup-save" class="btn small primary">💾 Download backup</button>
+        <button type="button" id="backup-load" class="btn small">Load backup</button>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      </div>
       <h3 class="help-title">Help · how to play</h3>
       <div class="help-sheet">
         <section>

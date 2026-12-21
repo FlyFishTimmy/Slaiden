@@ -127,6 +127,12 @@ export function createStore(code, net) {
   const store = {
     get save() { return save; },
     onChange(fn) { listeners.add(fn); fn(store); return () => listeners.delete(fn); },
+    /** Merges a save from elsewhere (a backup file) in, exactly like a partner's copy: nothing newer is lost. */
+    absorb(raw) {
+      const result = merge(save, sanitize(raw));
+      if (result.changed) { save = result.save; commit(); }
+      return result.changed;
+    },
 
     balance(name) { return balance(save, name); },
 

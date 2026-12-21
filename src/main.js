@@ -7,6 +7,7 @@ import { AquaHouseScene } from './scenes/AquaHouseScene.js';
 import { ShelterScene } from './scenes/ShelterScene.js';
 import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
+import { setupBackup } from './ui/backup.js';
 import { setupWaters } from './fishing/waters.js';
 import { setupClothes } from './town/clothes.js';
 import { setupDecorate } from './home/decorate.js';
@@ -211,6 +212,7 @@ async function start(code) {
   setupDailyGames(session);
   setupWaters(session);
   setupShelter(session);
+  setupBackup(session);
   setupRequests(session, { pet: petCanvas, fish: fishCanvas, crop: cropCanvas });
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
