@@ -2,6 +2,9 @@ import { ValleyScene, VALLEY_W, VALLEY_H, VALLEY_ZOOM } from './ValleyScene.js';
 import { PetHouseScene } from './PetHouseScene.js';
 import { CottageScene } from './CottageScene.js';
 import { TownScene } from './TownScene.js';
+import { CoastScene } from './CoastScene.js';
+import { AquaHouseScene } from './AquaHouseScene.js';
+import { setupWaters } from './waters.js';
 import { setupClothes } from './clothes.js';
 import { setupDecorate } from './decorate.js';
 import { setupDailyGames } from './daily/daily.js';
@@ -203,6 +206,7 @@ async function start(code) {
   setupClothes(session);
   const deco = setupDecorate(session);
   setupDailyGames(session);
+  setupWaters(session);
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -247,17 +251,19 @@ async function start(code) {
   // Start where you left off last time.
   let pos = null;
   try { pos = JSON.parse(localStorage.getItem(`slaiden.pos.${code}`) || 'null'); } catch { /* ignore */ }
-  const startKey = ['valley', 'pethouse', 'cottage', 'town'].includes(pos?.scene) ? pos.scene : 'valley';
+  const startKey = ['valley', 'pethouse', 'cottage', 'town', 'coast', 'aquahouse'].includes(pos?.scene) ? pos.scene : 'valley';
   const spawn = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x, y: pos.y } : undefined;
   game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
   game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
   game.scene.add('town', TownScene, startKey === 'town', startKey === 'town' ? { session, spawn } : undefined);
+  game.scene.add('coast', CoastScene, startKey === 'coast', startKey === 'coast' ? { session, spawn } : undefined);
+  game.scene.add('aquahouse', AquaHouseScene, startKey === 'aquahouse', startKey === 'aquahouse' ? { session, spawn } : undefined);
   game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
   // Pick the tune for where you are: valley by day or night, or cozy indoors.
   const pickTune = () => {
     const key = game.scene.getScenes(true)[0]?.scene.key;
     if (!key) return;
-    session.music.setTune(key === 'valley' || key === 'town' ? (isNight() ? 'night' : 'valley') : 'home');
+    session.music.setTune(key === 'valley' || key === 'town' || key === 'coast' ? (isNight() ? 'night' : 'valley') : 'home');
     settings.refresh();
   };
   pickTune();

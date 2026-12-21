@@ -68,6 +68,7 @@ export const FURNITURE = {
   plant_small: { name: 'Small Plant', price: 20, place: 'cottage', from: 'cottage' },
   plant_big: { name: 'Big Plant', price: 35, place: 'cottage', from: 'cottage' },
   wardrobe: { name: 'Wardrobe', price: 0, place: 'cottage', from: 'paint', starter: true }, // you start with one
+  trophy: { name: 'Aquarium Trophy', price: 0, place: 'cottage', from: 'paint', reward: true, glow: [0, -12, 14, 0.3] }, // for filling all three tanks
   records: { name: 'Record Player', price: 300, place: 'cottage', from: 'piece', level: 4 },
   starlamp: { name: 'Star Lamp', price: 600, place: 'cottage', from: 'piece', level: 7, glow: [0, -15, 26, 0.3] },
 
@@ -100,6 +101,27 @@ const FLOWER_ROWS = {
 const FLOWER_PAL = { p: '#ff9fb2', y: '#ffe27a', l: '#b9a8e6', g: '#4f8f45', o: '#c9792e', w: '#fff6ea' };
 // other hand-drawn things: rows, palette, and the solid footprint (relative to the anchor)
 const PAINTED = {
+  trophy: {
+    rows: [
+      '...oooooooo...',
+      '.ooyyyyyyyyoo.',
+      'oyoyhyyyyyyoyo',
+      'oyoyhybbbyyoyo',
+      'oyoyybbwbbyoyo',
+      '.ooyybbbbbyoo.',
+      '...oyyyyyyo...',
+      '....oyyyyo....',
+      '.....oyyo.....',
+      '.....oyyo.....',
+      '...oooooooo...',
+      '..owwwwwwwwo..',
+      '..oddddddddo..',
+      '..oooooooooo..',
+    ],
+    pal: { o: '#6b4430', y: '#ffd27f', h: '#fff6c8', b: '#5aa9e6', w: '#fff6ea', d: '#b8743c' },
+    solid: { dx: -6, dy: -3, w: 12, h: 3 },
+    shadow: true,
+  },
   wardrobe: {
     rows: [
       '.oooooooooooooooo.',

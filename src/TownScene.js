@@ -3,6 +3,8 @@ import { TOWN, buildTown } from './town.js';
 import { gridToCanvas, petTexture } from './sprites.js';
 import { addLighting } from './lighting.js';
 import { addAmbient } from './ambient.js';
+import { waterOpen, missingFish } from './aquarium.js';
+import { fishOf } from './fishing.js';
 
 const ZOOM = 4;
 const FEET = { w: 10, h: 3 };
@@ -51,10 +53,12 @@ export class TownScene extends WalkScene {
     });
     this.boardPrompt = this.makePrompt('Daily Games · Space to play', TOWN.BOARD.x, TOWN.BOARD.y - 32, () => this.session.daily?.open());
     this.exitPrompt = this.makePrompt('To the valley ↓', 148, 156, () => this.leave());
+    this.eastPrompt = this.makeDynamicPrompt(238, 78, () => (this.riverOpen ? this.toCoast() : this.session.fishLog?.open()));
+    this.drawLog();
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
-      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt)) return;
+      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.eastPrompt.chip)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       const keeper = this.keepers.find((k) => Math.abs(wp.x - k.at.x) < 14 && wp.y > k.at.y - 20 && wp.y < k.at.y + 12);
@@ -91,19 +95,40 @@ export class TownScene extends WalkScene {
   }
 
   leave() { this.goTo('valley', { x: 148, y: 50 }); }
+  toCoast() { if (this.riverOpen) this.goTo('coast', { x: 10, y: 96 }); }
+
+  /** A fallen log across the east street, until the Pond tank is complete. */
+  drawLog() {
+    this.riverOpen = waterOpen(this.session.store, 'river');
+    this.log?.destroy();
+    this.log = null;
+    if (this.riverOpen) return;
+    const g = this.add.graphics().setDepth(104);
+    const x = 296;
+    g.fillStyle(0x6b4430).fillRect(x - 1, 84, 9, 22);
+    g.fillStyle(0x8a5a3c).fillRect(x, 84, 7, 22);
+    g.fillStyle(0xa8754a).fillRect(x + 1, 85, 2, 20);
+    g.fillStyle(0xd29d66).fillEllipse(x + 3.5, 84, 8, 3);
+    g.fillStyle(0xa8754a).fillEllipse(x + 3.5, 84, 4, 1.5);
+    g.fillStyle(0x57a254).fillRect(x + 4, 92, 3, 2).fillRect(x + 1, 99, 2, 2);
+    g.fillStyle(0xff9fb2).fillRect(x + 5, 91, 1, 1);
+    this.log = g;
+  }
 
   free(x, y) {
     if (x < 4 || x > TOWN.W - 4 || y < 34 || y > TOWN.H) return false;
     const fx = x - FEET.w / 2, fy = y - FEET.h;
     // the stairs are the only way off the bottom edge
     if (y > TOWN.H - 4 && (x < TOWN.EXIT.x + 2 || x > TOWN.EXIT.x + TOWN.EXIT.w - 2)) return false;
+    // east: along the street only, and only once the log is cleared
+    if (x > 292 && (y < TOWN.EAST.y0 || y > TOWN.EAST.y1 + 4 || !this.riverOpen)) return false;
     return !this.room.solids.some((s) => fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y);
   }
 
   update(time, delta) {
     if (this.leaving) return;
     const dt = Math.min(delta, 100) / 1000;
-    const { dy } = this.updateWalk(time, delta);
+    const { dx, dy } = this.updateWalk(time, delta);
     this.updateCompanions(time, dt);
     this.updateAnimalTags();
     this.updateLighting();
@@ -117,5 +142,13 @@ export class TownScene extends WalkScene {
     const c = this.me.container;
     this.exitPrompt.setVisible(c.y > 162 && Math.abs(c.x - 148) < 14);
     if (c.y >= TOWN.H - 3 && dy > 0) this.leave();
+    if (this.riverOpen !== waterOpen(this.session.store, 'river')) this.drawLog();
+    const nearEast = c.x > 262 && c.y > 80 && c.y < 110;
+    if (nearEast) {
+      const all = fishOf('pond').length, have = all - missingFish(this.session.store, 'pond').length;
+      this.eastPrompt.set(this.riverOpen ? 'To the river →' : `A fallen log · fill the Pond tank to clear it (${have} / ${all} kinds)`);
+    }
+    this.eastPrompt.chip.setVisible(nearEast);
+    if (this.riverOpen && c.x >= TOWN.W - 5 && dx > 0) this.toCoast();
   }
 }

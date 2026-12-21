@@ -3,10 +3,10 @@ import { INTERIOR, buildInterior } from './interior.js';
 import { gridToCanvas, fishTexture, sparkleTexture, bubbleTexture, heartBubbleTexture } from './sprites.js';
 import { addLighting } from './lighting.js';
 import { FISH, RARITY_COLOR } from './fishing.js';
-import { aquariumFish, fishPose } from './aquarium.js';
+import { aquariumFish, fishPose, tankCapacity, missingFish } from './aquarium.js';
+import { fishOf } from './fishing.js';
 import { openAnimalCard } from './cards.js';
 import { shrineEgg, eggTimes, eggTexture, formatLeft, petEgg, hatchEgg } from './hatching.js';
-import { tankCapacity } from './catalog.js';
 
 const ZOOM = 7;
 const VIEW_ZOOM = 13; // looking closely at the glass
@@ -181,7 +181,7 @@ export class PetHouseScene extends WalkScene {
   }
 
   syncFish(time) {
-    const fish = aquariumFish(this.session.store);
+    const fish = aquariumFish(this.session.store, 'pond');
     const seen = new Set();
     const now = Date.now();
     const D = INTERIOR.TANK_DEPTH;
@@ -287,8 +287,9 @@ export class PetHouseScene extends WalkScene {
   }
 
   renderAquariumPanel(info) {
-    const n = this.fishCount ?? aquariumFish(this.session.store).length;
-    document.getElementById('aq-title').textContent = `Our aquarium · ${n} / ${tankCapacity(this.session.store)} fish`;
+    const store = this.session.store, n = this.fishCount ?? aquariumFish(store, 'pond').length;
+    const kinds = fishOf('pond').length, have = kinds - missingFish(store, 'pond').length;
+    document.getElementById('aq-title').textContent = `Pond tank · ${n} / ${tankCapacity(store, 'pond')} fish · ${have} / ${kinds} kinds${have === kinds ? ' ✓' : ''}`;
     const line = document.getElementById('aq-info');
     line.innerHTML = '';
     if (info) {

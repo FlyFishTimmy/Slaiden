@@ -396,3 +396,8 @@ body.decorating #game canvas { cursor: crosshair; }
 .dg-chat-log { font-size: 13px; max-height: 64px; overflow-y: auto; opacity: .85; }
 .dg-chat { display: flex; gap: 6px; margin-top: 4px; }
 .dg-chat input { flex: 1; font: inherit; font-size: 14px; padding: 4px 8px; border: 2px solid #e8d6cf; border-radius: 8px; }
+.unlock-fish { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.unlock-fish canvas { image-rendering: pixelated; }
+.fishlog-water { margin-bottom: 10px; }
+.aq-nav.no-pan button, .aq-nav.no-pan .aq-hint kbd:nth-child(-n+2) { visibility: hidden; }
+.fishlog-water .book-cell canvas { max-width: 100%; height: auto; max-height: 56px; object-fit: contain; }

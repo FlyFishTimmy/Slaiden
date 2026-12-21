@@ -3,8 +3,9 @@
 
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { fishCanvas } from './sprites.js';
-import { keepFish, aquariumFish } from './aquarium.js';
-import { tankCapacity, CROPS, KIBBLE } from './catalog.js';
+import { keepFish, aquariumFish, tankCapacity, waterOpen, missingFish } from './aquarium.js';
+import { CROPS, KIBBLE } from './catalog.js';
+import { WATERS, WATER_ORDER } from './fishing.js';
 import { cropCanvas } from './garden.js';
 import { openAnimalCard } from './cards.js';
 
@@ -23,7 +24,7 @@ export function setupBag(session) {
     if (panel.hidden) return;
     list.innerHTML = '';
     const rows = Object.entries(FISH).map(([id, f]) => [id, f, store.balance(`fish_${id}`)]).filter(([, , n]) => n > 0);
-    $('bag-aquarium').textContent = `Aquarium: ${aquariumFish(store).length} / ${tankCapacity(store)} fish`;
+    $('bag-aquarium').textContent = WATER_ORDER.filter((w) => waterOpen(store, w)).map((w) => `${WATERS[w].tank}: ${aquariumFish(store, w).length} / ${tankCapacity(store, w)}`).join(' · ');
     const extras = [
       ...Object.entries(CROPS).map(([id, c]) => ({ key: `crop_${id}`, name: c.name, value: c.value, art: () => cropCanvas(id, 4) })),
       { key: 'food_kibble', name: KIBBLE.name, value: 0, art: () => cropCanvas('kibble', 4) },
@@ -83,7 +84,8 @@ export function setupBag(session) {
       tag.style.color = RARITY_COLOR[f.rarity];
       tag.className = 'rarity';
       tag.textContent = f.rarity;
-      sub.append(tag, ` · ${f.value} coins each`);
+      const need = missingFish(store, f.water).includes(id);
+      sub.append(tag, ` · ${f.value} coins each · ${WATERS[f.water].name}${need ? ' · ✨ new for the tank!' : ''}`);
       info.append(name, sub);
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
@@ -108,6 +110,7 @@ export function setupBag(session) {
   const open = () => { panel.hidden = false; session.typing = true; render(); $('bag-close').focus(); };
   const close = () => { if (!$('animal-panel').hidden) return; panel.hidden = true; session.typing = false; };
   $('bag-close').onclick = close;
+  $('fishlog-open').onclick = () => { close(); session.fishLog?.open(); };
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && $('animal-panel').hidden) close(); });
   return { open, close, toggle: () => (panel.hidden ? open() : close()) };

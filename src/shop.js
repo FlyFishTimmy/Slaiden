@@ -76,7 +76,7 @@ export function setupShop(session) {
       }
       list.append(rooms);
       for (const [id, f] of Object.entries(FURNITURE)) {
-        if (f.place !== room || f.habitat || f.starter) continue;
+        if (f.place !== room || f.habitat || f.starter || f.reward) continue;
         const n = ownedCount(store, id), out = n - placedCount(store, id);
         row({
           art: itemPreview(id, 40), name: f.name, level: f.level, price: f.price,

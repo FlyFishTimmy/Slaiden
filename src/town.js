@@ -14,6 +14,7 @@ export const TOWN = {
   SEEDS: { x: 210, y: 94, door: { x: 224, y: 74, w: 16, h: 12 } },
   FOUNTAIN: { x: 156, y: 128 },
   BOARD: { x: 232, y: 160 },           // the Daily Games board
+  EAST: { x: 308, y0: 88, y1: 102 },  // the street out to the riverside
 };
 
 export function buildTown() {
@@ -48,7 +49,7 @@ export function buildTown() {
   // cobbled plaza, a street in front of the shops, and the path down
   const cobble = (x, y) => { const bx = Math.floor((x + (Math.floor(y / 4) % 2) * 3) / 6), by = Math.floor(y / 4); const edge = (x + (Math.floor(y / 4) % 2) * 3) % 6 === 0 || y % 4 === 0; px(x, y, edge ? COB.d : (bx * 7 + by * 3) % 5 === 0 ? COB.b : (bx + by) % 7 === 0 ? COB.l : COB.a); };
   ell(156, 132, 118, 46, null, cobble);
-  for (let y = 86; y < 104; y++) for (let x = 20; x < 292; x++) cobble(x, y);
+  for (let y = 86; y < 104; y++) for (let x = 20; x < W; x++) cobble(x, y); // the street runs on east, to the river
   for (let y = 150; y < H; y++) for (let x = 136; x < 160; x++) cobble(x, y);
   // stairs down at the bottom
   for (let y = 182; y < H; y++) { const r = (y - 182) % 3; for (let x = 138; x < 158; x++) px(x, y, x === 138 || x === 157 ? '#8f7d66' : r === 0 ? '#efe2c8' : r === 1 ? '#d6c3a2' : '#b8a382'); }

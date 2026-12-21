@@ -3,7 +3,7 @@
 // have a name. Names live in the shared save, so a rename shows up for both of you.
 
 import { PETS, petCanvas, fishCanvas } from './sprites.js';
-import { FISH, RARITY_COLOR } from './fishing.js';
+import { FISH, RARITY_COLOR, WATERS } from './fishing.js';
 import { clockLabel } from './lighting.js';
 import { buddyStatus } from './buddies.js';
 import { bondHearts } from './catalog.js';
@@ -33,7 +33,7 @@ function describe(type, data) {
     return {
       art: fishCanvas(data.species, 7),
       species: f.name, rarity: f.rarity, traits: [],
-      facts: [`Kept by ${data.keptBy || 'someone'}`, `Moved in ${data.day || 'a while ago'}`],
+      facts: [`Lives in the ${WATERS[f.water]?.tank || 'Pond tank'}`, `Kept by ${data.keptBy || 'someone'}`, `Moved in ${data.day || 'a while ago'}`],
       fallback: f.name,
     };
   }

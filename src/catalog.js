@@ -84,7 +84,7 @@ export const hasDecor = (store, id) => !!store.get('decor', id);
 export const rodLevel = (store) => Math.min(RODS.length - 1, store.get('upgrades', 'rod')?.level || 0);
 export const gardenLevel = (store) => Math.min(GARDEN.length - 1, store.get('upgrades', 'garden')?.level || 0);
 export const plotCount = (store) => GARDEN[gardenLevel(store)].plots;
-export const tankCapacity = (store) => 40 + (hasHabitat(store, 'grotto') ? 20 : 0);
+// Tank sizes live in aquarium.js (one tank per water).
 
 export function unlockedSpecies(store) {
   const set = new Set(STARTER_SPECIES);

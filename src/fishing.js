@@ -5,7 +5,7 @@
 
 import { fishCanvas } from './sprites.js';
 import { gameTime } from './lighting.js';
-import { keepFish } from './aquarium.js';
+import { keepFish, missingFish } from './aquarium.js';
 import { openAnimalCard } from './cards.js';
 import { RODS, rodLevel, gainXp, XP } from './catalog.js';
 
@@ -13,22 +13,64 @@ export const RARITY_COLOR = { Common: '#8a96a3', Uncommon: '#4fae6e', Rare: '#3f
 const ZONE = { Common: 0.3, Uncommon: 0.24, Rare: 0.18, Epic: 0.13, Legendary: 0.09 };
 const SPEED = { Common: 0.9, Uncommon: 1.1, Rare: 1.35, Epic: 1.6, Legendary: 1.9 }; // sweeps per second
 
-export const FISH = {
-  minnow: { name: 'Minnow', rarity: 'Common', value: 5, weight: 40 },
-  carp: { name: 'Pond Carp', rarity: 'Common', value: 8, weight: 30 },
-  sunfish: { name: 'Sunfish', rarity: 'Uncommon', value: 15, weight: 16, day: true },
-  koi: { name: 'Koi', rarity: 'Rare', value: 40, weight: 8 },
-  moonfish: { name: 'Moonfish', rarity: 'Epic', value: 90, weight: 6, night: true },
-  goldkoi: { name: 'Golden Koi', rarity: 'Legendary', value: 200, weight: 1.2 },
+// Every fish lives in one water: the pond in the valley, the river and the sea
+// past the town. A water opens when the tank before it holds one of every fish
+// (see waters.js); each water has its own tank.
+export const WATERS = {
+  pond: { name: 'Pond', tank: 'Pond tank' },
+  river: { name: 'River', tank: 'River tank', after: 'pond' },
+  sea: { name: 'Sea', tank: 'Sea tank', after: 'river' },
 };
+export const WATER_ORDER = ['pond', 'river', 'sea'];
+
+export const FISH = {
+  minnow: { name: 'Minnow', rarity: 'Common', value: 5, weight: 40, water: 'pond' },
+  carp: { name: 'Pond Carp', rarity: 'Common', value: 8, weight: 30, water: 'pond' },
+  sunfish: { name: 'Sunfish', rarity: 'Uncommon', value: 15, weight: 16, day: true, water: 'pond' },
+  koi: { name: 'Koi', rarity: 'Rare', value: 40, weight: 8, water: 'pond' },
+  moonfish: { name: 'Moonfish', rarity: 'Epic', value: 90, weight: 6, night: true, water: 'pond' },
+  goldkoi: { name: 'Golden Koi', rarity: 'Legendary', value: 200, weight: 1.2, water: 'pond' },
+
+  darter: { name: 'Silver Darter', rarity: 'Common', value: 10, weight: 38, water: 'river' },
+  trout: { name: 'Brook Trout', rarity: 'Common', value: 14, weight: 30, water: 'river' },
+  loach: { name: 'Pebble Loach', rarity: 'Uncommon', value: 24, weight: 16, water: 'river' },
+  crayfish: { name: 'Crayfish', rarity: 'Uncommon', value: 30, weight: 13, day: true, water: 'river' },
+  salmon: { name: 'Leaping Salmon', rarity: 'Rare', value: 70, weight: 7, water: 'river' },
+  mooneel: { name: 'Moon Eel', rarity: 'Epic', value: 150, weight: 5, night: true, water: 'river' },
+  rainbow: { name: 'Rainbow Trout', rarity: 'Legendary', value: 350, weight: 1.1, water: 'river' },
+
+  sardines: { name: 'Sardine School', rarity: 'Common', value: 16, weight: 38, water: 'sea' },
+  clownfish: { name: 'Clownfish', rarity: 'Common', value: 22, weight: 30, water: 'sea' },
+  starfish: { name: 'Starfish', rarity: 'Uncommon', value: 35, weight: 15, water: 'sea' },
+  seahorse: { name: 'Seahorse', rarity: 'Uncommon', value: 45, weight: 12, day: true, water: 'sea' },
+  puffer: { name: 'Pufferfish', rarity: 'Rare', value: 100, weight: 7, water: 'sea' },
+  octopus: { name: 'Little Octopus', rarity: 'Epic', value: 220, weight: 4.5, water: 'sea' },
+  moonjelly: { name: 'Moon Jelly', rarity: 'Epic', value: 240, weight: 4, night: true, water: 'sea' },
+  pearlwhale: { name: 'Pearl Whale', rarity: 'Legendary', value: 600, weight: 1, water: 'sea' },
+};
+export const fishOf = (water) => Object.keys(FISH).filter((id) => FISH[id].water === water);
+/** Hints for the Fish Log. */
+export const fishHint = (id) => {
+  const f = FISH[id];
+  if (f.night) return 'Only bites at night.';
+  if (f.day) return 'Only bites in daylight.';
+  if (f.rarity === 'Legendary') return 'Very rare. Fishing together helps!';
+  if (f.rarity === 'Epic' || f.rarity === 'Rare') return 'Rare. A better rod helps.';
+  return 'Bites often.';
+};
+export const LUCKY_AFTER = 25; // catches without anything new for the tank → a guaranteed new one
 
 export const isNight = (hour = gameTime().hour) => hour >= 19 || hour < 6;
 
 /** Picks what bites. Returns a fish id, or 'token' for a lost token. */
-export function rollCatch(rand, { together = false, hour = gameTime().hour, luck = 1 } = {}) {
-  if (rand() < (together ? 0.06 : 0.04) * (1 + (luck - 1) / 2)) return 'token';
+export function rollCatch(rand, { together = false, hour = gameTime().hour, luck = 1, water = 'pond', lucky = null } = {}) {
   const night = isNight(hour);
-  const pool = Object.entries(FISH).filter(([, f]) => (!f.night || night) && (!f.day || !night));
+  const biting = (f) => f.water === water && (!f.night || night) && (!f.day || !night);
+  // Lucky streak: a fish still missing from the tank is sure to bite.
+  const sure = (lucky || []).filter((id) => FISH[id] && biting(FISH[id]));
+  if (sure.length) return sure[Math.floor(rand() * sure.length)];
+  if (rand() < (together ? 0.06 : 0.04) * (1 + (luck - 1) / 2)) return 'token';
+  const pool = Object.entries(FISH).filter(([, f]) => biting(f));
   // Fishing together tilts the odds toward rarer fish.
   // A better rod (luck) does the same.
   const w = pool.map(([, f]) => f.weight * (f.rarity !== 'Common' ? (together ? 1.6 : 1) * luck : 1));
@@ -74,7 +116,7 @@ function showCatch(id, count, together, session) {
     const keep = document.createElement('button');
     keep.type = 'button';
     keep.className = 'catch-keep';
-    keep.textContent = 'Keep in aquarium';
+    keep.textContent = `Keep in the ${WATERS[fish.water].tank}`;
     keep.onclick = () => {
       const kept = keepFish(session.store, id, session.profile.name);
       card.hidden = true;
@@ -90,9 +132,15 @@ function showCatch(id, count, together, session) {
 
 // ---------- controller ----------
 export class Fishing {
-  /** scene: the ValleyScene; spot(): where the bobber goes for the local player. */
-  constructor(scene) {
+  /**
+   * scene: the scene you fish in. opts.water: which water's fish bite;
+   * opts.cast: where the bobber lands relative to you; opts.faceLeft.
+   */
+  constructor(scene, opts = {}) {
     this.scene = scene;
+    this.water = opts.water || 'pond';
+    this.cast = opts.cast || { x: -17, y: 2 };
+    this.faceLeft = opts.faceLeft ?? true;
     this.state = 'idle';
     this.g = scene.add.graphics().setDepth(199);
     $('fish-panel').onclick = () => this.press();
@@ -101,15 +149,15 @@ export class Fishing {
   get active() { return this.state !== 'idle'; }
 
   partnerFishing() {
-    for (const [, st] of this.scene.session.remotes) if (st.scene === 'valley' && st.fish) return true;
+    for (const [, st] of this.scene.session.remotes) if (st.scene === this.scene.scene.key && st.fish) return true;
     return false;
   }
 
   start() {
     const me = this.scene.me;
-    me.sprite.setFlipX(true);
+    me.sprite.setFlipX(this.faceLeft);
     this.scene.dirty = true;
-    this.bobber = { x: me.container.x - 17, y: me.container.y + 2 };
+    this.bobber = { x: me.container.x + this.cast.x, y: me.container.y + this.cast.y };
     this.together = this.partnerFishing();
     this.set('casting', 450);
   }
@@ -142,7 +190,10 @@ export class Fishing {
     if (this.state === 'bite') {
       const together = this.together || this.partnerFishing();
       const rod = RODS[rodLevel(this.scene.session.store)];
-      this.catchId = rollCatch(Math.random, { together, luck: rod.luck });
+      const store = this.scene.session.store;
+      const lucky = store.balance(`streak_${this.water}`) >= LUCKY_AFTER ? missingFish(store, this.water) : null;
+      this.catchId = rollCatch(Math.random, { together, luck: rod.luck, water: this.water, lucky });
+      this.wasLucky = !!lucky && FISH[this.catchId] && lucky.includes(this.catchId);
       this.together = together;
       const rarity = FISH[this.catchId]?.rarity || 'Rare';
       const size = Math.min(0.6, ZONE[rarity] * rod.zone);
@@ -164,7 +215,14 @@ export class Fishing {
     const id = this.catchId;
     const count = FISH[id] && this.together && Math.random() < 0.2 ? 2 : 1;
     if (id === 'token') session.store.add('tokens', 1);
-    else session.store.add(`fish_${id}`, count);
+    else {
+      session.store.add(`fish_${id}`, count);
+      // The lucky streak counts catches that bring nothing new for this water's tank.
+      const key = `streak_${this.water}`;
+      if (missingFish(session.store, this.water).includes(id)) session.store.spend(key, session.store.balance(key));
+      else session.store.add(key, 1);
+      if (this.wasLucky) session.ui.toast?.('Lucky streak! A fish you were missing bit at last ✨');
+    }
     gainXp(session.store, (XP.catch + (FISH[id] ? XP.catchBonus[FISH[id].rarity] : 5)) * (this.together ? 1.5 : 1));
     showCatch(id, count, this.together, session);
     session.say(id === 'token' ? 'Found a token!' : `Caught ${count > 1 ? 'two' : 'a'} ${FISH[id].name}${count > 1 ? 's' : ''}!`);

@@ -426,6 +426,68 @@ export const FISH_SPRITES = {
     ],
     pal: { o: '#8a4a00', b: '#ffcf4a', h: '#fff6c8', d: '#f0a020', s: '#fff0b0', f: '#ff9f1c', t: '#ffe066', e: '#3b2408', w: '#ffffff', c: '#ff9fb2', g: '#ffe066', p: '#ff6fa8', m: '#c87a10' },
   },
+  // ---------- river ----------
+  darter: {
+    rows: ['...oooooo...o', '.oobbbbbbbofo', 'oewddddddddfo', '.ossssssssofo', '...oooooo...o'],
+    pal: { o: '#4a5f78', b: '#c9d6e3', d: '#5aa9e6', s: '#f4f8fb', f: '#a9bccf', e: '#22283a', w: '#ffffff' },
+  },
+  trout: {
+    rows: ['....ooooo....', '..oobdbdbo.oo', '.obbdbbdbbofo', 'oebbbbbbbbbfo', '.ossssssssofo', '..oooooooo.oo'],
+    pal: { o: '#3f5230', b: '#8fae6a', d: '#4f6b3a', s: '#f1e6c8', f: '#7c9a5a', e: '#1f2a18' },
+  },
+  loach: {
+    rows: ['...ooooooooo..', '.oobdbdbdbdbof', 'oebbbbbbbbbbff', 'mossssssssssof', '.m.ooooooooo..'],
+    pal: { o: '#5c3a20', b: '#d9a066', d: '#7a5230', s: '#f6e2c0', f: '#c48a50', e: '#2a1a0a', m: '#7a5230' },
+  },
+  crayfish: {
+    rows: ['.oo...........', 'occo.oooooo...', '.oocobbbbbboo.', '...obewbbbbbbo', '.oocobbbbbboto', 'occo.oddddoto.', '.oo...o.o.ooo.'],
+    pal: { o: '#7a2a22', c: '#ff6f5a', b: '#ff8a6a', d: '#ffb39a', t: '#e0553f', e: '#2a1010', w: '#ffffff' },
+  },
+  salmon: {
+    rows: ['.....oooooo.....', '...oobbdbdbbo.oo', '..obbbbbbbbbbofo', 'obewbbbbbbbbbbff', 'oppppppppppppoff', '.osssssssssssofo', '..oossssssoo..oo', '....oooooo......'],
+    pal: { o: '#3e5266', b: '#9fb7c9', d: '#5e7a91', p: '#ff8fa3', s: '#f2f6fa', f: '#7f9bb0', e: '#1c2430', w: '#ffffff' },
+  },
+  mooneel: {
+    rows: ['..oooo..............', '.obbbboooooooooo....', 'oewbbbbbbbbbbbbbooo.', 'obbmbbbmbbbbmbbbbbfo', '.osssssssssssssooofo', '..oooooooooooooo..o.'],
+    pal: { o: '#2d2a5c', b: '#5a5fb0', m: '#fff3b0', s: '#a9b4f0', f: '#7c7fd0', e: '#fff3b0', w: '#ffffff' },
+  },
+  rainbow: {
+    rows: ['......oooooooo......', '....oobbdbbdbboo..oo', '..oobbbbbbbbbbbbo.of', '.obewbbbbbbbbbbbbbff', 'obryguvryguvryguvbff', 'osssssssssssssssooff', '.osssssssssssssoo.of', '..ooosssssssooo...oo', '.....ooooooo........'],
+    pal: { o: '#4a3a6a', b: '#cfe6d8', d: '#8aa99a', r: '#ff6f7f', y: '#ffd27f', g: '#7cc461', u: '#5aa9e6', v: '#b9a8e6', s: '#f6fbf8', f: '#ff9fd2', e: '#2a2040', w: '#ffffff' },
+  },
+  // ---------- sea ----------
+  sardines: {
+    rows: ['.oooo........', 'oebbfo.......', '.oooo..oooo..', '......oebbfo.', '.oooo..oooo..', 'oebbfo.......', '.oooo........'],
+    pal: { o: '#3e5a78', b: '#b8d0e6', f: '#8fa9c2', e: '#1a2838' },
+  },
+  clownfish: {
+    rows: ['...oooooo...', '.oobwbbwbo.o', 'oebbwbbwbbof', 'obbbwbbwbbff', '.oobwbbwbo.f', '...oooooo..o'],
+    pal: { o: '#5a2a10', b: '#ff8a3a', w: '#fff6ea', f: '#ff6a1a', e: '#1a0a04' },
+  },
+  starfish: {
+    rows: ['.....o.....', '....obo....', '....obo....', 'oooobbboooo', 'obbbebebbbo', '.obbbmbbbo.', '..obbbbbo..', '.obbboobbo.', 'obbo...obbo', 'oo.......oo'],
+    pal: { o: '#a8432a', b: '#ffb36b', e: '#3a1a10', m: '#e0457b' },
+  },
+  seahorse: {
+    rows: ['..ooo....', '.obbbo...', 'oobebbo..', '...obbo..', '..obbbfo.', '..obbbbfo', '..osbbbo.', '..osbbo..', '...obbo..', '...obo...', '..obo....', '..obbo...', '...oo....'],
+    pal: { o: '#8a4a12', b: '#ffd27f', s: '#fff0b0', f: '#ff9fb2', e: '#2a1a0a' },
+  },
+  puffer: {
+    rows: ['...o.o.o.o...', '..ooooooooo..', '.obbbbbbbbbo.', 'obewbbdbbdbbo', 'obcbbdbbdbbof', 'obbbbbbbbbbof', 'ossssssssssof', '.osssssssso.f', '..ooooooooo..', '...o.o.o.o...'],
+    pal: { o: '#6b5a20', b: '#f2d46b', d: '#a8892e', s: '#fff3c4', f: '#e0b84a', c: '#ff9fb2', e: '#2a2008', w: '#ffffff' },
+  },
+  octopus: {
+    rows: ['....ooooooo....', '...obbbbbbbo...', '..obbhbbbbbbo..', '..obbbbbbbbbo..', '..obewbbbewbo..', '..obbbbbbbbbo..', '..obcbbmbbcbo..', '...obbbbbbbo...', '..obobobobobo..', '.obo.obobo.obo.', 'obo..obobo..obo', 'oo..obo.obo..oo', '....oo...oo....'],
+    pal: { o: '#5a2a5c', b: '#c98bd6', h: '#f0d0ff', c: '#ff9fd2', m: '#5a2a5c', e: '#2a1030', w: '#ffffff' },
+  },
+  moonjelly: {
+    rows: ['...ooooooo...', '.oobbbbbbboo.', 'obbhhbbbbbbbo', 'obhbbbmbbbbbo', 'obbbbmmmbbbbo', 'obbebbbbbebbo', 'oobbbbcbbbboo', '.t.t.t.t.t.t.', '.t..t.t.t..t.', 't..t..t..t..t', '.t..t...t..t.', '..t..t.t..t..'],
+    pal: { o: '#6a5aa0', b: '#d9d2ff', h: '#ffffff', m: '#fff3b0', t: '#b9a8e6', c: '#ff9fd2', e: '#2a2050' },
+  },
+  pearlwhale: {
+    rows: ['..........w.w.........', '...........w..........', '......oooooooooo......', '....oobbbbbbbbbboo....', '..oobbhhbbbbbbbbbbo..o', '.obbbbbbbbbbbbbbbbbofo', 'obewbbbbbbbbbbbbbbbbfo', 'obbbbbcbbbbbbbbbbbbofo', 'osssssssssssssssssoo.o', '.ossspssspssspssso....', '..oossssssssssoo......', '....oooooooooo........'],
+    pal: { o: '#2f4a7a', b: '#8fc0f0', h: '#e8f6ff', s: '#f2f8ff', p: '#ffd6f0', c: '#ff9fb2', f: '#6fa0d8', w: '#ffffff', e: '#14223a' },
+  },
 };
 
 

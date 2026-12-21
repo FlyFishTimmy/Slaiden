@@ -103,6 +103,7 @@
     <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="bag-title">
       <div class="modal-head">
         <h2 id="bag-title">Bag</h2>
+        <button type="button" id="fishlog-open" class="btn small primary">🐟 Fish Log</button>
         <button type="button" id="bag-close" class="btn small" aria-label="Close bag">Close</button>
       </div>
       <div id="bag-aquarium" class="bag-aquarium"></div>
@@ -185,6 +186,7 @@
             <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
             <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
             <dt>Daily Games</dt><dd>The noticeboard in town: five co-op games, each paying a reward once a day. Finish all five for a bonus</dd>
+            <dt>Fish &amp; tanks</dt><dd>Keep one of every pond fish in the Pond tank to open the River (east of town), then fill the River tank to open the Sea. The 🐟 Fish Log in the Bag shows what's missing</dd>
             <dt>Town</dt><dd>Up the stone stairs at the top of the valley: Bramble's Tailor sells clothes, Posy sells seeds</dd>
             <dt>Wardrobe</dt><dd>In the Cottage: change into any clothes you own</dd>
             <dt>Garden</dt><dd>Plant seeds from town in the plots by the cottage; they grow even while you're away</dd>
@@ -273,6 +275,21 @@
         <form id="dg-chat" class="dg-chat"><input id="dg-chat-input" maxlength="60" autocomplete="off" placeholder="Talk to your partner…"><button type="submit" class="btn small">Send</button></form>
       </div>
     </div>
+  </section>
+
+  <section id="fishlog-panel" class="modal" hidden>
+    <div class="card modal-card book-card" role="dialog" aria-modal="true" aria-labelledby="fishlog-title">
+      <div class="modal-head">
+        <h2 id="fishlog-title">Fish Log</h2>
+        <button type="button" id="fishlog-close" class="btn small" aria-label="Close fish log">Close</button>
+      </div>
+      <p class="bag-aquarium">Keep one of every fish in a tank to open the next water: Pond → River → Sea.</p>
+      <div id="fishlog-list"></div>
+    </div>
+  </section>
+
+  <section id="unlock-panel" class="modal" hidden>
+    <div id="unlock-card" class="card modal-card level-card celebrate" role="dialog" aria-modal="true" aria-label="Tank complete"></div>
   </section>
 
   <div id="deco-bar" class="deco-bar card" hidden>
