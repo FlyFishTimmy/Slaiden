@@ -155,13 +155,13 @@ export function setupClothes(session) {
       else {
         b.textContent = `${c.price} 🪙`; b.classList.add('primary');
         b.disabled = store.balance('coins') < c.price;
-        b.onclick = () => {
+        b.onclick = () => session.atomic(() => {
           const res = buyClothes(session, id);
           if (res.error) return session.ui.toast?.(res.error);
           wear(session, s, id);
           session.ui.toast?.(c.brand ? `✨ You got the ${c.brand} ${c.name}! Very fancy.` : `You got the ${c.name}!`);
           render();
-        };
+        });
       }
       cell.append(b);
       list.append(cell);

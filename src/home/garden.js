@@ -124,12 +124,12 @@ export function setupGarden(session) {
       : "You don't have any seeds yet. Posy sells them in town, up the stairs at the top of the valley!";
     for (const id of have) {
       const c = CROPS[id];
-      list.append(rowFor(id, `${store.balance(`seed_${id}`)} seeds · grows in ${c.min} min · gives ${HARVEST}`, [button('Plant', () => {
+      list.append(rowFor(id, `${store.balance(`seed_${id}`)} seeds · grows in ${c.min} min · gives ${HARVEST}`, [button('Plant', () => session.atomic(() => {
         const res = plant(session, plot, id);
         if (res.error) return session.ui.toast?.(res.error);
         close();
         session.ui.toast?.(`Planted ${c.name.toLowerCase()} seeds. Ready in ${c.min} minutes!`);
-      })]));
+      }))]));
     }
   }
   const open = (i) => { plot = i; panel.hidden = false; session.typing = true; render(); $('garden-close').focus(); };
@@ -150,7 +150,7 @@ export function setupGarden(session) {
     $('seeds-coins').textContent = `${coins.toLocaleString()} coins`;
     for (const [id, c] of Object.entries(CROPS)) {
       const locked = level < c.level;
-      const buy = (n) => () => { const res = buySeeds(session, id, n); if (res.error) session.ui.toast?.(res.error); else session.ui.toast?.(`+${n} ${c.name.toLowerCase()} seed${n > 1 ? 's' : ''}`); };
+      const buy = (n) => () => session.atomic(() => { const res = buySeeds(session, id, n); if (res.error) session.ui.toast?.(res.error); else session.ui.toast?.(`+${n} ${c.name.toLowerCase()} seed${n > 1 ? 's' : ''}`); });
       const row = rowFor(id, locked ? `Unlocks at Home Level ${c.level}.` : `${c.seed} coins each · you have ${store.balance(`seed_${id}`)} · sells for ${c.value}`,
         locked ? [button(`🔒 Lv ${c.level}`, null, true)] : [button(`1 · ${c.seed} 🪙`, buy(1), coins < c.seed, false), button(`5 · ${c.seed * 5} 🪙`, buy(5), coins < c.seed * 5)]);
       if (locked) row.classList.add('locked');

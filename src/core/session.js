@@ -20,6 +20,8 @@ export function createSession(net, profile, ui) {
     },
     set typing(v) { this._typing = !!v; },
     lastSent: 0,
+    /** Runs a spend (buying, selling, adopting...) so the two of you can't spend the same coins at once. The cloud replaces this with a locked version. */
+    atomic(fn) { return fn(); },
 
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit(evt) { for (const fn of listeners) fn(evt); },

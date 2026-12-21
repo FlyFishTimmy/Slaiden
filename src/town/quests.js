@@ -214,17 +214,17 @@ export function setupRequests(session, art) {
       const go = el('button', 'btn primary', 'Deliver');
       go.type = 'button';
       go.disabled = !canDeliver(store, o);
-      go.onclick = () => {
+      go.onclick = () => session.atomic(() => {
         const res = deliver(session, s.slot, s.gen);
         if (res.error) return session.ui.toast?.(res.error);
         session.music?.jingle?.();
         session.ui.toast?.(`${v.name}: “Thank you!” +${res.coins} coins, +${res.xp} XP${res.gift ? `, and a ${FURNITURE[res.gift].name} to place with Decorate!` : ''}`);
         session.say?.(`Helped ${v.name} with a request 💌`);
-      };
+      });
       const no = el('button', 'btn small', 'Not today');
       no.type = 'button';
       no.title = `${v.name} will ask for something else in ${SKIP_WAIT} min`;
-      no.onclick = () => skip(session, s.slot, s.gen);
+      no.onclick = () => session.atomic(() => skip(session, s.slot, s.gen));
       btns.append(go, no);
       if (go.disabled) items.title = 'Hover an item to see where to get it';
       card.append(head, items, reward, btns);

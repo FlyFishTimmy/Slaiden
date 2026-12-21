@@ -117,12 +117,12 @@ function showCatch(id, count, together, session) {
     keep.type = 'button';
     keep.className = 'catch-keep';
     keep.textContent = `Keep in the ${WATERS[fish.water].tank}`;
-    keep.onclick = () => {
+    keep.onclick = () => session.atomic(() => {
       const kept = keepFish(session.store, id, session.profile.name);
       card.hidden = true;
       if (kept.error) session.ui.toast(kept.error);
       else openAnimalCard(session, 'aquarium', kept.id, { naming: true });
-    };
+    });
     card.append(keep);
   }
   card.hidden = false;

@@ -1,0 +1,13 @@
+# Slaiden's cloud save. Deploy from this folder with:  npx wrangler deploy
+name = "slaiden"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# SQLite-backed Durable Objects work on the free Workers plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

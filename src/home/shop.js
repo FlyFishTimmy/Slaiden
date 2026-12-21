@@ -32,11 +32,11 @@ export function setupShop(session) {
     list.append(r);
   }
 
-  const buy = (price, what, done) => {
+  const buy = (price, what, done) => session.atomic(() => {
     if (!store.spend('coins', price)) return ui.toast?.(`You need ${price} coins for ${what}.`);
     done();
     render();
-  };
+  });
 
   function render() {
     if (panel.hidden) return;

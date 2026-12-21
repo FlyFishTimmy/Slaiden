@@ -258,12 +258,12 @@ export function setupShrine(session) {
       btn.setAttribute('aria-label', `Buy ${egg.name} for ${egg.price} tokens`);
       btn.disabled = !!busy || locked || tokens < egg.price;
       if (locked) btn.textContent = `🔒 Lv ${egg.level}`;
-      btn.onclick = () => {
+      btn.onclick = () => session.atomic(() => {
         const res = buyEgg(session, tier);
         if (res.error) return session.ui.toast?.(res.error);
         close();
         session.ui.toast?.(`The ${egg.name} is warming on the shrine. Come pet it together!`);
-      };
+      });
       row.append(eggCanvas(tier, 3), info, btn);
       list.append(row);
     }

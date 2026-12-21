@@ -138,12 +138,12 @@ export function openAnimalCard(session, type, id, opts = {}) {
     for (const f of have.slice(0, 4)) {
       const b = el('button', 'btn small', `🍽 ${f.name} ×${f.amount}`);
       b.type = 'button';
-      b.onclick = () => {
+      b.onclick = () => session.atomic(() => {
         const res = feedPet(session, id, f.id);
         if (res.error) return session.ui.toast?.(res.error);
         session.ui.toast?.(`${data.name} munched the ${res.name.toLowerCase()}! +${res.pts} bond`);
         reopen();
-      };
+      });
       care.append(b);
     }
     body.append(care);

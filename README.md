@@ -64,3 +64,17 @@ src/
   town/             clothes, village requests, daily/ (the five co-op games)
   ui/               the bag and Home Level HUD
 ```
+
+## Cloud save (optional)
+
+`server/` is a tiny Cloudflare Worker with one Durable Object per room. It keeps
+the room's save safe (merged exactly like the browsers do) and gives out a short
+"spending lock" so the two of you can't spend the same coins at the same moment.
+Movement and chat stay peer-to-peer. Without it the game works as before.
+
+    cd server && npm install
+    npx wrangler login     # once
+    npx wrangler deploy    # prints https://slaiden.<you>.workers.dev
+
+Put that URL in `CLOUD_URL` in `src/core/cloud.js`. Try a server without
+changing code with `?cloud=<url>`; run one locally with `npx wrangler dev`.

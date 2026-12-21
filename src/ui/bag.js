@@ -16,7 +16,7 @@ export function setupBag(session) {
   const list = $('bag-list');
   const { store, ui } = session;
 
-  const sell = (id, n) => sellFish(store, id, FISH[id].value, n);
+  const sell = (id, n) => session.atomic(() => sellFish(store, id, FISH[id].value, n));
 
   function render() {
     if (panel.hidden) return;
@@ -47,7 +47,7 @@ export function setupBag(session) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
-        b.onclick = () => { if (store.spend(x.key, k)) store.add('coins', x.value * k); };
+        b.onclick = () => session.atomic(() => { if (store.spend(x.key, k)) store.add('coins', x.value * k); });
         btns.append(b);
       }
       const art = x.art();
@@ -88,11 +88,11 @@ export function setupBag(session) {
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
       const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; btns.append(b); };
-      mk('Keep', () => {
+      mk('Keep', () => session.atomic(() => {
         const kept = keepFish(store, id, session.profile.name);
         if (kept.error) ui.toast(kept.error);
         else openAnimalCard(session, 'aquarium', kept.id, { naming: true });
-      });
+      }));
       mk('Sell 1', () => sell(id, 1));
       if (n > 1) mk(`Sell all`, () => sell(id, n));
       row.append(art, info, btns);
@@ -105,7 +105,7 @@ export function setupBag(session) {
     note.className = 'bag-sub';
     note.textContent = ml > 0 ? `Fish market: pays full price for ${ml} more coins of fish today (${FISH_MARKET} a day), then a tenth.` : `Fish market: today's full-price buying is done (${FISH_MARKET} coins). Fish sell for a tenth until tomorrow, or keep them for the tanks!`;
     list.append(note);
-    all.onclick = () => { for (const [id, , n] of rows) sell(id, n); };
+    all.onclick = () => session.atomic(() => { for (const [id, , n] of rows) sellFish(store, id, FISH[id].value, n); });
   }
 
   store.onChange(render);

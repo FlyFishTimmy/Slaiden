@@ -147,7 +147,7 @@ export class PetHouseScene extends WalkScene {
     const { session } = this;
     const egg = shrineEgg(session.store);
     if (!egg) return session.shrine?.open();
-    if (eggTimes(egg).ready) return hatchEgg(session);
+    if (eggTimes(egg).ready) return session.atomic(() => shrineEgg(session.store) && hatchEgg(session));
     if (this.time.now < this.nextEggPet) return;
     this.nextEggPet = this.time.now + 1200;
     // a happy squish and a heart

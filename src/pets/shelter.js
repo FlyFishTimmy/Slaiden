@@ -141,14 +141,14 @@ export function setupShelter(session) {
       const buy = el('button', 'btn primary', `Adopt ${a.name} · ${a.price} coins`);
       buy.type = 'button';
       buy.disabled = store.balance('coins') < a.price;
-      buy.onclick = () => {
+      buy.onclick = () => session.atomic(() => {
         const res = adopt(session, day, a);
         if (res.error) return session.ui.toast?.(res.error);
         session.music?.jingle?.();
         session.say?.(`Adopted ${a.name} from the shelter! 💕`);
         close();
         openAnimalCard(session, 'pets', res.id);
-      };
+      });
       row.append(buy);
       if (buy.disabled) row.append(el('div', 'bag-sub', `You have ${store.balance('coins')} coins.`));
     }
