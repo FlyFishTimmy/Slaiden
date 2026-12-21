@@ -243,7 +243,8 @@ export class WalkScene extends Phaser.Scene {
   makeAnimal(sprite, type, id, name) {
     sprite.isAnimal = true;
     sprite.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (!this.frozen) openAnimalCard(this.session, type, id);
+      if (this.frozen || [...document.querySelectorAll('.modal, .hatch-show')].some((m) => !m.hidden)) return;
+      openAnimalCard(this.session, type, id);
     });
     sprite.on('pointerover', () => (sprite.hovered = true)).on('pointerout', () => (sprite.hovered = false));
     // The background is drawn by the text itself (like player name labels), so it always lines up.

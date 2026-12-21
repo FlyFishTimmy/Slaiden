@@ -259,6 +259,8 @@ async function start(code) {
     width: VALLEY_W * VALLEY_ZOOM,
     height: VALLEY_H * VALLEY_ZOOM,
     pixelArt: true,
+    // only taps on the game itself count: a tap on a panel or button on top must not reach what's under it
+    input: { windowEvents: false },
     backgroundColor: '#4a3a4f',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [],
