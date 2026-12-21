@@ -1,5 +1,6 @@
 import { WalkScene } from './WalkScene.js';
 import { trySit } from '../home/together.js';
+import { homePlay } from '../pets/play.js';
 import { INTERIOR, buildInterior } from '../maps/interior.js';
 import { gridToCanvas, fishTexture, sparkleTexture, bubbleTexture, heartBubbleTexture } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
@@ -46,7 +47,9 @@ export class PetHouseScene extends WalkScene {
 
     // Your walking buddies follow you; the other pets live here and wander about.
     this.homeSpot = (i) => { const [x, y] = PET_SPOTS[(i * 5) % PET_SPOTS.length]; return { x, y }; };
-    this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt), 'pethouse');
+    this.homeSpots = () => PET_SPOTS.map(([x, y]) => ({ x, y }));
+    this.homeRoute = (from, to) => (inHall(to.x) !== inHall(from.x) ? [{ ...INTERIOR.ARCH }, { ...to }] : [{ ...to }]); // through the arch
+    this.setupCompanions((c, i, time, dt) => homePlay(this, c, i, dt), 'pethouse');
 
     const I = INTERIOR;
     this.setupDecor('pethouse', {
@@ -409,34 +412,6 @@ export class PetHouseScene extends WalkScene {
     if (this.viewing && this.fishCount !== this.lastPanelCount) { this.lastPanelCount = this.fishCount; this.renderAquariumPanel(this.selectedFish); }
     if (this.atDoor() && (dy > 0 || (this.wantsDoor && !this.moveTarget))) {
       this.goTo('valley', { x: 240, y: 124 });
-    }
-  }
-
-  // Each pet at home picks a new spot every few seconds from the shared clock, so both
-  // screens agree without sending anything. Going between hall and room, it walks through the arch.
-  wander(c, i, dt) {
-    const pet = c.home;
-    const slot = Math.floor((Date.now() + i * 1700) / 4000);
-    if (slot !== pet.slot) {
-      pet.slot = slot;
-      const r = Math.abs(Math.sin(slot * 12.9898 + i * 78.233) * 43758.5453) % 1;
-      const [x, y] = PET_SPOTS[Math.floor(r * PET_SPOTS.length)];
-      const crossing = inHall(x) !== inHall(c.sprite.x);
-      pet.path = crossing ? [{ ...INTERIOR.ARCH }, { x, y }] : [{ x, y }];
-      pet.target = pet.path.shift();
-    }
-    const s = c.sprite;
-    let tx = pet.target.x - s.x, ty = pet.target.y - s.y;
-    let d = Math.hypot(tx, ty);
-    if (d <= 0.5 && pet.path.length) { pet.target = pet.path.shift(); tx = pet.target.x - s.x; ty = pet.target.y - s.y; d = Math.hypot(tx, ty); }
-    if (d > 0.5) {
-      const step = Math.min(d, 16 * dt);
-      s.x += (tx / d) * step;
-      s.y += (ty / d) * step;
-      if (Math.abs(tx) > 0.5) s.setFlipX(tx < 0);
-      s.setScale(1, 1 + Math.sin(this.time.now / 90) * 0.06);
-    } else {
-      s.setScale(1, 1 + Math.sin(this.time.now / 400) * 0.04);
     }
   }
 }

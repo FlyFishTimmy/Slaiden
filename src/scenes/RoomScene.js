@@ -8,6 +8,7 @@ import { ROOMS, roomBuilt } from '../home/rooms.js';
 import { gridToCanvas } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
 import { trySit } from '../home/together.js';
+import { homePlay } from '../pets/play.js';
 
 const ZOOM = 7;
 const FEET = { w: 10, h: 3 };
@@ -44,7 +45,8 @@ export class RoomScene extends WalkScene {
     // Pet rooms are theirs too: the pets at home come and play here.
     if (def.house === 'pethouse') {
       this.homeSpot = (i) => this.spotFor(i, 0);
-      this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt), this.roomId);
+      this.homeSpots = () => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => this.spotFor(k, 3));
+      this.setupCompanions((c, i, time, dt) => homePlay(this, c, i, dt), this.roomId);
     } else this.setupCompanions(null);
 
     const B = ROOM.BOUNDS, D = ROOM.DOOR;
@@ -83,17 +85,6 @@ export class RoomScene extends WalkScene {
     return { x: B.x1 + 8 + r * (B.x2 - B.x1 - 16), y: B.y1 + 6 + r2 * (B.y2 - B.y1 - 18) };
   }
 
-  wander(c, i, dt) {
-    const pet = c.home, slot = Math.floor((Date.now() + i * 1700) / 4500);
-    if (slot !== pet.slot) { pet.slot = slot; pet.target = this.spotFor(i, slot); }
-    const s = c.sprite, tx = pet.target.x - s.x, ty = pet.target.y - s.y, d = Math.hypot(tx, ty);
-    if (d > 0.5) {
-      const step = Math.min(d, 16 * dt);
-      s.x += (tx / d) * step; s.y += (ty / d) * step;
-      if (Math.abs(tx) > 0.5) s.setFlipX(tx < 0);
-      s.setScale(1, 1 + Math.sin(this.time.now / 90) * 0.06);
-    } else s.setScale(1, 1 + Math.sin(this.time.now / 400) * 0.04);
-  }
 
   free(x, y) {
     const B = ROOM.BOUNDS, D = ROOM.DOOR;

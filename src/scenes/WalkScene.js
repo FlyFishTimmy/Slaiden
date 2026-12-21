@@ -434,14 +434,17 @@ export class WalkScene extends Phaser.Scene {
           sprite: this.add.image(at.x, at.y, petTexture(this, pet.species, !!pet.shiny, pet.look)).setOrigin(0.5, 1),
           shadow: this.add.ellipse(at.x + 1, at.y, 11, 3, SHADOW, 0.3),
           home: { slot: -1, target: { ...at }, path: [] },
+          petId: pet.id,
         };
         this.makeAnimal(c.sprite, 'pets', pet.id, () => this.session.store.get('pets', pet.id)?.name);
         this.companions.set(pet.id, c);
       }
-      if (leader) this.followLeader(c, leader, time, dt, slot);
-      else this.homeMover(c, i, time, dt);
+      if (leader) {
+        if (c.home.slot !== -1 || c.depth != null) { c.home = { slot: -1, target: { x: c.sprite.x, y: c.sprite.y }, path: [] }; c.depth = null; c.sprite.setAngle(0).setAlpha(1); c.shadow.setVisible(true); }
+        this.followLeader(c, leader, time, dt, slot);
+      } else this.homeMover(c, i, time, dt);
       const s = c.sprite;
-      s.setDepth(s.y);
+      s.setDepth(c.depth ?? s.y); // playing on something (pets/play.js) can put it on top of it, or behind its front
       c.shadow.setPosition(s.x + 1, s.y).setDepth(s.y - 0.5);
       // Rare friends leave a little sparkle now and then.
       if (c.sparkly && time > c.nextSparkle) {
