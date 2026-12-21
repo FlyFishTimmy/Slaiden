@@ -84,10 +84,13 @@ export function buildCoast() {
   for (let k = 0; k < 50; k++) { const x = Math.floor(rnd() * 200), y = 110 + Math.floor(rnd() * 80); if (Math.abs(x - riverX(y)) < RIVER_HALF + 5) continue; px(x, y, ['#ff9fb2', '#fff6ea', '#ffd27f', '#b9a8e6'][k % 4]); px(x, y + 1, GR.d); }
 
   // ---------- the bridge ----------
-  add(B.y + B.h, () => shR(B.x + 2, B.y + B.h, B.w, 2), () => {
+  // The deck and back railing sit behind you as you cross; only the front railing is in front.
+  const rail = (ry) => { rect(B.x - 1, ry, B.w + 2, 2, '#6b4430'); rect(B.x - 1, ry, B.w + 2, 1, '#8a5a3c'); for (let x = B.x - 1; x < B.x + B.w + 1; x += 9) rect(x, ry - 4, 2, 6, '#6b4430'); };
+  add(B.y + 2, () => {}, () => {
     for (let y = B.y + 2; y < B.y + B.h - 2; y++) for (let x = B.x; x < B.x + B.w; x++) px(x, y, (x - B.x) % 6 === 0 ? '#8a5432' : (x + y) % 9 === 0 ? '#c48a50' : '#b8743c');
-    for (const ry of [B.y, B.y + B.h - 3]) { rect(B.x - 1, ry, B.w + 2, 2, '#6b4430'); rect(B.x - 1, ry, B.w + 2, 1, '#8a5a3c'); for (let x = B.x - 1; x < B.x + B.w + 1; x += 9) rect(x, ry - 4, 2, 6, '#6b4430'); }
+    rail(B.y);
   });
+  add(B.y + B.h, () => shR(B.x + 2, B.y + B.h, B.w, 2), () => rail(B.y + B.h - 3));
   solids.push({ x: B.x - 1, y: B.y - 2, w: B.w + 2, h: 4 }, { x: B.x - 1, y: B.y + B.h - 4, w: B.w + 2, h: 4 });
 
   // ---------- the Aquarium house ----------
@@ -118,7 +121,7 @@ export function buildCoast() {
   }, { x: HS.x - 2, y: HS.y + 30, w: HS.w + 4, h: HS.h - 30 });
 
   // ---------- the pier ----------
-  add(P.y + P.h, () => shR(P.x, P.y + P.h, P.w, 2), () => {
+  add(P.y, () => shR(P.x, P.y + P.h, P.w, 2), () => { // flat: you walk on top of it
     for (let y = P.y; y < P.y + P.h; y++) for (let x = P.x; x < P.x + P.w; x++) px(x, y, (x - P.x) % 5 === 0 ? '#8a5432' : (y - P.y) === 0 ? '#d29d66' : '#b8743c');
     for (let x = P.x + 4; x < P.x + P.w; x += 14) { rect(x, P.y + P.h, 3, 4, '#6b4430'); }
     rect(P.x + P.w - 3, P.y - 8, 3, 9, '#6b4430'); rect(P.x + P.w - 5, P.y - 9, 7, 2, '#ff6f7f'); // a little flag post
