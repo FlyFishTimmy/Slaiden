@@ -10,14 +10,15 @@
 // - If the server can't be reached, everything works as before (your two
 //   browsers still sync directly), and it catches up when it's back.
 
-/** Where the cloud save lives (the Cloudflare Worker). Empty = no cloud. Can be overridden with ?cloud=URL. */
+/** Where the cloud save lives (the Cloudflare Worker). Empty = no cloud. Can be overridden with ?cloud=URL; ?test mode uses none. */
 export const CLOUD_URL = 'https://slaiden.slaiden-cloud.workers.dev';
 
 export function setupCloud(session) {
   const params = new URLSearchParams(location.search);
-  const url = (params.get('cloud') ?? CLOUD_URL).replace(/\/$/, '');
+  // ?test sessions never touch the real cloud (they'd leave test worlds behind); pass ?cloud=URL to test against a server on purpose.
+  const url = (params.get('cloud') ?? (params.has('test') ? '' : CLOUD_URL)).replace(/\/$/, '');
   const note = document.getElementById('cloud-note');
-  if (!url) { if (note) note.textContent = 'Not set up: your place lives in your two browsers.'; return; }
+  if (!url) { if (note) note.textContent = params.has('test') ? '☁️ Cloud off in test mode: nothing here is saved to the cloud.' : 'Not set up: your place lives in your two browsers.'; return; }
   const { store, code } = session;
   const base = `${url}/room/${encodeURIComponent(code)}`;
   let online = false, lastOk = 0, timer = null, inside = 0, waiting = false, absorbing = false;
