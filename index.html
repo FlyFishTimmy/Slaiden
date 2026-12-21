@@ -65,6 +65,7 @@
       </div>
       <div class="hud-group">
         <div class="pill clock"><span id="clock-icon" class="ico sun" aria-hidden="true"></span><span id="clock-date"></span><span id="clock-time" class="clock-time"></span></div>
+        <button type="button" class="pill letters-btn" id="letters-open" aria-label="Letters" title="Letters">💌<span id="letters-badge" class="letters-badge" hidden>0</span></button>
         <button type="button" class="pill dark settings-btn" id="settings-open" aria-label="Settings and help" title="Settings & help (H)">⚙</button>
       </div>
     </div>
@@ -133,6 +134,7 @@
       </div>
       <div class="music-row">
         <button type="button" id="music-toggle" class="btn small primary" aria-pressed="true">🎵 Music on</button>
+        <button type="button" id="fx-toggle" class="btn small primary" aria-pressed="true">🔔 Sounds on</button>
         <label class="music-vol">Volume <input type="range" id="music-volume" min="0" max="100" step="5" aria-label="Music volume"></label>
         <span id="music-now" class="music-now"></span>
       </div>
@@ -197,6 +199,7 @@
             <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
             <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
             <dt>Daily Games</dt><dd>The noticeboard in town: five co-op games, each paying a reward once a day. Finish all five for a bonus</dd>
+            <dt>Letters 💌</dt><dd>Tap the envelope at the top (or use the writing desk in the cottage) to write to each other. If your partner isn't on, the letter waits for them, with a little chime when they arrive</dd>
             <dt>Village Requests</dt><dd>The board by the stairs in town. Villagers ask for crops and fish you can already get. Deliver for coins, some XP and now and then a decoration. A new request comes 40 minutes after you fill one, and the board grows as your Home Level does</dd>
             <dt>Animal Shelter</dt><dd>In town, bottom left. A few named animals wait there every day, often with coats and extras you can't hatch. Read their notes and adopt one! Only animals whose habitats you've built come by</dd>
             <dt>Fish &amp; tanks</dt><dd>Keep one of every pond fish in the Pond tank to open the River (east of town), then fill the River tank to open the Sea. The 🐟 Fish Log in the Bag shows what's missing</dd>
@@ -304,6 +307,16 @@
   <div id="intro" class="intro" hidden></div>
   <section id="intro-done" class="modal" hidden>
     <div id="intro-done-body" class="card modal-card level-card intro-done" role="dialog" aria-modal="true" aria-label="Welcome"></div>
+  </section>
+
+  <section id="letters-panel" class="modal" hidden>
+    <div class="card modal-card letters-card" role="dialog" aria-modal="true" aria-labelledby="letters-title">
+      <div class="modal-head">
+        <h2 id="letters-title">Letters</h2>
+        <button type="button" id="letters-close" class="btn small" aria-label="Close letters">Close</button>
+      </div>
+      <div id="letters-body" class="letters-body"></div>
+    </div>
   </section>
 
   <section id="orders-panel" class="modal" hidden>

@@ -596,6 +596,7 @@ export class WalkScene extends Phaser.Scene {
   goTo(sceneKey, spawn, focus) {
     if (this.leaving) return;
     this.leaving = true;
+    this.session.sfx?.('door');
     const cam = this.cameras.main;
     if (focus) {
       cam.stopFollow();

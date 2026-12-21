@@ -9,6 +9,8 @@ import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
 import { setupBackup } from './ui/backup.js';
 import { setupIntro } from './ui/intro.js';
+import { setupSounds } from './ui/sounds.js';
+import { setupLetters } from './ui/letters.js';
 import { setupWaters } from './fishing/waters.js';
 import { setupClothes } from './town/clothes.js';
 import { setupDecorate } from './home/decorate.js';
@@ -214,6 +216,8 @@ async function start(code) {
   setupWaters(session);
   setupShelter(session);
   setupBackup(session);
+  setupSounds(session);
+  setupLetters(session);
   setupRequests(session, { pet: petCanvas, fish: fishCanvas, crop: cropCanvas });
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
@@ -227,7 +231,7 @@ async function start(code) {
     });
   });
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement || !$('animal-panel').hidden) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || !$('animal-panel').hidden) return;
     if (!$('chat-form').hidden) return;
     const k = e.key.toLowerCase();
     if (k === 'b' && $('pets-panel').hidden && (!session.typing || !$('bag-panel').hidden)) bag.toggle();
@@ -318,9 +322,13 @@ function setupSettings(session) {
     $('music-toggle').setAttribute('aria-pressed', String(music.on));
     $('music-toggle').classList.toggle('primary', music.on);
     if (document.activeElement !== $('music-volume')) $('music-volume').value = Math.round(music.volume * 100);
+    $('fx-toggle').textContent = music.fx ? '🔔 Sounds on' : '🔕 Sounds off';
+    $('fx-toggle').setAttribute('aria-pressed', String(music.fx));
+    $('fx-toggle').classList.toggle('primary', music.fx);
     $('music-now').textContent = music.on && music.tune ? `Now playing: ${TUNES[music.tune].name}` : '';
   };
   $('music-toggle').onclick = () => { music.setOn(!music.on); refresh(); };
+  $('fx-toggle').onclick = () => { music.setFx(!music.fx); refresh(); music.sfx('ding'); };
   $('music-volume').oninput = (e) => { music.setVolume(Number(e.target.value) / 100); if (!music.on) music.setOn(true); refresh(); };
   refresh();
   $('settings-open').onclick = () => (panel.hidden ? open() : close());

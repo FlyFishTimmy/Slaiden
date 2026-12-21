@@ -37,6 +37,7 @@ export function feedPet(session, petId, foodId) {
   if (!pet || !f) return { error: 'No food like that in the bag.' };
   if (!store.spend(foodId, 1)) return { error: 'No food like that in the bag.' };
   const pts = Math.round(f.food * (pet.traits?.includes('Foodie') ? 1.5 : 1));
+  session.sfx?.('munch');
   addBond(session, petId, pts);
   gainXp(store, XP.feed);
   return { ok: true, pts, name: f.name };
@@ -47,6 +48,7 @@ export function petPet(session, petId) {
   if (now - last < PET_COOLDOWN) return { ok: true, pts: 0 }; // still lovely, just no points
   lastPet.set(petId, now);
   const pet = session.store.get('pets', petId);
+  session.sfx?.('pet');
   const pts = pet?.traits?.includes('Cuddly') ? 4 : 2;
   addBond(session, petId, pts);
   gainXp(session.store, XP.pet);

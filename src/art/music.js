@@ -65,8 +65,8 @@ export function parseMelody(text) {
 // ---------- the player ----------
 export function createMusic() {
   const saved = (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch { return null; } })();
-  const state = { on: saved?.on ?? true, volume: saved?.volume ?? 0.6 };
-  let ctx = null, master = null, bus = null, current = null, wanted = null, timer = null;
+  const state = { on: saved?.on ?? true, volume: saved?.volume ?? 0.6, fx: saved?.fx ?? true };
+  let ctx = null, master = null, bus = null, fxOut = null, current = null, wanted = null, timer = null;
   const parsed = Object.fromEntries(Object.entries(TUNES).map(([k, t]) => [k, { ...t, ...parseMelody(t.melody) }]));
 
   const persist = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state)); } catch { /* ignore */ } };
@@ -90,6 +90,10 @@ export function createMusic() {
     lp.connect(master);
     lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
     master.connect(ctx.destination);
+    // sound effects have their own volume (on even with the music off)
+    fxOut = ctx.createGain();
+    fxOut.gain.value = state.fx ? state.volume : 0;
+    fxOut.connect(ctx.destination);
     return ctx;
   }
 
@@ -166,7 +170,7 @@ export function createMusic() {
   }
 
   function resume() {
-    if (!state.on) return;
+    if (!state.on && !state.fx) return;
     if (!ensure()) return;
     if (ctx.state === 'suspended') ctx.resume();
     if (!timer) timer = setInterval(tick, 50);
@@ -177,7 +181,48 @@ export function createMusic() {
   addEventListener('pointerdown', unlock);
   addEventListener('keydown', unlock);
   // Pause when the tab is hidden, so it doesn't play in the background.
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (state.on) ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (state.on || state.fx) ctx.resume(); });
+
+  // ---------- sound effects: tiny synth sounds ----------
+  const lastFx = {};
+  const note = (n, t, dur, opts) => tone(fxOut, typeof n === 'number' ? n : freq(n), t, dur, opts);
+  function noise(t, dur, { gain = 0.08, from = 1200, to = 1200, q = 1, type = 'bandpass' } = {}) {
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(fxOut);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  function slide(t, dur, a, b, { type = 'sine', gain = 0.08 } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(fxOut);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  const SFX = {
+    tick: (t) => slide(t, 0.05, 1400, 1100, { gain: 0.025 }),
+    coin: (t) => { note('B5', t, 0.06, { type: 'square', gain: 0.035 }); note('E6', t + 0.06, 0.16, { type: 'square', gain: 0.035, release: 0.15 }); },
+    buy: (t) => { ['G5', 'C6', 'E6'].forEach((n, i) => note(n, t + i * 0.05, 0.1, { gain: 0.07 })); noise(t, 0.12, { gain: 0.03, from: 5000, to: 3000 }); },
+    cast: (t) => { noise(t, 0.28, { gain: 0.05, from: 600, to: 2600 }); slide(t + 0.3, 0.12, 500, 200, { gain: 0.06 }); },
+    bite: (t) => { note('A6', t, 0.05, { type: 'square', gain: 0.04 }); note('A6', t + 0.09, 0.05, { type: 'square', gain: 0.04 }); },
+    catch: (t) => { noise(t, 0.35, { gain: 0.07, from: 2000, to: 400 }); ['C6', 'E6', 'G6'].forEach((n, i) => note(n, t + 0.12 + i * 0.07, 0.14, { gain: 0.07 })); },
+    miss: (t) => { note('E5', t, 0.14, { gain: 0.07 }); note('C5', t + 0.15, 0.24, { gain: 0.07, release: 0.2 }); },
+    pop: (t) => slide(t, 0.12, 300, 900, { gain: 0.09 }),
+    boop: (t) => slide(t, 0.1, 620, 900, { gain: 0.06, type: 'triangle' }),
+    ding: (t) => { note('E6', t, 0.25, { gain: 0.06, release: 0.25 }); note('B6', t + 0.08, 0.3, { gain: 0.04, release: 0.3 }); },
+    hello: (t) => ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => note(n, t + i * 0.1, 0.22, { gain: 0.07, release: 0.2 })),
+    door: (t) => { noise(t, 0.25, { gain: 0.05, from: 300, to: 900, type: 'lowpass' }); slide(t + 0.18, 0.12, 160, 70, { gain: 0.12 }); },
+    place: (t) => { slide(t, 0.1, 180, 80, { gain: 0.14 }); note('G6', t + 0.05, 0.08, { gain: 0.03 }); },
+    pet: (t) => { note('G5', t, 0.12, { gain: 0.05 }); note('B5', t + 0.1, 0.18, { gain: 0.05, release: 0.15 }); },
+    munch: (t) => [0, 0.11, 0.22].forEach((d) => noise(t + d, 0.06, { gain: 0.07, from: 900, to: 500, q: 2 })),
+    mail: (t) => { noise(t, 0.18, { gain: 0.04, from: 3000, to: 6000, type: 'highpass' }); note('C6', t + 0.15, 0.3, { gain: 0.06, release: 0.3 }); note('G6', t + 0.27, 0.4, { gain: 0.05, release: 0.4 }); },
+    send: (t) => { noise(t, 0.3, { gain: 0.04, from: 800, to: 5000 }); note('E6', t + 0.25, 0.2, { gain: 0.05, release: 0.2 }); },
+  };
 
   const api = {
     get on() { return state.on; },
@@ -192,6 +237,21 @@ export function createMusic() {
     setVolume(v) {
       state.volume = Math.max(0, Math.min(1, v)); persist();
       if (master && state.on) master.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.1);
+      if (fxOut && state.fx) fxOut.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.1);
+    },
+    get fx() { return state.fx; },
+    setFx(on) {
+      state.fx = !!on; persist();
+      if (state.fx) resume();
+      if (fxOut) fxOut.gain.setTargetAtTime(state.fx ? state.volume : 0, ctx.currentTime, 0.05);
+    },
+    /** A short sound effect by name (see SFX). Never more than one of the same every 60 ms. */
+    sfx(name) {
+      if (!state.fx || !SFX[name] || !ensure() || ctx.state !== 'running') return;
+      const now = performance.now();
+      if (now - (lastFx[name] || 0) < 60) return;
+      lastFx[name] = now;
+      SFX[name](ctx.currentTime + 0.01);
     },
     /** A happy little "ta-da!" for level-ups and hatching. */
     jingle() {

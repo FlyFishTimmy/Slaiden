@@ -467,3 +467,36 @@ body.cinema #hud { opacity: 0; transition: opacity .5s; }
 .intro-done-text { margin: 0; line-height: 1.45; max-width: 440px; }
 .intro-done-gift { margin: 0; font-weight: 800; color: #b8743c; }
 @keyframes intro-pop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Letters */
+.letters-btn { position: relative; pointer-events: auto; cursor: pointer; font-size: 18px; padding-left: 12px; padding-right: 12px; }
+.letters-btn.has-mail { animation: mail-bob 1.6s ease-in-out infinite; }
+.letters-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e0457b; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 0 #b8325e; }
+@keyframes mail-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-6deg); } }
+.letters-card { width: min(620px, 100%); }
+.letters-body { display: flex; flex-direction: column; gap: 12px; }
+.letters-write { align-self: flex-start; }
+.letters-empty { margin: 4px 0; color: #6b5a70; }
+.letters-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.letter-chip { text-align: left; border: 3px solid #e8d6cf; border-radius: 12px; padding: 10px 12px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 3px 0 #e8d6cf; }
+.letter-chip.unread { border-color: #ff8fab; box-shadow: 0 3px 0 #ff8fab; }
+.letter-chip-top { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+.letter-chip-stamp { font-size: 20px; }
+.letter-chip-who { flex: 1; }
+.letter-new { background: #e0457b; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; text-transform: uppercase; letter-spacing: .05em; }
+.letter-seen { color: #8a7a86; font-size: 12px; font-weight: 600; }
+.letter-chip-text { color: #4a3a4f; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letter-chip-date { color: #8a7a86; font-size: 12px; }
+.letter-paper { position: relative; border-radius: 6px; padding: 22px 22px 16px; border: 2px solid #e8d6cf; box-shadow: 0 4px 0 #e8d6cf, inset 0 0 0 6px rgba(255, 255, 255, .5); background-image: repeating-linear-gradient(transparent 0 29px, rgba(192, 96, 126, .14) 29px 30px); }
+.letter-stamp { position: absolute; top: 10px; right: 12px; font-size: 26px; width: 44px; height: 50px; display: grid; place-items: center; background: #fff; border: 2px dashed #e0a0b4; border-radius: 4px; transform: rotate(4deg); }
+.letter-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; line-height: 30px; padding-right: 50px; min-height: 120px; color: #4a3a4f; }
+.letter-sign { margin-top: 10px; text-align: right; font-family: 'Pixelify Sans', monospace; color: #c0607e; }
+.letter-input { width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: vertical; font: inherit; font-size: 18px; line-height: 30px; color: #4a3a4f; padding: 0 50px 0 0; min-height: 210px; outline: none; }
+.letter-count { text-align: right; font-size: 12px; color: #8a7a86; }
+.letter-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.letter-swatches, .letter-stamps { display: flex; flex-wrap: wrap; gap: 6px; }
+.letter-swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #e8d6cf; cursor: pointer; }
+.letter-swatch.on { border-color: #e0457b; }
+.letter-stamp-pick { width: 36px; height: 36px; border-radius: 10px; border: 2px solid #e8d6cf; background: #fff; font-size: 18px; cursor: pointer; }
+.letter-stamp-pick.on { border-color: #e0457b; background: #fff0f5; }
+.letters-row { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }

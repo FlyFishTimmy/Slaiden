@@ -167,13 +167,14 @@ export class Fishing {
     this.state = 'idle';
     this.scene.dirty = true;
     showPanel('');
-    if (msg) this.scene.session.ui.toast(msg);
+    if (msg) { this.scene.session.ui.toast(msg); this.scene.session.sfx?.('miss'); }
   }
 
   set(state, ms) {
     this.state = state;
     this.until = this.scene.time.now + ms;
     this.scene.dirty = true;
+    if (state === 'casting' || state === 'bite') this.scene.session.sfx?.(state === 'casting' ? 'cast' : 'bite');
     if (state === 'waiting') showPanel('<div class="fish-hint">Waiting for a bite… <kbd>Space</kbd> or tap to reel in when it bites</div>');
     if (state === 'bite') showPanel('<div class="fish-hint bite">Bite! Press <kbd>Space</kbd> or tap!</div>');
     if (state === 'reeling') {
@@ -224,6 +225,7 @@ export class Fishing {
       if (this.wasLucky) session.ui.toast?.('Lucky streak! A fish you were missing bit at last ✨');
     }
     gainXp(session.store, Math.round((XP.catch + (FISH[id] ? XP.catchBonus[FISH[id].rarity] : XP.token)) * (this.together ? 1.5 : 1)));
+    session.sfx?.('catch');
     showCatch(id, count, this.together, session);
     session.say(id === 'token' ? 'Found a token!' : `Caught ${count > 1 ? 'two' : 'a'} ${FISH[id].name}${count > 1 ? 's' : ''}!`);
     this.state = 'idle';
