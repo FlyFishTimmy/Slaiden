@@ -9,6 +9,7 @@ import { clockLabel } from '../core/lighting.js';
 import { deviceId } from '../core/save.js';
 import { FISH_SPRITES } from '../art/sprites.js';
 import { hasHabitat, gainXp, XP } from '../core/catalog.js';
+import { TEST } from '../core/testmode.js';
 
 export const waterOf = (species) => FISH[species]?.water || 'pond';
 
@@ -29,7 +30,7 @@ export const tankComplete = (store, water) => missingFish(store, water).length =
 /** Can you fish (and keep fish) in this water yet? */
 export function waterOpen(store, water) {
   const after = WATERS[water]?.after;
-  if (!after) return true;
+  if (!after || TEST) return true; // test mode: every water is open, to look around
   if (store.get('waters', water)) return true; // opened once, stays open
   return waterOpen(store, after) && tankComplete(store, after);
 }

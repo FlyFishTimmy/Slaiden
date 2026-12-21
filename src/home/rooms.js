@@ -9,6 +9,7 @@
 
 import { PLACE_NAMES } from '../core/session.js';
 import { homeLevel } from '../core/catalog.js';
+import { TEST } from '../core/testmode.js';
 
 // style: the wall, its pattern, the floor and the window(s) (see maps/room.js).
 export const ROOMS = {
@@ -32,7 +33,7 @@ export const HOUSES = { cottage: 'cottage', pethouse: 'Pet House' };
 for (const [id, r] of Object.entries(ROOMS)) PLACE_NAMES[id] = `the ${r.name.toLowerCase()}`;
 
 export const isRoom = (place) => !!ROOMS[place];
-export const roomBuilt = (store, id) => !!store.get('rooms', id);
+export const roomBuilt = (store, id) => TEST || !!store.get('rooms', id); // test mode: every room, to look around
 export const roomsOf = (house) => Object.entries(ROOMS).filter(([, r]) => r.house === house);
 /** The house a place belongs to (a room's house, or the place itself). */
 export const houseOf = (place) => ROOMS[place]?.house || place;

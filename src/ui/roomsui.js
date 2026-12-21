@@ -34,7 +34,7 @@ export function setupRoomsPanel(session, enter) {
       const built = roomBuilt(store, id), locked = homeLevel(store) < r.level;
       const row = el('div', `room-row${built ? ' built' : ''}${locked && !built ? ' locked' : ''}`);
       const info = el('div', 'bag-info');
-      info.append(el('div', 'bag-name', `${r.emoji} ${r.name}`), el('div', 'bag-sub', built ? `${r.blurb} Built by ${store.get('rooms', id).by}.` : r.blurb));
+      info.append(el('div', 'bag-name', `${r.emoji} ${r.name}`), el('div', 'bag-sub', built ? `${r.blurb}${store.get('rooms', id) ? ` Built by ${store.get('rooms', id).by}.` : ' (Open in test mode.)'}` : r.blurb));
       if (!built) info.append(el('div', 'room-cost', locked ? `Unlocks at Home Level ${r.level}` : `${r.price} 🪙 · ${r.wood} 🪵`));
       const b = el('button', `btn small${built ? ' primary' : ''}`);
       b.type = 'button';
