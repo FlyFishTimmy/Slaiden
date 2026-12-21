@@ -79,7 +79,7 @@ export function setupAdventures(session) {
         const pet = store.get('pets', trip.id);
         const left = trip.start + trip.dur - now;
         const r = el('div', 'egg-row');
-        r.append(petCanvas(pet?.species || 'mochi', 3, !!pet?.shiny));
+        r.append(petCanvas(pet?.species || 'mochi', 3, !!pet?.shiny, pet?.look));
         const info = el('div', 'bag-info');
         info.append(el('div', 'bag-name', `${pet?.name || 'A pet'} · ${TRIPS[trip.dest].name}`), el('div', 'bag-sub', left > 0 ? `Back in ${formatLeft(left)}` : 'Back home with treasure!'));
         const b = el('button', 'btn small primary', left > 0 ? '⏳' : 'Collect');
@@ -114,7 +114,7 @@ export function setupAdventures(session) {
     if (!pets.length) list.append(el('p', 'bag-aquarium', 'Everyone is out exploring!'));
     for (const pet of pets) {
       const r = el('div', 'egg-row');
-      r.append(petCanvas(pet.species, 3, !!pet.shiny));
+      r.append(petCanvas(pet.species, 3, !!pet.shiny, pet.look));
       const info = el('div', 'bag-info');
       const good = (pet.traits || []).filter((x) => ['Brave', 'Curious', 'Zoomies', 'Foodie', 'Sunny'].includes(x));
       info.append(el('div', 'bag-name', `${pet.name || PETS[pet.species].name} · ${pet.rarity}`),

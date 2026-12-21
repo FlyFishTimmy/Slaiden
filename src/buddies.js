@@ -90,7 +90,7 @@ export function setupPetsPanel(session) {
       artBtn.type = 'button';
       artBtn.className = 'pet-open';
       artBtn.setAttribute('aria-label', `Open ${pet.name}'s card`);
-      artBtn.append(petCanvas(pet.species, 4, !!pet.shiny));
+      artBtn.append(petCanvas(pet.species, 4, !!pet.shiny, pet.look));
       artBtn.onclick = () => openAnimalCard(session, 'pets', pet.id);
       const info = document.createElement('div');
       info.className = 'bag-info';

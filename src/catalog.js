@@ -64,6 +64,11 @@ export const HABITATS = {
   grotto: { name: 'Axolotl Grotto', price: 700, level: 6, unlocks: ['axolotl'], hint: 'lives in an underwater grotto', desc: 'A grotto in the aquarium, and room for 20 more fish.' },
   cloud: { name: 'Cloud Nest', price: 1500, level: 8, unlocks: ['nimbus'], hint: 'sleeps high up on a cloud', desc: 'A nest on a fluffy cloud.' },
   stars: { name: 'Star Garden', price: 2000, level: 9, unlocks: ['unicorn'], hint: 'visits gardens full of stars', desc: 'Flowers that glow like stars.' },
+  glade: { name: 'Mushroom Glade', price: 300, level: 3, unlocks: ['hedgehog', 'snail'], hint: 'snuffles about under mushrooms', desc: 'A ring of spotty mushrooms in soft moss.' },
+  bamboo: { name: 'Bamboo Grove', price: 650, level: 5, unlocks: ['tanuki', 'panda'], hint: 'munches bamboo in the shade', desc: 'Tall green bamboo that rustles in the wind.' },
+  dunes: { name: 'Sunny Dunes', price: 900, level: 6, unlocks: ['fennec'], hint: 'loves warm sand and sunshine', desc: 'A little sand dune with a happy cactus.' },
+  lagoon: { name: 'Shell Lagoon', price: 1300, level: 7, unlocks: ['otter', 'seal'], hint: 'splashes in a cool lagoon', desc: 'A clear pool with shells and a flat sunning rock.' },
+  lantern: { name: 'Lantern Shrine', price: 3200, level: 10, unlocks: ['kitsune'], hint: 'is drawn to glowing lanterns', desc: 'A tiny shrine with lanterns that glow all night.' },
 };
 
 // ---------- decor: things that make home cozier ----------

@@ -1,4 +1,4 @@
-import { playerTextures, petTexture, sparkleTexture, lookKey } from './sprites.js';
+import { playerTextures, petTexture, sparkleTexture, lookKey, lookKeyOf } from './sprites.js';
 import { resolveBuddies, ownedPets } from './buddies.js';
 import { PIECES, pieceTexture } from './decor.js';
 import { FURNITURE, itemArt, placedOf, available } from './furniture.js';
@@ -350,7 +350,7 @@ export class WalkScene extends Phaser.Scene {
       if (!leader && (who || !this.homeMover)) return; // walking somewhere else, or at home
       keep.add(pet.id);
       let c = this.companions.get(pet.id);
-      const look = `${pet.species}:${!!pet.shiny}`;
+      const look = `${pet.species}:${!!pet.shiny}${lookKeyOf(pet.look)}`;
       if (c && c.species !== look) { this.dropCompanion(pet.id); c = null; }
       if (!c) {
         const at = leader ? { x: leader.container.x - 11, y: leader.container.y + 2 } : this.homeSpot?.(i) || { x: 0, y: 0 };
@@ -358,7 +358,7 @@ export class WalkScene extends Phaser.Scene {
           species: look,
           sparkly: pet.shiny || pet.rarity === 'Epic' || pet.rarity === 'Legendary',
           nextSparkle: 0,
-          sprite: this.add.image(at.x, at.y, petTexture(this, pet.species, !!pet.shiny)).setOrigin(0.5, 1),
+          sprite: this.add.image(at.x, at.y, petTexture(this, pet.species, !!pet.shiny, pet.look)).setOrigin(0.5, 1),
           shadow: this.add.ellipse(at.x + 1, at.y, 11, 3, SHADOW, 0.3),
           home: { slot: -1, target: { ...at }, path: [] },
         };

@@ -323,19 +323,256 @@ export const PETS = {
     ],
     pal: { b: '#fffaf3', r: '#ff9fb2', p: '#b9a8e6', t: '#b8e3d0', y: '#ffd27f' }, shiny: { b: '#8f86d6', r: '#ffd27f', p: '#8fb8ff', t: '#ff9fb2' },
   },
+  // ----- new friends (their habitats are in catalog.js) -----
+  hedgehog: {
+    name: 'Hedgehog', rarity: 'Common',
+    rows: [
+      '.o.o.oo.o.o.',
+      'oddddddddddo',
+      'oddddddddddo',
+      'oddbbbbbbddo',
+      'odbbbbbbbbdo',
+      'odbebbbbebdo',
+      'odcbbnnbbcdo',
+      'oddbbbbbbddo',
+      '.oddssssddo.',
+      'oddssssssddo',
+      '.oddddddddo.',
+      '..oo....oo..',
+    ],
+    pal: { d: '#8a6a50', b: '#f2dcc0', s: '#e8c9a8', n: '#3b2d40' }, shiny: { d: '#b9a8e6', s: '#f0e0ff' },
+  },
+  snail: {
+    name: 'Mossy Snail', rarity: 'Uncommon',
+    rows: [
+      '.o..o.........',
+      '.e..e...oooo..',
+      '.o..o..ohmmho.',
+      '.obbo.ohvvvho.',
+      'obbbbohvhhhvho',
+      'obebeohvhvhvho',
+      'obcbcohvhhvho.',
+      'obbbbohhvvvho.',
+      'obbbbbohhhhoo.',
+      'osbbbbbbbbbbbo',
+      '.osssssssssso.',
+      '..oooooooooo..',
+    ],
+    pal: { b: '#f2e1c9', s: '#e0c9a8', h: '#c99a5b', v: '#8a5a3c', m: '#7cc461' }, shiny: { h: '#9fd8ff', v: '#5a7fd6', m: '#ffd27f' },
+  },
+  tanuki: {
+    name: 'Tanuki', rarity: 'Uncommon',
+    rows: [
+      '.oo......oo.',
+      'obbo....obbo',
+      'obbboooobbbo',
+      'obbbbbbbbbbo',
+      'obddbbbbddbo',
+      'odedbbbbdedo',
+      'obddbnnbddbo',
+      '.obwwwwwwbo.',
+      '.obbwwwwbbo.',
+      'obbbbbbbbbbo',
+      '.obbbbbbbbo.',
+      '..oo....oo..',
+    ],
+    pal: { b: '#c8a27a', d: '#5c4636', w: '#f6ead8', n: '#3b2d40' }, shiny: { b: '#e6e2f2', d: '#6a5f8a' },
+  },
+  panda: {
+    name: 'Bamboo Panda', rarity: 'Rare',
+    rows: [
+      '.oo...ll...oo.',
+      'oddo...l..oddo',
+      'oddooooooooddo',
+      '.owwwwwwwwwwo.',
+      'owwwwwwwwwwwwo',
+      'owddwwwwwwddwo',
+      'owdewwwwwwedwo',
+      'owddwwnnwwddwo',
+      'owcwwwmmwwwcwo',
+      '.owwwwwwwwwwo.',
+      'oddwwwwwwwwddo',
+      'oddwwwwwwwwddo',
+      '.odddo..odddo.',
+      '..ooo....ooo..',
+    ],
+    pal: { d: '#3b3440', w: '#fdfbf7', l: '#57a254', n: '#3b2d40' }, shiny: { d: '#c0607e', l: '#ffd27f' },
+  },
+  fennec: {
+    name: 'Fennec Fox', rarity: 'Rare',
+    rows: [
+      'oo..........oo',
+      'obo........obo',
+      'obpo......opbo',
+      'obppo....oppbo',
+      'obppboooobppbo',
+      '.obbbbbbbbbbo.',
+      '.obebbbbbbebo.',
+      '.ocwwwnnwwwco.',
+      '..owwwmmwwwo..',
+      '..obbbbbbbbo..',
+      '.obbwwwwwwbbo.',
+      '.obbbbbbbbbbo.',
+      '..oo......oo..',
+    ],
+    pal: { b: '#f2d6a0', p: '#ffb3c0', w: '#fffaf0', n: '#4a3a4f' }, shiny: { b: '#f2f2f8', p: '#b9a8e6' },
+  },
+  otter: {
+    name: 'River Otter', rarity: 'Rare',
+    rows: [
+      '..oo......oo..',
+      '.obbo....obbo.',
+      '.obbboooobbbo.',
+      'obbbbbbbbbbbbo',
+      'obbebbbbbbebbo',
+      'hbcwwwnnwwwcbh',
+      'obbwwwmmwwwbbo',
+      '.obbwwwwwwbbo.',
+      'obbbkkkkkkbbbo',
+      'obbkqqqqqqkbbo',
+      '.obbkkkkkkbbo.',
+      '.obbbbbbbbbbo.',
+      '..oooo..oooo..',
+    ],
+    pal: { b: '#9a6c44', w: '#e9d3b0', h: '#4a3a4f', k: '#7a5236', q: '#ffb3cf', n: '#3b2d40' }, shiny: { b: '#5f6b8a', w: '#d6e0f2', q: '#ffd27f' },
+  },
+  seal: {
+    name: 'Snow Seal Pup', rarity: 'Epic',
+    rows: [
+      '..........y.y...',
+      '...........y....',
+      '.....oooooo.y.y.',
+      '...oobbbbbboo...',
+      '..obbbbbbbbbbo..',
+      '.obbbbbbbbbbbbo.',
+      '.obbeebbbbeebbo.',
+      '.obbewbbbbewbbo.',
+      '.obcbbbnnbbbcbo.',
+      '.obbbbbmmbbbbbo.',
+      'oobbbbbbbbbbbboo',
+      'ofobbbbbbbbbbofo',
+      '.oobbbbbbbbbboo.',
+      '..obbbbbbbbbbo..',
+      '...oobbbbbboo...',
+      '.....oooooo.....',
+    ],
+    pal: { b: '#f4f8ff', f: '#c9d6ea', y: '#9fd8ff', n: '#3b2d40' }, shiny: { b: '#ffe6f0', f: '#ffb3cf', y: '#ffd27f' },
+  },
+  kitsune: {
+    name: 'Lantern Kitsune', rarity: 'Legendary',
+    rows: [
+      '..o............o..',
+      '.obo..........obo.',
+      '.obpo........opbo.',
+      '.obboooooooooobbo.',
+      'obbbbbbbyybbbbbbbo',
+      'obbbbbbbbbbbbbbbbo',
+      'obbeewbbbbbbeewbbo',
+      'obbeebbbbbbbbeebbo',
+      '.owwcwwwnnwwwcwwo.',
+      '..owwwwwmmwwwwwo..',
+      'f..obbbbbbbbbbo..f',
+      'ff.obbwwwwwwbbo.ff',
+      'ffgobbwwwwwwbbogff',
+      'fggobbbbbbbbbboggf',
+      '.ggfobboooobbofgg.',
+      '..ff.oo....oo.ff..',
+    ],
+    pal: { b: '#fffaf3', p: '#ffb3c0', y: '#ff6f7f', f: '#ffb3cf', g: '#c9b8ff', n: '#4a3a4f' }, shiny: { b: '#3d3566', w: '#5a4f8f', f: '#ffd27f', g: '#ff9f45' },
+  },
 };
 
 export const PET_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 
-/** Rows and palette for a pet, shiny or not. */
-export function petArt(species, shiny = false) {
-  const p = PETS[species] || PETS.mochi;
-  const rows = typeof p.rows === 'string' ? ART[p.rows] : p.rows;
-  return { rows, pal: { ...BASE, ...p.pal, ...(shiny ? p.shiny : {}) } };
+// ---------- looks: other coats and little extras (shelter animals) ----------
+// A look is { coat: 0–4, extra: 'bow' | 'flower' | 'scarf' | 'spots' | null }.
+// Coats shift the species' own colours; extras are drawn on top.
+export const COATS = [null, { h: 45 }, { h: -70 }, { h: 170, s: 0.8 }, { s: 0.2, l: 0.08 }];
+export const EXTRAS = { bow: 'a pink bow', flower: 'a little flower', scarf: 'a cosy scarf', spots: 'cute spots' };
+const toHsl = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [(h + 360) % 360, s, l];
+};
+const fromHsl = (h, s, l) => {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+};
+const shift = (hex, t) => {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  let [h, s, l] = toHsl(hex);
+  if (s < 0.12 && t.h) s = Math.max(s, 0.35); // greys and whites take on a tint
+  return fromHsl((h + (t.h || 0) + 360) % 360, Math.min(1, s * (t.s ?? 1)), Math.min(0.96, l + (t.l || 0)));
+};
+/** A friendly name for a coat colour ("Mint", "Peach", …). */
+export function coatName(hex) {
+  const [h, s, l] = toHsl(hex);
+  if (s < 0.18) return l > 0.85 ? 'Snow' : l > 0.6 ? 'Cream' : 'Smoky';
+  if (l < 0.35) return 'Cocoa';
+  const names = [[15, 'Rose'], [40, 'Peach'], [65, 'Honey'], [95, 'Lemon'], [150, 'Mint'], [190, 'Seafoam'], [230, 'Sky'], [270, 'Periwinkle'], [300, 'Lilac'], [335, 'Orchid'], [361, 'Rose']];
+  return names.find(([max]) => h < max)[1];
+}
+const SPECIES_KEYS = ['b', 'd', 's', 'y', 'w', 'h', 'f', 'g'];
+function applyLook(rows, pal, p, look) {
+  if (!look) return { rows, pal };
+  const coat = COATS[look.coat || 0];
+  pal = { ...pal };
+  if (coat) for (const k of Object.keys(p.pal)) if (k !== 'n' && k !== 'e') pal[k] = shift(pal[k], coat);
+  rows = rows.slice();
+  const w = rows[0].length;
+  const put = (x, y, ch) => { if (y < 0 || x < 0 || x >= w) return; rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); };
+  const top = rows.findIndex((r) => r.includes('o'));
+  const body = (ch) => ch !== '.' && ch !== 'o' && ch !== 'e';
+  const extra = look.extra;
+  if (extra === 'bow' || extra === 'flower') {
+    let t = top;
+    if (t < 1) { rows.unshift('.'.repeat(w)); t += 1; }
+    const row = rows[t + 1], L = row.indexOf('o'), R = row.lastIndexOf('o');
+    if (extra === 'bow') { const x = Math.max(0, R - 5); put(x, t - 1, 'X'); put(x + 4, t - 1, 'X'); for (let i = 0; i < 5; i++) put(x + i, t, i === 2 ? 'Y' : 'X'); put(x, t + 1, 'X'); put(x + 4, t + 1, 'X'); pal.X = '#ff6fa8'; pal.Y = '#ffd6e4'; }
+    else { const x = L + 1; put(x + 1, t - 1, 'F'); put(x, t, 'F'); put(x + 1, t, 'Q'); put(x + 2, t, 'F'); put(x + 1, t + 1, 'F'); pal.F = '#ff8fb0'; pal.Q = '#ffe066'; }
+  } else if (extra === 'scarf') {
+    const y = Math.floor(rows.length * 0.62);
+    const r = rows[y];
+    for (let x = 0; x < w; x++) if (body(r[x])) put(x, y, 'Z');
+    const mid = Math.floor(w / 2) + 1;
+    if (body(rows[y + 1]?.[mid])) put(mid, y + 1, 'Z');
+    if (body(rows[y + 1]?.[mid + 1])) put(mid + 1, y + 1, 'z');
+    pal.Z = '#5aa9e6'; pal.z = '#3f8de0';
+  } else if (extra === 'spots') {
+    const main = Object.keys(p.pal).find((k) => SPECIES_KEYS.includes(k)) || 'b';
+    let n = 0;
+    for (let y = rows.length - 2; y > top + 2 && n < 4; y -= 2) for (let x = 2 + (y % 3); x < w - 2 && n < 4; x += 4) if (rows[y][x] === main) { put(x, y, 'S'); n++; }
+    pal.S = shift(pal[main], { l: -0.18 });
+  }
+  return { rows, pal };
+}
+export const lookKeyOf = (look) => (look ? `_c${look.coat || 0}${look.extra || ''}` : '');
+/** Describes a look in words: "Mint coat · a pink bow". */
+export function lookText(species, look) {
+  if (!look) return '';
+  const parts = [];
+  if (look.coat) {
+    const a = petArt(species, false, look), own = (PETS[species] || PETS.mochi).pal, count = {};
+    for (const r of a.rows) for (const ch of r) if (own[ch] && ch !== 'n') count[ch] = (count[ch] || 0) + 1;
+    const main = Object.keys(count).sort((x, y) => count[y] - count[x])[0] || 'b';
+    parts.push(`${coatName(a.pal[main] || a.pal.b)} coat`);
+  }
+  if (look.extra) parts.push(EXTRAS[look.extra]);
+  return parts.join(' · ');
 }
 
-export function petCanvas(species, scale = 4, shiny = false) {
-  const a = petArt(species, shiny);
+/** Rows and palette for a pet, shiny or not, in its look. */
+export function petArt(species, shiny = false, look = null) {
+  const p = PETS[species] || PETS.mochi;
+  const rows = typeof p.rows === 'string' ? ART[p.rows] : p.rows;
+  return applyLook(rows, { ...BASE, ...p.pal, ...(shiny ? p.shiny : {}) }, p, look);
+}
+
+export function petCanvas(species, scale = 4, shiny = false, look = null) {
+  const a = petArt(species, shiny, look);
   return drawToCanvas(a.rows, a.pal, scale);
 }
 
@@ -662,7 +899,7 @@ export function playerTextures(scene, look) {
   return [ensure(scene, id, dressRows(look), pal), ensure(scene, id + '_step', dressRows(look, true), pal)];
 }
 
-export function petTexture(scene, species, shiny = false) {
-  const a = petArt(species, shiny);
-  return ensure(scene, `pet_${species}${shiny ? '_shiny' : ''}`, a.rows, a.pal);
+export function petTexture(scene, species, shiny = false, look = null) {
+  const a = petArt(species, shiny, look);
+  return ensure(scene, `pet_${species}${shiny ? '_shiny' : ''}${lookKeyOf(look)}`, a.rows, a.pal);
 }

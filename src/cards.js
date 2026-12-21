@@ -2,7 +2,7 @@
 // them. New animals open the card in naming mode, which only closes once they
 // have a name. Names live in the shared save, so a rename shows up for both of you.
 
-import { PETS, petCanvas, fishCanvas } from './sprites.js';
+import { PETS, petCanvas, fishCanvas, lookText } from './sprites.js';
 import { FISH, RARITY_COLOR, WATERS } from './fishing.js';
 import { clockLabel } from './lighting.js';
 import { buddyStatus } from './buddies.js';
@@ -39,10 +39,12 @@ function describe(type, data) {
   }
   const p = PETS[data.species] || PETS.mochi;
   const facts = [];
-  if (data.by) facts.push(`${data.by === 'gift' ? 'A gift' : `Hatched by ${data.by}`}`);
+  if (data.adoptedBy) facts.push(`Adopted from the shelter by ${data.adoptedBy}`);
+  else if (data.by) facts.push(`${data.by === 'gift' ? 'A gift' : `Hatched by ${data.by}`}`);
+  if (data.look && (data.look.coat || data.look.extra)) facts.push(lookText(data.species, data.look));
   facts.push(data.day ? `Arrived ${data.day}` : 'Your very first friend');
   return {
-    art: petCanvas(data.species, 8, !!data.shiny),
+    art: petCanvas(data.species, 8, !!data.shiny, data.look),
     species: `${data.shiny ? 'Shiny ' : ''}${p.name}`, rarity: data.rarity || p.rarity, traits: [...(data.shiny ? ['✨ Shiny'] : []), ...(data.traits || [])],
     facts, bond: bondHearts(data),
     fallback: p.name,

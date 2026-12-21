@@ -69,6 +69,56 @@ export const PIECES = {
       px(1, 1, '#fff3b0'); px(16, 0, '#fff3b0');
     },
   },
+  glade: {
+    kind: 'habitat', place: 'valley', x: 200, by: 186, w: 24, h: 13, solids: [{ dx: -10, dy: -5, w: 20, h: 4 }],
+    draw: ({ px, rect, ell }) => {
+      ell(12, 9.5, 11.5, 3.4, '#4f8f45'); ell(12, 9.2, 10.5, 2.7, '#6aa35a'); ell(11, 8.8, 6, 1.2, '#8fc36a');
+      const shroom = (x, by, r, cap, dot) => { rect(x - 1, by - 3, 2, 3, '#fff6ea'); px(x, by - 3, '#e8d6c0'); ell(x, by - 4, r, r * 0.7, cap); ell(x - 0.5, by - 4.6, r * 0.55, r * 0.3, dot === '#fff6ea' ? '#ff8a7a' : cap); px(x - 1, by - 5, dot); px(x + 1, by - 4, dot); };
+      shroom(5, 11, 3, '#ff5a5a', '#fff6ea'); shroom(19, 11, 3.4, '#ff5a5a', '#fff6ea'); shroom(12, 8, 2.4, '#c99a5b', '#f2dcc0');
+      shroom(9, 12, 1.8, '#ff9fb2', '#fff6ea'); shroom(15, 12, 1.8, '#b9a8e6', '#fff6ea');
+      px(2, 9, '#ffd27f'); px(22, 8, '#ffd27f');
+    },
+  },
+  bamboo: {
+    kind: 'habitat', place: 'valley', x: 176, by: 186, w: 20, h: 26, solids: [{ dx: -8, dy: -4, w: 16, h: 4 }],
+    draw: ({ px, rect, ell }) => {
+      ell(10, 23, 9.5, 2.6, '#4f8f45');
+      for (const [x, h, c] of [[3, 22, '#7cc461'], [7, 25, '#57a254'], [11, 20, '#8fd16a'], [15, 24, '#6aa35a']]) {
+        rect(x, 25 - h, 2, h, c); rect(x + 1, 25 - h, 1, h, '#3f7f47');
+        for (let y = 25 - h + 4; y < 24; y += 5) rect(x, y, 2, 1, '#2e5b3a');
+        px(x - 1, 27 - h, '#57a254'); px(x - 2, 28 - h, '#57a254'); px(x + 2, 29 - h, '#7cc461'); px(x + 3, 30 - h, '#7cc461');
+      }
+      px(18, 21, '#57a254'); px(18, 20, '#8fd16a');
+    },
+  },
+  dunes: {
+    kind: 'habitat', place: 'valley', x: 228, by: 186, w: 24, h: 16, solids: [{ dx: -10, dy: -5, w: 20, h: 4 }],
+    draw: ({ px, rect, ell }) => {
+      ell(12, 13, 11.5, 3.5, '#e8d09a'); ell(9, 11.5, 8, 3.5, '#f2dfb0'); ell(8, 10.5, 5, 1.6, '#fbeccb');
+      rect(17, 4, 3, 9, '#57a254'); rect(18, 4, 1, 9, '#3f7f47'); rect(15, 7, 2, 1, '#57a254'); rect(15, 5, 1, 3, '#57a254'); rect(20, 8, 2, 1, '#57a254'); rect(21, 6, 1, 3, '#57a254');
+      px(18, 3, '#ff9fb2'); px(17, 3, '#ffd6e4'); px(19, 3, '#ffd6e4');
+      px(4, 12, '#ffd6e4'); px(5, 12, '#ffb3cf'); px(13, 13, '#c99a5b');
+    },
+  },
+  lagoon: {
+    kind: 'habitat', place: 'valley', x: 280, by: 186, w: 28, h: 13, solids: [{ dx: -13, dy: -8, w: 26, h: 6 }],
+    draw: ({ px, rect, ell }) => {
+      ell(14, 8, 13.5, 4.8, '#f2dfb0'); ell(14, 7.8, 11.5, 3.8, '#3fb0c9'); ell(13, 7.4, 9.5, 2.8, '#6fd0e0'); ell(11, 6.8, 5, 1.2, '#b8eef5');
+      ell(21, 7.5, 3.5, 2.2, '#8f897f'); ell(20.5, 6.8, 2.5, 1.3, '#b5afa3');
+      px(4, 10, '#ffb3cf'); px(5, 10, '#ff8fb0'); px(5, 11, '#ffb3cf'); px(24, 11, '#fff6ea'); px(25, 11, '#ffd27f');
+      px(9, 7, '#e8f7ff'); px(15, 8, '#e8f7ff');
+    },
+  },
+  lantern: {
+    kind: 'habitat', place: 'valley', x: 136, by: 186, w: 22, h: 24, solids: [{ dx: -9, dy: -4, w: 18, h: 4 }],
+    draw: ({ px, rect }) => {
+      rect(1, 21, 20, 3, '#a39b90'); rect(1, 21, 20, 1, '#c2baae');
+      rect(4, 6, 2, 15, '#e0453f'); rect(16, 6, 2, 15, '#e0453f'); rect(5, 6, 1, 15, '#b8322e'); rect(17, 6, 1, 15, '#b8322e');
+      rect(1, 3, 20, 2, '#e0453f'); rect(0, 2, 22, 1, '#4a3a4f'); rect(3, 7, 16, 1, '#e0453f');
+      for (const x of [8, 13]) { rect(x, 9, 1, 2, '#4a3a4f'); rect(x - 1, 11, 3, 4, '#ffd27f'); rect(x - 1, 11, 3, 1, '#ff9f45'); px(x, 13, '#fff3b0'); rect(x - 1, 15, 3, 1, '#ff9f45'); }
+      px(10, 18, '#ff6f7f'); px(11, 18, '#ff6f7f'); px(10, 19, '#ffb3cf'); px(11, 19, '#ffb3cf');
+    },
+  },
   grotto: {
     kind: 'habitat', place: 'pethouse', x: 46, by: 61, w: 24, h: 14, depthOverride: 66.3,
     draw: ({ px, ell }) => {

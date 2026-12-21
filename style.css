@@ -401,3 +401,6 @@ body.decorating #game canvas { cursor: crosshair; }
 .fishlog-water { margin-bottom: 10px; }
 .aq-nav.no-pan button, .aq-nav.no-pan .aq-hint kbd:nth-child(-n+2) { visibility: hidden; }
 .fishlog-water .book-cell canvas { max-width: 100%; height: auto; max-height: 56px; object-fit: contain; }
+.shelter-card .ac-art { image-rendering: pixelated; display: block; margin: 4px auto; }
+.shelter-note { background: #fffdf6; border: 2px dashed #e3cfc6; border-radius: 10px; padding: 10px 12px; margin: 10px 0; line-height: 1.45; text-align: left; }
+.shelter-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }

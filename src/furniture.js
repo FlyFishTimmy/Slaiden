@@ -50,6 +50,11 @@ export const FURNITURE = {
   ice: { name: 'Ice Nook', place: 'valley', from: 'piece', habitat: true },
   cloud: { name: 'Cloud Nest', place: 'valley', from: 'piece', habitat: true },
   stars: { name: 'Star Garden', place: 'valley', from: 'piece', habitat: true },
+  glade: { name: 'Mushroom Glade', place: 'valley', from: 'piece', habitat: true },
+  bamboo: { name: 'Bamboo Grove', place: 'valley', from: 'piece', habitat: true },
+  dunes: { name: 'Sunny Dunes', place: 'valley', from: 'piece', habitat: true },
+  lagoon: { name: 'Shell Lagoon', place: 'valley', from: 'piece', habitat: true },
+  lantern: { name: 'Lantern Shrine', place: 'valley', from: 'piece', habitat: true, glow: [0, -12, 18, 0.35] },
 
   // ---------- cottage ----------
   rug_heart: { name: 'Heart Rug', price: 80, place: 'cottage', from: 'cottage' },

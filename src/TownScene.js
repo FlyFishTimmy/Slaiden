@@ -53,12 +53,14 @@ export class TownScene extends WalkScene {
     });
     this.boardPrompt = this.makePrompt('Daily Games · Space to play', TOWN.BOARD.x, TOWN.BOARD.y - 32, () => this.session.daily?.open());
     this.exitPrompt = this.makePrompt('To the valley ↓', 148, 156, () => this.leave());
+    const SD = TOWN.SHELTER.door;
+    this.shelterPrompt = this.makePrompt('Animal Shelter · Space to go in', SD.x + SD.w / 2, SD.y - 10, () => this.enterShelter());
     this.eastPrompt = this.makeDynamicPrompt(238, 78, () => (this.riverOpen ? this.toCoast() : this.session.fishLog?.open()));
     this.drawLog();
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
-      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.eastPrompt.chip)) return;
+      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.eastPrompt.chip) || over.includes(this.shelterPrompt)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       const keeper = this.keepers.find((k) => Math.abs(wp.x - k.at.x) < 14 && wp.y > k.at.y - 20 && wp.y < k.at.y + 12);
@@ -66,6 +68,9 @@ export class TownScene extends WalkScene {
       this.wantsShop = null;
       if (Math.abs(wp.x - TOWN.BOARD.x) < 16 && wp.y > TOWN.BOARD.y - 30 && wp.y < TOWN.BOARD.y + 4) { this.walkPath(this.findPath({ x: TOWN.BOARD.x, y: TOWN.BOARD.y + 10 }, t.W, t.H)); this.wantsBoard = true; return; }
       this.wantsBoard = false;
+      const SH = TOWN.SHELTER;
+      if (wp.x > SH.x0 && wp.x < SH.x1 && wp.y > SH.top && wp.y < SH.bot + 4) { this.walkPath(this.findPath({ x: SH.door.x + SH.door.w / 2, y: SH.bot + 6 }, t.W, t.H)); this.wantsShelter = true; return; }
+      this.wantsShelter = false;
       this.walkPath(this.findPath({ x: Phaser.Math.Clamp(wp.x, 6, t.W - 6), y: Phaser.Math.Clamp(wp.y, 34, t.H - 1) }, t.W, t.H));
     });
     for (const key of ['SPACE', 'E']) {
@@ -74,6 +79,7 @@ export class TownScene extends WalkScene {
         const k = this.nearKeeper();
         if (k) this.shop(k);
         else if (this.nearBoard()) this.session.daily?.open();
+        else if (this.nearShelter()) this.enterShelter();
       });
     }
   }
@@ -95,6 +101,12 @@ export class TownScene extends WalkScene {
   }
 
   leave() { this.goTo('valley', { x: 148, y: 50 }); }
+
+  nearShelter() {
+    const c = this.me.container, D = TOWN.SHELTER.door;
+    return c.x > D.x - 6 && c.x < D.x + D.w + 6 && c.y > TOWN.SHELTER.bot && c.y < TOWN.SHELTER.bot + 12;
+  }
+  enterShelter() { if (this.nearShelter()) this.goTo('shelterhouse', null); }
   toCoast() { if (this.riverOpen) this.goTo('coast', { x: 10, y: 96 }); }
 
   /** A fallen log across the east street, until the Pond tank is complete. */
@@ -138,6 +150,8 @@ export class TownScene extends WalkScene {
     for (const k of this.keepers) k.prompt.setVisible(k === near);
     if (this.wantsShop && !this.moveTarget) { const k = this.wantsShop; this.wantsShop = null; if (this.nearKeeper() === k) this.shop(k); }
     this.boardPrompt.setVisible(this.nearBoard());
+    this.shelterPrompt.setVisible(this.nearShelter());
+    if (this.wantsShelter && !this.moveTarget) { this.wantsShelter = false; this.enterShelter(); }
     if (this.wantsBoard && !this.moveTarget) { this.wantsBoard = false; if (this.nearBoard()) this.session.daily?.open(); }
     const c = this.me.container;
     this.exitPrompt.setVisible(c.y > 162 && Math.abs(c.x - 148) < 14);

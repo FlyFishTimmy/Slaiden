@@ -14,6 +14,7 @@ export const TOWN = {
   SEEDS: { x: 210, y: 94, door: { x: 224, y: 74, w: 16, h: 12 } },
   FOUNTAIN: { x: 156, y: 128 },
   BOARD: { x: 232, y: 160 },           // the Daily Games board
+  SHELTER: { x0: 6, x1: 58, top: 126, bot: 174, door: { x: 26, y: 162, w: 12, h: 12 } }, // the animal shelter
   EAST: { x: 308, y0: 88, y1: 102 },  // the street out to the riverside
 };
 
@@ -139,7 +140,7 @@ export function buildTown() {
     rect(lx - 1, by - 2, 4, 2, INK); rect(lx, by - 20, 2, 18, INK); rect(lx, by - 20, 1, 18, '#6b5a70');
     rect(lx - 3, by - 28, 8, 8, INK); rect(lx - 2, by - 27, 6, 6, '#ffe08a'); rect(lx - 1, by - 26, 3, 3, '#fff6c9'); rect(lx - 4, by - 29, 10, 1, INK); rect(lx - 2, by - 30, 6, 1, INK);
   }, { x: lx - 1, y: by - 3, w: 4, h: 3 });
-  lamp(56, 124); lamp(256, 124); lamp(128, 168); lamp(168, 168);
+  lamp(72, 124); lamp(256, 124); lamp(128, 168); lamp(168, 168);
   const planter = (cx, by) => add(by, () => shR(cx - 7, by, 16, 2), () => {
     rect(cx - 8, by - 6, 16, 6, '#b8743c'); rect(cx - 8, by - 6, 16, 1, '#d29d66'); rect(cx - 8, by - 1, 16, 1, '#8a5432');
     for (let k = 0; k < 7; k++) { const fx = cx - 6 + k * 2; px(fx, by - 8, ['#ff9fb2', '#ffd27f', '#fff6ea', '#b9a8e6'][k % 4]); px(fx, by - 7, '#57a254'); }
@@ -160,6 +161,37 @@ export function buildTown() {
     for (const [nx, ny, c] of [[-11, -23, '#fff6ea'], [-3, -22, '#ffe27a'], [5, -24, '#b8e3d0'], [-9, -14, '#ffd6df'], [1, -13, '#fff6ea']]) { rect(B.x + nx, B.y + ny, 6, 7, c); px(B.x + nx + 3, B.y + ny, '#e0457b'); }
     rect(B.x - 15, B.y - 6, 30, 1, '#8a5432');
   }, { x: B.x - 13, y: B.y - 4, w: 26, h: 4 });
+  // ---------- the animal shelter (bottom left) ----------
+  const SH = TOWN.SHELTER;
+  add(SH.bot, () => shR(SH.x0 + 3, SH.bot, SH.x1 - SH.x0, 3), () => {
+    const { x0, x1, top, bot, door: D } = SH, wallTop = top + 14;
+    // a little lilac house with a heart sign
+    for (let y = wallTop; y < bot; y++) for (let x = x0; x < x1; x++) px(x, y, (x - x0) % 7 === 6 ? '#e4d6f5' : '#f2e9ff');
+    rect(x0, bot - 4, x1 - x0, 4, '#a39b90'); rect(x0, bot - 4, x1 - x0, 1, '#c2baae');
+    for (let y = top; y < wallTop + 2; y++) {
+      const ins = Math.max(0, top + 8 - y) * 2;
+      for (let x = x0 - 4 + ins; x < x1 + 4 - ins; x++) px(x, y, (x + (y % 2) * 2) % 4 === 0 ? '#e07a5f' : (y - top) % 3 === 2 ? '#f08a6c' : '#ff9f7f');
+    }
+    rect(x0 - 4, wallTop + 1, x1 - x0 + 8, 1, '#b8563f');
+    // windows with little faces peeking out
+    for (const wx of [x0 + 4, x1 - 14]) {
+      rect(wx, wallTop + 6, 10, 9, '#8a5a3c'); rect(wx + 1, wallTop + 7, 8, 7, '#bfe6fb');
+      rect(wx + 2, wallTop + 11, 6, 3, wx < D.x ? '#f2b46d' : '#d6d6e6'); px(wx + 3, wallTop + 12, INK); px(wx + 6, wallTop + 12, INK);
+      px(wx + 2, wallTop + 10, wx < D.x ? '#f2b46d' : '#d6d6e6'); px(wx + 7, wallTop + 10, wx < D.x ? '#f2b46d' : '#d6d6e6');
+      rect(wx, wallTop + 15, 10, 1, '#6b4430');
+    }
+    // door
+    rect(D.x - 1, D.y - 4, D.w + 2, D.h, '#6b4430'); rect(D.x, D.y - 3, D.w, D.h - 1, '#b8743c'); rect(D.x + 2, D.y - 1, D.w - 4, 3, '#d29d66'); px(D.x + D.w - 3, D.y + 3, '#ffd27f');
+    // heart sign with a paw
+    const hx = (x0 + x1) / 2;
+    rect(hx - 9, top + 2, 18, 9, CREAM); rect(hx - 9, top + 10, 18, 1, '#c0607e');
+    for (const [dx, dy] of [[-3, 4], [-2, 4], [2, 4], [3, 4], [-4, 5], [-3, 5], [-2, 5], [-1, 5], [1, 5], [2, 5], [3, 5], [4, 5], [-3, 6], [-2, 6], [-1, 6], [0, 6], [1, 6], [2, 6], [3, 6], [-2, 7], [-1, 7], [0, 7], [1, 7], [2, 7], [-1, 8], [0, 8], [1, 8], [0, 9], [-1, 5], [0, 5]]) px(hx + dx, top + dy, '#ff6f8f');
+    px(hx, top + 4, CREAM);
+    // a water bowl and paw prints out front
+    rect(x1 - 6, bot - 2, 5, 2, '#5aa9e6'); rect(x1 - 6, bot - 2, 5, 1, '#9fd8ff');
+  }, { x: SH.x0 - 2, y: SH.top + 24, w: SH.x1 - SH.x0 + 4, h: SH.bot - SH.top - 24 });
+  for (const [x, y] of [[30, 179], [34, 183], [29, 187]]) { px(x, y, '#c9b8a8'); px(x + 1, y, '#c9b8a8'); px(x - 1, y - 1, '#c9b8a8'); px(x + 2, y - 1, '#c9b8a8'); }
+
   // bunting between the shops
   for (let x = 128; x < 184; x++) { const sag = Math.round(Math.sin(((x - 128) / 56) * Math.PI) * 6); px(x, 50 + sag, '#5c4d61'); if ((x - 128) % 5 === 2) { const c = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'][((x - 128) / 5 | 0) % 4]; px(x, 51 + sag, c); px(x - 1, 51 + sag, c); px(x + 1, 51 + sag, c); px(x, 52 + sag, c); } }
 
@@ -169,6 +201,6 @@ export function buildTown() {
   return {
     W, H, ground, sprites, solids,
     // shop windows and the street lamps
-    lights: [[47, 62, 12], [113, 62, 12], [199, 62, 12], [265, 62, 12], [56, 98, 14], [256, 98, 14], [128, 142, 14], [168, 142, 14]],
+    lights: [[15, 150, 10], [49, 150, 10], [32, 160, 10], [47, 62, 12], [113, 62, 12], [199, 62, 12], [265, 62, 12], [72, 98, 14], [256, 98, 14], [128, 142, 14], [168, 142, 14]],
   };
 }
