@@ -7,7 +7,7 @@ import { FISH, RARITY_COLOR } from '../fishing/fishing.js';
 import { aquariumFish, fishPose, tankCapacity, missingFish } from '../fishing/aquarium.js';
 import { fishOf } from '../fishing/fishing.js';
 import { openAnimalCard } from '../pets/cards.js';
-import { shrineEgg, eggTimes, eggTexture, formatLeft, petEgg, hatchEgg } from '../pets/hatching.js';
+import { shrineEgg, eggTimes, eggTexture, formatLeft, patEgg, partnerPat, hatchEgg, CUDDLE } from '../pets/hatching.js';
 
 const ZOOM = 7;
 const VIEW_ZOOM = 13; // looking closely at the glass
@@ -116,6 +116,7 @@ export class PetHouseScene extends WalkScene {
     this.eggTimer = this.uiText('', 12, { color: '#4a3a4f', backgroundColor: '#fff6ea', padding: { x: 3 / ZOOM, y: 1 / ZOOM } })
       .setOrigin(0.5, 0).setPosition(x, 33).setDepth(9500).setVisible(false);
     this.nextEggPet = 0;
+    this.lastPartnerPat = undefined;
     this.eggSquash = false;
     this.nextEggSparkle = 0;
   }
@@ -131,7 +132,20 @@ export class PetHouseScene extends WalkScene {
     this.eggTimer.setVisible(!!egg && !t.ready && near);
     if (!egg) return;
     if (s.texture.key !== eggTexture(this, egg.tier)) s.setTexture(eggTexture(this, egg.tier));
-    if (this.eggTimer.visible) this.eggTimer.setText(`${formatLeft(t.left)} left`);
+    if (this.eggTimer.visible) this.eggTimer.setText(`${formatLeft(t.left)} left${t.maxed ? ' · 🔥 warm' : egg.cuddles ? ` · ♥${egg.cuddles}` : ''}`);
+    // Your partner's pats show on your screen too.
+    const them = partnerPat(this.session.store, egg, this.session.profile.name || 'You');
+    if (this.lastPartnerPat === undefined) this.lastPartnerPat = them?.t ?? null; // what was there when you came in isn't news
+    if (them && them.t !== this.lastPartnerPat) {
+      const fresh = Date.now() - them.t < 5000;
+      this.lastPartnerPat = them.t;
+      if (fresh && !this.eggSquash) {
+        this.squishEgg();
+        if (!t.ready && !t.maxed && near && this.toldPartnerPat !== egg.id) { this.toldPartnerPat = egg.id; this.session.ui.toast?.(`${them.name} is petting the egg. Pet it too! 🥚`); }
+      }
+    }
+    if ((egg.cuddleAt || 0) !== (this.lastCuddleAt ?? egg.cuddleAt ?? 0)) this.eggGlow();
+    this.lastCuddleAt = egg.cuddleAt || 0;
     if (!this.eggSquash) {
       // Ready eggs wobble eagerly; warming ones bob a little, more as they get close.
       s.setAngle(t.ready ? Math.sin(time / 70) * 9 * (Math.sin(time / 600) > 0 ? 1 : 0.2) : Math.sin(time / 500) * 3 * t.progress);
@@ -156,19 +170,44 @@ export class PetHouseScene extends WalkScene {
     if (eggTimes(egg).ready) return session.atomic(() => shrineEgg(session.store) && hatchEgg(session));
     if (this.time.now < this.nextEggPet) return;
     this.nextEggPet = this.time.now + 1200;
-    // a happy squish and a heart
+    this.squishEgg();
+    Promise.resolve(session.atomic(() => patEgg(session))).then((r) => {
+      if (!r) return;
+      const egg = shrineEgg(session.store), cap = `${Math.round(CUDDLE.MAX * 100)}%`;
+      if (r.warmed) {
+        session.sfx?.('sparkle'); // the glow comes from updateShrine, on both screens
+        const secs = Math.round(r.off / 1000);
+        session.ui.toast?.(r.maxed
+          ? `You both petted the egg! −${formatLeft(r.off)} ✨ It's as warm as it gets now. The rest is up to time.`
+          : `You both petted the egg! It warmed up: −${secs >= 60 ? formatLeft(r.off) : `${secs}s`} ✨`);
+      } else if (r.maxed) {
+        if (!this.toldMaxed) { this.toldMaxed = true; session.ui.toast?.(`It's toasty warm (${cap} faster already). Now it just needs time.`); }
+      } else if (r.waiting) {
+        if (this.toldWaiting !== egg?.id) {
+          this.toldWaiting = egg?.id;
+          session.ui.toast?.(`It wiggles happily! When you both pet it, it warms up faster (up to ${cap} quicker).`);
+        }
+      }
+    });
+  }
+
+  /** A happy squish and a heart. */
+  squishEgg() {
     const s = this.eggSprite;
     this.eggSquash = true;
     s.setAngle(0);
     this.tweens.add({ targets: s, scaleX: 1.15, scaleY: 0.88, yoyo: true, duration: 140, onComplete: () => { this.eggSquash = false; } });
     const h = this.add.image(s.x, s.y - 16, heartBubbleTexture(this)).setOrigin(0.5, 1).setDepth(9500);
     this.tweens.add({ targets: h, y: h.y - 6, alpha: 0, duration: 900, onComplete: () => h.destroy() });
-    const together = this.actors.size > 0;
-    if (petEgg(session, together)) {
-      if (!this.toldTogether) { this.toldTogether = true; session.ui.toast?.('Petting it together warms it up faster!'); }
-    } else if (!together && !this.toldAlone) {
-      this.toldAlone = true;
-      session.ui.toast?.('It wiggles happily! Pet it together to hatch it faster.');
+  }
+
+  /** A warm ring of sparkles when you've both petted it. */
+  eggGlow() {
+    const s = this.eggSprite;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const sp = this.add.image(s.x, s.y - 8, sparkleTexture(this)).setDepth(43.6).setScale(0.6);
+      this.tweens.add({ targets: sp, x: s.x + Math.cos(a) * 14, y: s.y - 8 + Math.sin(a) * 10, alpha: 0, scale: 0.2, duration: 800, ease: 'Sine.easeOut', onComplete: () => sp.destroy() });
     }
   }
 

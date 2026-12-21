@@ -31,7 +31,11 @@ export const EGGS = {
 };
 export const TRAITS = ['Sleepy', 'Brave', 'Foodie', 'Shy', 'Curious', 'Playful', 'Cuddly', 'Sassy', 'Gentle', 'Zoomies', 'Chatty', 'Dreamy', 'Clumsy', 'Sunny'];
 export const SHINY_CHANCE = 0.02;
-const PET_MS = 60 * 1000; // each pet together takes a minute off
+// Petting the egg together: when you've both patted it within WINDOW of each
+// other, it gets a warm-up worth STEP of its time. At least GAP between
+// warm-ups, and never more than MAX of its time in all, so it can't be petted
+// all the way to hatched.
+export const CUDDLE = { STEP: 0.1, MAX: 0.5, WINDOW: 15 * 1000, GAP: 20 * 1000 };
 
 const EGG_ROWS = [
   '....oooo....',
@@ -118,8 +122,9 @@ export const shrineEgg = (store) => {
 
 export function eggTimes(egg, now = Date.now()) {
   const total = EGGS[egg.tier].hatchMin * 60 * 1000;
-  const left = Math.max(0, (egg.laidAt || 0) + total - (egg.boost || 0) - now);
-  return { total, left, ready: left === 0, progress: 1 - left / total };
+  const boost = Math.min(egg.boost || 0, total * CUDDLE.MAX);
+  const left = Math.max(0, (egg.laidAt || 0) + total - boost - now);
+  return { total, left, ready: left === 0, progress: 1 - left / total, boost, maxed: boost >= total * CUDDLE.MAX - 1 };
 }
 
 export const formatLeft = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -134,14 +139,36 @@ export function buyEgg(session, tier) {
   return { ok: true };
 }
 
-/** Petting the egg together takes a minute off. Returns true if it helped. */
-export function petEgg(session, together) {
-  const egg = shrineEgg(session.store);
-  if (!egg || !together) return false;
-  const t = eggTimes(egg);
-  if (t.ready) return false;
-  session.store.put('eggs', 'shrine', { ...egg, boost: Math.min(t.total, (egg.boost || 0) + PET_MS) });
-  return true;
+/** The latest pat on this egg from someone other than you: { name, t } or null. */
+export function partnerPat(store, egg, me) {
+  let best = null;
+  for (const p of store.list('eggpats')) {
+    const [id, name] = p.id.split('|');
+    if (id === egg.id && name !== me && (!best || p.t > best.t)) best = { name, t: p.t };
+  }
+  return best;
+}
+
+/**
+ * Pat the egg. Saves your pat ('eggpats' → `${egg id}|${name}` = { t }); if your
+ * partner patted it recently too, the egg warms up (see CUDDLE).
+ * Returns { warmed, off, cuddles } | { waiting } | { maxed } | { resting } | null.
+ */
+export function patEgg(session, now = Date.now()) {
+  const { store } = session, me = session.profile.name || 'You';
+  const egg = shrineEgg(store);
+  if (!egg) return null;
+  const t = eggTimes(egg, now);
+  if (t.ready) return null;
+  store.put('eggpats', `${egg.id}|${me}`, { t: now });
+  if (t.maxed) return { maxed: true };
+  const them = partnerPat(store, egg, me);
+  if (!them || now - them.t > CUDDLE.WINDOW || them.t <= (egg.cuddleAt || 0)) return { waiting: true, them };
+  if (now - (egg.cuddleAt || 0) < CUDDLE.GAP) return { resting: true };
+  const boost = Math.min(t.total * CUDDLE.MAX, t.boost + t.total * CUDDLE.STEP);
+  const cuddles = (egg.cuddles || 0) + 1;
+  store.put('eggs', 'shrine', { ...egg, boost, cuddleAt: now, cuddles });
+  return { warmed: true, off: boost - t.boost, cuddles, maxed: boost >= t.total * CUDDLE.MAX - 1 };
 }
 
 export function hatchEgg(session) {
@@ -158,6 +185,7 @@ export function hatchEgg(session) {
     gainXp(store, XP.hatch);
   }
   store.remove('eggs', 'shrine');
+  for (const p of store.list('eggpats')) if (p.id.startsWith(`${egg.id}|`)) store.remove('eggpats', p.id);
   if (session.hatchShow) session.hatchShow.mine(egg, petId);
   else showHatch(session, egg, petId);
   return petId;
