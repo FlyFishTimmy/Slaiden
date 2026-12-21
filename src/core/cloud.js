@@ -11,7 +11,7 @@
 //   browsers still sync directly), and it catches up when it's back.
 
 /** Where the cloud save lives (the Cloudflare Worker). Empty = no cloud. Can be overridden with ?cloud=URL. */
-export const CLOUD_URL = '';
+export const CLOUD_URL = 'https://slaiden.slaiden-cloud.workers.dev';
 
 export function setupCloud(session) {
   const params = new URLSearchParams(location.search);
@@ -40,15 +40,23 @@ export function setupCloud(session) {
     } finally { clearTimeout(t); }
   }
 
-  const sync = () => call('save', { save: store.save }).then((r) => absorb(r.save)).catch(() => {});
+  // Kept frugal on purpose (the server runs on Cloudflare's free plan): changes go up in
+  // batches, a look for news once a minute while the game is on screen, and after a
+  // failure it waits a minute before trying again.
+  let lastTry = 0;
+  const sync = () => {
+    if (!online && Date.now() - lastTry < 60000 && lastTry) return Promise.resolve();
+    lastTry = Date.now();
+    return call('save', { save: store.save }).then((r) => absorb(r.save)).catch(() => {});
+  };
 
   // send changes up shortly after they happen (a burst of changes goes as one)
   store.onChange(() => {
     if (absorbing || inside) return;
     clearTimeout(timer);
-    timer = setTimeout(sync, 1200);
+    timer = setTimeout(sync, 3000);
   });
-  setInterval(sync, 30000); // and look for your partner's changes now and then
+  setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000); // look for your partner's changes now and then
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') navigator.sendBeacon?.(`${base}/save`, new Blob([JSON.stringify({ save: store.save })], { type: 'text/plain' }));
     else sync();

@@ -20,6 +20,11 @@ import { merge, sanitize, emptySave } from '../src/core/save.js';
 const LEASE_MS = 6000;   // a lock not released by then (closed tab) expires
 const WAIT_MS = 8000;    // how long a lock request waits in line before giving up
 const MAX_BYTES = 2_000_000;
+// Cost safety: this runs on Cloudflare's free plan, which simply refuses requests
+// past its daily limits (100k) and never bills. On top of that, one room may make
+// at most this many requests a day, so even a stuck loop can't eat the allowance.
+// Two people playing all day use a few thousand.
+const ROOM_DAILY_CAP = 15000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -51,6 +56,8 @@ export class Room {
     this.lock = null;       // { token, until }
     this.queue = [];        // waiting lock requests, in order
     this.watch = null;
+    this.day = '';
+    this.count = 0;
   }
 
   async load() {
@@ -98,6 +105,9 @@ export class Room {
 
   async fetch(req) {
     const op = new URL(req.url).pathname.slice(1);
+    const day = new Date().toISOString().slice(0, 10);
+    if (day !== this.day) { this.day = day; this.count = 0; }
+    if (++this.count > ROOM_DAILY_CAP) return json({ error: 'daily limit, back tomorrow' }, 429);
     let body;
     try { body = JSON.parse(await req.text() || '{}'); } catch { return json({ error: 'bad json' }, 400); }
 
