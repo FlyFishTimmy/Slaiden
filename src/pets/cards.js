@@ -6,6 +6,7 @@ import { PETS, petCanvas, fishCanvas, lookText } from '../art/sprites.js';
 import { FISH, RARITY_COLOR, WATERS } from '../fishing/fishing.js';
 import { clockLabel } from '../core/lighting.js';
 import { buddyStatus } from './buddies.js';
+import { petHomes, petPlaces, placeName, movePet, homeCounts, ROOM_CAP } from './homes.js';
 import { bondHearts } from '../core/catalog.js';
 import { foods, feedPet, petPet, bondProgress } from './care.js';
 
@@ -157,8 +158,29 @@ export function openAnimalCard(session, type, id, opts = {}) {
     const status = buddyStatus(session, id);
     const walk = el('button', status.mine ? 'btn small ac-walk' : 'btn small primary ac-walk', status.mine ? '🏠 Send home' : '🐾 Walk with me');
     walk.type = 'button';
-    walk.onclick = () => { if (!session.walkWith(id, !status.mine)) return; close(); session.ui.toast?.(status.mine ? `${data.name || 'Your pet'} went home to the Pet House.` : `${data.name || 'Your pet'} is walking with you!`); };
+    const home = petHomes(session.store).get(id) || 'pethouse';
+    walk.onclick = () => { if (!session.walkWith(id, !status.mine)) return; close(); session.ui.toast?.(status.mine ? `${data.name || 'Your pet'} went home to ${placeName(home)}.` : `${data.name || 'Your pet'} is walking with you!`); };
     body.append(el('div', 'ac-fact ac-status', status.text), walk);
+    // Where it lives, once there's more than one place to choose from.
+    const places = petPlaces(session.store);
+    if (places.length > 1) {
+      const row = el('label', 'ac-fact ac-home', '🏠 Lives in ');
+      const pick = el('select', 'ac-home-pick');
+      const counts = homeCounts(session.store);
+      for (const p of places) {
+        const o = el('option', null, `${p === 'pethouse' ? 'the Pet House' : placeName(p).replace('the ', '')}${p === 'pethouse' ? '' : ` (${counts.get(p) || 0}/${ROOM_CAP})`}`);
+        o.value = p;
+        o.selected = p === home;
+        pick.append(o);
+      }
+      pick.onchange = () => session.atomic(() => {
+        const r = movePet(session.store, id, pick.value);
+        if (r.error) { pick.value = home; return session.ui.toast?.(r.error); }
+        session.ui.toast?.(`${data.name || 'Your pet'} moved to ${placeName(pick.value)}! 🏠`);
+      });
+      row.append(pick);
+      body.append(row);
+    }
   }
 
   const btns = el('div', 'ac-btns');

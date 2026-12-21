@@ -46,7 +46,7 @@ export class PetHouseScene extends WalkScene {
 
     // Your walking buddies follow you; the other pets live here and wander about.
     this.homeSpot = (i) => { const [x, y] = PET_SPOTS[(i * 5) % PET_SPOTS.length]; return { x, y }; };
-    this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt));
+    this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt), 'pethouse');
 
     const I = INTERIOR;
     this.setupDecor('pethouse', {

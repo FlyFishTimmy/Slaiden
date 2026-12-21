@@ -44,7 +44,7 @@ export class RoomScene extends WalkScene {
     // Pet rooms are theirs too: the pets at home come and play here.
     if (def.house === 'pethouse') {
       this.homeSpot = (i) => this.spotFor(i, 0);
-      this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt));
+      this.setupCompanions((c, i, time, dt) => this.wander(c, i, dt), this.roomId);
     } else this.setupCompanions(null);
 
     const B = ROOM.BOUNDS, D = ROOM.DOOR;

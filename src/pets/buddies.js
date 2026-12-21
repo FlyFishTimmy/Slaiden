@@ -7,6 +7,7 @@
 import { PETS, petCanvas } from '../art/sprites.js';
 import { RARITY_COLOR } from '../fishing/fishing.js';
 import { openAnimalCard } from './cards.js';
+import { petHomes, placeName } from './homes.js';
 
 const $ = (id) => document.getElementById(id);
 const keyFor = (code) => `slaiden.buddy.${code}`;
@@ -86,7 +87,7 @@ export function resolveBuddies(session) {
 /** "Walking with you" / "Walking with Ana" / "At home" */
 export function buddyStatus(session, petId, walking = resolveBuddies(session)) {
   const who = walking.get(petId);
-  if (!who) return { text: 'At home in the Pet House', mine: false };
+  if (!who) return { text: `At home in ${placeName(petHomes(session.store).get(petId) || 'pethouse')}`, mine: false };
   if (who === 'me') return { text: 'Walking with you', mine: true };
   return { text: `Walking with ${session.remotes.get(who)?.name || 'your partner'}`, mine: false, theirs: true };
 }
@@ -135,7 +136,7 @@ export function setupPetsPanel(session) {
     const note = $('pets-note');
     note.textContent = pets.length < 2
       ? 'Hatch more pets at the Egg Shrine to choose between them!'
-      : `Up to ${MAX_BUDDIES} buddies can follow you everywhere (you're walking with ${(session.buddies || []).length}). The others hang out in the Pet House.`;
+      : `Up to ${MAX_BUDDIES} buddies can follow you everywhere (you're walking with ${(session.buddies || []).length}). The others hang out at home: the Pet House and its rooms. Open a pet's card to choose its room.`;
     const away = session.store.list('trips').length;
     if (away) note.textContent += ` ${away} ${away === 1 ? 'pet is' : 'pets are'} off on an adventure.`;
   }

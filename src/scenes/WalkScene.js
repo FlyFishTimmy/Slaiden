@@ -1,5 +1,6 @@
 import { playerTextures, petTexture, sparkleTexture, lookKey, lookKeyOf } from '../art/sprites.js';
 import { resolveBuddies, ownedPets } from '../pets/buddies.js';
+import { petHomes } from '../pets/homes.js';
 import { PIECES, pieceTexture } from '../maps/decor.js';
 import { FURNITURE, itemArt, placedOf, available, fitsIn } from '../home/furniture.js';
 import { sideDoorArt } from '../maps/room.js';
@@ -403,7 +404,8 @@ export class WalkScene extends Phaser.Scene {
 
   // ---------- your pets: walking buddies, and the ones at home ----------
   /** homeMover(pet, index, dt) moves pets nobody is walking with; null hides them (they're at home). */
-  setupCompanions(homeMover) {
+  setupCompanions(homeMover, homePlace = null) {
+    this.homePlace = homeMover ? homePlace : null;
     this.companions = new Map(); // petId -> { sprite, shadow, species }
     this.homeMover = homeMover;
   }
@@ -411,12 +413,14 @@ export class WalkScene extends Phaser.Scene {
   updateCompanions(time, dt) {
     const walking = resolveBuddies(this.session);
     const keep = new Set(), slots = new Map(); // each leader's pets trail in a little group
+    const homes = this.homePlace ? petHomes(this.session.store) : null; // who lives here (pets/homes.js)
     ownedPets(this.session.store).forEach((pet, i) => {
       const who = walking.get(pet.id);
       const slot = who ? (slots.get(who) || 0) : 0;
       if (who) slots.set(who, slot + 1);
       const leader = who === 'me' ? this.me : who ? this.actors.get(who) : null;
       if (!leader && (who || !this.homeMover)) return; // walking somewhere else, or at home
+      if (!leader && homes && homes.get(pet.id) !== this.homePlace) return; // lives in another room
       keep.add(pet.id);
       let c = this.companions.get(pet.id);
       const look = `${pet.species}:${!!pet.shiny}${lookKeyOf(pet.look)}`;
