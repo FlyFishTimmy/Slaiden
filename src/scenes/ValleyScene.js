@@ -9,6 +9,8 @@ import { sparkleTexture } from '../art/sprites.js';
 import { formatLeft } from '../pets/hatching.js';
 import { addAmbient } from '../maps/ambient.js';
 import { placedOf } from '../home/furniture.js';
+import { trySit } from '../home/together.js';
+import { treeState, treeCanvas, waterTree, treeLabel, prizeText, STAGES } from '../home/ourtree.js';
 
 export const VALLEY_W = 312;
 export const VALLEY_H = 192;
@@ -18,7 +20,12 @@ let WORLD; // built once, shared by every visit
 const world = () => (WORLD ||= buildWorld());
 
 // Collision for things the handoff draws but doesn't list as solid (native px, feet coordinates).
+// Our Tree (ourtree.js): its spot in the valley, by its trunk's foot.
+const TREE = { x: 200, y: 172 };
+const TREE_TAP = { x: TREE.x - 16, y: TREE.y - 46, w: 32, h: 50 };
+
 const EXTRA_SOLIDS = [
+  { x: TREE.x - 3, y: TREE.y - 3, w: 6, h: 3 }, // our tree's trunk
   { x: 26, y: 84, w: 64, h: 26 },   // cottage
   { x: 198, y: 92, w: 84, h: 26 },  // pet house
 ];
@@ -28,6 +35,7 @@ const KEEP_CLEAR = [
   { x: 222, y: 112, w: 36, h: 16 },  // pet house door
   { x: 116, y: 140, w: 22, h: 40 },  // dock
   { x: 134, y: 24, w: 28, h: 32 },   // stairs to town
+  { x: TREE.x - 14, y: TREE.y - 10, w: 28, h: 18 }, // our tree
 ];
 const DOCK = { x: 120, y: 144, w: 14, h: 34 };
 const DOOR = { x: 228, y: 94, w: 24, h: 24 };      // the Pet House barn door (tap target)
@@ -70,6 +78,10 @@ export class ValleyScene extends WalkScene {
     this.dockPrompt = this.makePrompt('Dock · Space to fish', 127, 141, () => this.useDock());
     this.homePrompt = this.makePrompt('Our Cottage · tap to enter', 58, 88, () => (this.atHomeDoor() ? this.enterCottage() : ((this.moveTarget = { x: 58, y: 114 }), (this.wantsHome = true))));
     this.events.once('shutdown', () => this.fishing.cancel());
+    this.treeImg = this.add.image(TREE.x, TREE.y + 2, '__DEFAULT').setOrigin(0.5, 1).setDepth(TREE.y);
+    this.treeKey = null;
+    this.treePrompt = this.makeDynamicPrompt(TREE.x, TREE.y - 50, () => (this.nearTree() ? this.waterOurTree() : this.walkToTree()));
+    this.wantsTree = false;
     this.updateLighting = addLighting(this, VALLEY_W, VALLEY_H, LIGHTS);
     this.setupDecor('valley', {
       bounds: { x1: 6, x2: VALLEY_W - 6, y1: 52, y2: VALLEY_H - 2 },
@@ -90,9 +102,11 @@ export class ValleyScene extends WalkScene {
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return; // decorating: the tap places things
       if (over.includes(this.townPrompt)) return;
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || over.includes(this.treePrompt.chip) || over.includes(this.seatPrompt?.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
+      this.wantsTree = false;
+      { const t = cam.getWorldPoint(p.x, p.y); if (inRect(t.x, t.y, TREE_TAP)) return this.walkToTree(); }
       const wp = cam.getWorldPoint(p.x, p.y);
       if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
       const tapped = PLOTS.findIndex((pl) => Math.abs(wp.x - pl.x) < 8 && Math.abs(wp.y - pl.y) < 6);
@@ -122,10 +136,13 @@ export class ValleyScene extends WalkScene {
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
         if (this.session.typing || this.session.deco?.active) return;
-        if (this.atDoor()) this.enterPetHouse();
+        if (this.seat) trySit(this); // stand up
+        else if (this.atDoor()) this.enterPetHouse();
         else if (this.atHomeDoor()) this.enterCottage();
         else if (this.fishing.active || this.atDock()) this.fishing.press();
         else if (this.nearPlot() >= 0) this.usePlot(this.nearPlot());
+        else if (this.nearTree()) this.waterOurTree();
+        else trySit(this);
       });
     }
   }
@@ -274,6 +291,70 @@ export class ValleyScene extends WalkScene {
   }
 
   // ---------- collision ----------
+  // ---------- our tree ----------
+  nearTree() {
+    const c = this.me.container;
+    return Phaser.Math.Distance.Between(c.x, c.y, TREE.x, TREE.y + 6) < 20;
+  }
+
+  walkToTree() {
+    this.walkPath(this.findPath({ x: TREE.x, y: TREE.y + 7 }, VALLEY_W, VALLEY_H));
+    this.wantsTree = true;
+  }
+
+  partnerName() {
+    return this.session.remotes.values().next().value?.name || null;
+  }
+
+  updateTree() {
+    const me = this.session.profile.name || 'You';
+    const st = treeState(this.session.store, me);
+    const key = `ourtree_${st.stage}_${st.iWatered ? 1 : 0}`;
+    if (key !== this.treeKey) {
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, treeCanvas(st.stage, st.iWatered));
+      this.treeImg.setTexture(key);
+      this.treeKey = key;
+    }
+    const near = this.nearTree();
+    if (near) {
+      this.treePrompt.set(treeLabel(st, this.partnerName()));
+      this.treePrompt.chip.setPosition(TREE.x, Math.max(12, TREE.y - this.treeImg.height + 6));
+    }
+    this.treePrompt.chip.setVisible(near && !this.session.deco?.active);
+    if (this.wantsTree && !this.moveTarget) {
+      this.wantsTree = false;
+      if (near) this.waterOurTree();
+    }
+  }
+
+  waterOurTree() {
+    const { session } = this;
+    Promise.resolve(session.atomic(() => waterTree(session))).then((res) => {
+      if (!res) return;
+      const st = treeState(session.store, session.profile.name || 'You');
+      if (res.already) {
+        return session.ui.toast?.(st.bothToday ? 'You both watered it today 💕 Come back tomorrow!' : `You watered it today 💧 It grows when ${this.partnerName() || 'your partner'} waters it too.`);
+      }
+      session.sfx?.('pop');
+      this.waterDrops();
+      if (res.prizes.length) {
+        const top = res.prizes[res.prizes.length - 1];
+        session.ui.toast?.(`🌳 Our tree grew into ${STAGES[top.stage].name}! You got ${res.prizes.map(prizeText).join(' + ')}.`);
+        session.sfx?.('fanfare', 2);
+      } else if (!st.bothToday) {
+        session.ui.toast?.(`💧 Watered! It grows today once ${this.partnerName() || 'your partner'} waters it too.`);
+      }
+    });
+  }
+
+  waterDrops() {
+    for (let i = 0; i < 9; i++) {
+      const x = TREE.x + (Math.random() - 0.5) * 14, y0 = TREE.y - 14 - Math.random() * 8;
+      const d = this.add.rectangle(x, y0, 1, 2, 0x8fd3ff).setDepth(TREE.y + 1).setAlpha(0);
+      this.tweens.add({ targets: d, alpha: 1, y: TREE.y + 1, delay: i * 60, duration: 420, ease: 'Quad.easeIn', onComplete: () => d.destroy() });
+    }
+  }
+
   free(x, y) {
     const w = this.world;
     if (x < 4 || x > VALLEY_W - 4 || y < 8 || y > VALLEY_H - 1) return false;
@@ -310,6 +391,7 @@ export class ValleyScene extends WalkScene {
     this.updateLighting();
     this.updateDecor();
     this.updatePlots(time);
+    this.updateTree();
     this.ambient(time, Math.min(delta, 100) / 1000);
     if (this.me.moving && this.fishing.active) this.fishing.cancel();
     this.fishing.update(time);

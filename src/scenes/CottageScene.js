@@ -3,6 +3,7 @@ import { COTTAGE, buildCottage } from '../maps/cottage.js';
 import { gridToCanvas } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
 import { placedOf } from '../home/furniture.js';
+import { trySit } from '../home/together.js';
 import { itemArt } from '../home/furniture.js';
 
 const ZOOM = 7;
@@ -13,7 +14,6 @@ const USABLE = {
   bed: { label: 'Bed · Space to rest', r: 22 },
   wardrobe: { label: 'Wardrobe · Space to change', r: 16 },
   desk: { label: 'Writing desk · Space to write a letter', r: 14 },
-  couch: { label: 'Couch · Space to sit', r: 18 },
 };
 const WARDROBE_START = { x: 40, y: 47 }; // where your first wardrobe goes
 
@@ -75,8 +75,10 @@ export class CottageScene extends WalkScene {
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
         if (this.session.typing || this.session.deco?.active) return;
+        if (this.seat) { trySit(this); return; } // stand up
         const s = this.nearSpot();
         if (s) this.use(s);
+        else trySit(this);
       });
     }
   }
@@ -98,7 +100,6 @@ export class CottageScene extends WalkScene {
 
   use(spot) {
     if (spot.key === 'wardrobe') return this.session.clothes?.open('wardrobe');
-    if (spot.key === 'couch') { this.session.emote('♥'); return this.session.ui.toast?.('Comfy! Movie night?'); }
     if (spot.key === 'bed') { this.session.emote('zzz'); this.session.ui.toast?.('Cozy… a little nap never hurts.'); }
     else if (spot.key === 'fire') { this.session.emote('♥'); this.session.ui.toast?.('Toasty warm by the fire.'); }
     else this.session.letters?.open({ name: 'write' });

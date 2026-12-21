@@ -1,4 +1,5 @@
 import { WalkScene } from './WalkScene.js';
+import { trySit } from '../home/together.js';
 import { INTERIOR, buildInterior } from '../maps/interior.js';
 import { gridToCanvas, fishTexture, sparkleTexture, bubbleTexture, heartBubbleTexture } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
@@ -87,8 +88,10 @@ export class PetHouseScene extends WalkScene {
       this.keys[key].on('down', () => {
         if (this.session.typing || this.session.deco?.active) return;
         if (this.viewing) this.leaveAquarium();
+        else if (this.seat) trySit(this); // stand up
         else if (this.nearTank()) this.viewAquarium();
         else if (this.nearShrine()) this.useShrine();
+        else trySit(this);
       });
     }
     this.input.keyboard.addKey('ESC', false).on('down', () => { if (this.viewing) this.leaveAquarium(); });

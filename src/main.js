@@ -9,6 +9,7 @@ import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
 import { setupBackup } from './ui/backup.js';
 import { setupCloud } from './core/cloud.js';
+import { setupTree } from './home/ourtree.js';
 import { setupIntro } from './ui/intro.js';
 import { setupSounds } from './ui/sounds.js';
 import { setupLetters } from './ui/letters.js';
@@ -228,6 +229,7 @@ async function start(code) {
   setupShelter(session);
   setupBackup(session);
   setupCloud(session);
+  setupTree(session);
   setupSounds(session);
   setupLetters(session);
   setupHatchShow(session, eggCanvas);

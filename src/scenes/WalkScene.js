@@ -4,6 +4,7 @@ import { PIECES, pieceTexture } from '../maps/decor.js';
 import { FURNITURE, itemArt, placedOf, available } from '../home/furniture.js';
 import { hasHabitat } from '../core/catalog.js';
 import { openAnimalCard } from '../pets/cards.js';
+import { setupSeats, updateSeats, seatState, poseActor, standUp } from '../home/together.js';
 
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
 const INK = 0x4a3a4f, CREAM = 0xfff6ea, SHADOW = 0x3a2a5c;
@@ -51,6 +52,7 @@ export class WalkScene extends Phaser.Scene {
     });
     this.events.once('shutdown', off);
 
+    setupSeats(this);
     this.dirty = true;
     this.publish(true);
   }
@@ -61,7 +63,7 @@ export class WalkScene extends Phaser.Scene {
     const c = this.me.container;
     const sent = this.session.publish({
       scene: this.scene.key, x: Math.round(c.x), y: Math.round(c.y),
-      flip: this.me.sprite.flipX, moving: this.me.moving,
+      flip: this.me.sprite.flipX, moving: this.me.moving, sit: seatState(this),
       ...(this.extraState ? this.extraState() : {}),
     }, force);
     if (sent) this.dirty = false;
@@ -82,6 +84,7 @@ export class WalkScene extends Phaser.Scene {
       actor.target = { x: st.x, y: st.y };
       actor.moving = !!st.moving;
       actor.fish = st.fish || null;
+      actor.sit = st.sit || null;
       actor.sprite.setFlipX(!!st.flip);
       if (actor.name !== st.name) { actor.name = st.name; actor.label.setText(st.name || ''); }
       this.refreshLook(actor, st);
@@ -109,7 +112,7 @@ export class WalkScene extends Phaser.Scene {
     const label = this.uiText(look.name || '', 13, { backgroundColor: '#fff6ea', padding: { x: 4 / z, y: 1 / z } }).setOrigin(0.5, 1);
     const lift = sprite.height + 2; // the name sits just above the head
     const ui = this.add.container(x, y - lift, [label]).setDepth(UI_DEPTH);
-    return { container, sprite, label, ui, textures, lift, lookKey: lookKey(look), name: look.name, moving: false, target: null, bubbleObj: null };
+    return { container, sprite, label, ui, textures, lift, lookKey: lookKey(look), name: look.name, moving: false, target: null, bubbleObj: null, phase: Math.random() * 6 };
   }
 
   /** Swap an actor's textures if their look (character, hair, clothes) changed. */
@@ -164,6 +167,14 @@ export class WalkScene extends Phaser.Scene {
   moveMe(dt) {
     let { dx, dy } = this.inputDir();
     const c = this.me.container;
+    if (this.seat) {
+      // seated: moving (or tapping somewhere else) stands you up; a tap that sat you down doesn't
+      const fresh = performance.now() - this.seat.t < 350;
+      if (this.moveTarget && fresh) { this.moveTarget = null; this.path = null; }
+      if (!(dx || dy || this.moveTarget)) { this.me.moving = false; return { dx: 0, dy: 0 }; }
+      standUp(this);
+      return { dx: 0, dy: 0 };
+    }
     if (this.frozen) this.moveTarget = null;
     if (dx || dy) {
       this.moveTarget = null;
@@ -210,7 +221,10 @@ export class WalkScene extends Phaser.Scene {
       const stepFrame = a.moving && Math.floor(time / 140) % 2 === 1;
       a.sprite.setTexture(a.textures[stepFrame ? 1 : 0]);
       a.sprite.y = a.moving ? -Math.abs(Math.sin(time / 140 * Math.PI / 2)) : 0;
+      if (a === this.me) a.sit = seatState(this);
+      poseActor(a, time);
     }
+    updateSeats(this, time);
     this.publish();
     // Remember where you are, so a reload puts you back here.
     if (time > (this.nextPosSave || 0) && this.session.code) {
