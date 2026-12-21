@@ -43,13 +43,13 @@ export default {
     if (!m) return json({ error: 'not found' }, 404);
     if (req.method !== 'POST') return json({ error: 'use POST' }, 405);
     if (Number(req.headers.get('Content-Length') || 0) > MAX_BYTES) return json({ error: 'too big' }, 413);
-    const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase()));
+    const stub = env.WORLDS.get(env.WORLDS.idFromName(m[1].toUpperCase()));
     const res = await stub.fetch(new Request(`https://room/${m[2]}`, { method: 'POST', body: await req.text() }));
     return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', ...CORS } });
   },
 };
 
-export class Room {
+export class World {
   constructor(ctx) {
     this.ctx = ctx;
     this.save = null;
