@@ -11,7 +11,7 @@ and decorate a shared home together.
 - **Peer-to-peer.** [Trystero](https://github.com/dmotz/trystero) finds the other player through
   public Nostr relays, then your browsers talk directly over WebRTC. Each room holds 2 players and
   is protected by its room code.
-- **Phaser 3** draws the game. Pixel art is stored as text in `src/sprites.js`, so no image files are needed.
+- **Phaser 3** draws the game. Pixel art is stored as text in `src/art/sprites.js`, and the music is made live with Web Audio, so there are no image or sound files.
 
 ## Play
 
@@ -36,24 +36,31 @@ to check that the wallet syncs.
 Repo **Settings → Pages → Build and deployment → Deploy from a branch → `main` / root**.
 The game will be at `https://<your-user>.github.io/Slaiden/`.
 
-## Roadmap
+## What's in it
 
-1. ✅ Foundation: host/join by code, walk around together, emotes and chat
-   - ✅ Overworld valley (from `Slaiden overworld handoff.md`): 4× pixel art, y-sorting, shared day/night
-     lighting, Pet House door with zoom transition.
-   - ✅ Pet House interior at 7× (`src/interior.js`): egg shrine, pet beds, food counter, cat tree.
-2. Economy
-   - ✅ Shared save (`src/save.js`): coins, tokens, items, pets and furniture, saved in each browser and
-     merged when you reconnect, so progress made while playing alone is never lost. Rooms start with
-     100 coins, 3 tokens and Mochi. Keep using the same room code: the save belongs to it.
-   - ✅ Fishing (`src/fishing.js`): cast from the end of the dock, react to the bite, stop the marker in
-     the zone. 6 fish from Common to Legendary (Moonfish only at night), lost tokens, and a bonus for
-     fishing side by side (faster bites, rarer fish, double catches).
-   - ✅ Bag (`B`): sell fish for coins, or keep them.
-   - ✅ Aquarium in the Pet House (`src/aquarium.js`): kept fish swim in a big shared tank (16 fish).
-     Walk up and press Space to look closer; tap a fish to see who kept it and when.
-   - A shop
-3. Pets: eggs bought with tokens, rarities, traits, pets wandering the house
-4. Decorating: place furniture, comfort, pet happiness
-5. Adventures: turn-based battles with your pets
-6. Extras: pet errands while offline, daily together bonus
+- **Home:** a valley that starts bare, a cottage and a Pet House to decorate together, and a garden.
+- **Fishing:** pond, river and sea, each with its own fish and tank. Fill a tank to open the next water.
+- **Pets:** hatch eggs with tokens, build habitats to unlock more animals, care for them, take them
+  on adventures, or adopt from the animal shelter in town.
+- **Town:** Bramble's Tailor (clothes, accessories and a designer rail), Posy's Seeds, the Daily Games
+  board (five co-op puzzles a day) and the Village Requests board.
+- **Home Level:** shared XP from everything you do together, paced to take weeks, not hours.
+
+## Project layout
+
+```
+index.html          the page: HUD, menus and panels (GitHub Pages serves it from the root)
+styles/style.css    all styling
+docs/               design notes (the original overworld handoff)
+src/
+  main.js           start-up: profile, room, and wiring everything together
+  core/             networking, the shared save, session, catalog (prices, XP), day/night clock
+  scenes/           Phaser scenes: WalkScene (shared walking) and one per place
+  maps/             pixel-art builders for each place (valley, town, coast, cottage, Pet House)
+  art/              sprites (characters, pets, fish, clothes) and music
+  fishing/          fishing minigame, aquarium tanks, opening new waters
+  pets/             hatching, care, animal cards, buddies, shelter, adventures, Pet Book
+  home/             furniture, decorate mode, garden, the Shop
+  town/             clothes, village requests, daily/ (the five co-op games)
+  ui/               the bag and Home Level HUD
+```
