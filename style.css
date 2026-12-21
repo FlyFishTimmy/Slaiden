@@ -381,3 +381,18 @@ kbd { font-family: 'Pixelify Sans', monospace; background: #fff; border: 2px sol
 .lobby-tip { font-size: 13px; opacity: .75; margin: 2px 0 0; }
 .shop-rooms { margin-bottom: 4px; }
 body.decorating #game canvas { cursor: crosshair; }
+
+/* ---------- daily games ---------- */
+.dg-card { width: min(760px, calc(100vw - 24px)); }
+.dg-icon { font-size: 28px; width: 40px; text-align: center; flex: none; }
+.dg-row.owned { opacity: .8; }
+.dg-hud { font-size: 15px; min-height: 20px; text-align: center; }
+.dg-canvas { display: block; width: 100%; aspect-ratio: 240 / 150; image-rendering: pixelated; border-radius: 12px; border: 3px solid #4a3a4f; touch-action: none; background: #fff6ea; }
+.dg-hint { font-size: 14px; margin: 6px 0 0; text-align: center; min-height: 18px; }
+.dg-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.dg-btn { min-width: 160px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.dg-btn.held { transform: translateY(2px); filter: brightness(.92); }
+.dg-chat-box { border-top: 2px dashed #e8d6cf; padding-top: 6px; }
+.dg-chat-log { font-size: 13px; max-height: 64px; overflow-y: auto; opacity: .85; }
+.dg-chat { display: flex; gap: 6px; margin-top: 4px; }
+.dg-chat input { flex: 1; font: inherit; font-size: 14px; padding: 4px 8px; border: 2px solid #e8d6cf; border-radius: 8px; }

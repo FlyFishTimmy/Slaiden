@@ -4,6 +4,7 @@ import { CottageScene } from './CottageScene.js';
 import { TownScene } from './TownScene.js';
 import { setupClothes } from './clothes.js';
 import { setupDecorate } from './decorate.js';
+import { setupDailyGames } from './daily/daily.js';
 import { HAIR, SHIRT, STYLES, TOPS, drawToCanvas, playerPalette, playerRows } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
@@ -201,6 +202,7 @@ async function start(code) {
   const shop = setupShop(session);
   setupClothes(session);
   const deco = setupDecorate(session);
+  setupDailyGames(session);
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {

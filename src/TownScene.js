@@ -49,16 +49,19 @@ export class TownScene extends WalkScene {
       const prompt = this.makePrompt(k.label, k.at.x, k.at.y + 2, () => this.shop(k));
       return { ...k, img, tag, prompt };
     });
+    this.boardPrompt = this.makePrompt('Daily Games · Space to play', TOWN.BOARD.x, TOWN.BOARD.y - 32, () => this.session.daily?.open());
     this.exitPrompt = this.makePrompt('To the valley ↓', 148, 156, () => this.leave());
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
-      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt)) return;
+      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       const keeper = this.keepers.find((k) => Math.abs(wp.x - k.at.x) < 14 && wp.y > k.at.y - 20 && wp.y < k.at.y + 12);
       if (keeper) { this.walkPath(this.findPath({ x: keeper.at.x, y: keeper.at.y + 16 }, t.W, t.H)); this.wantsShop = keeper; return; }
       this.wantsShop = null;
+      if (Math.abs(wp.x - TOWN.BOARD.x) < 16 && wp.y > TOWN.BOARD.y - 30 && wp.y < TOWN.BOARD.y + 4) { this.walkPath(this.findPath({ x: TOWN.BOARD.x, y: TOWN.BOARD.y + 10 }, t.W, t.H)); this.wantsBoard = true; return; }
+      this.wantsBoard = false;
       this.walkPath(this.findPath({ x: Phaser.Math.Clamp(wp.x, 6, t.W - 6), y: Phaser.Math.Clamp(wp.y, 34, t.H - 1) }, t.W, t.H));
     });
     for (const key of ['SPACE', 'E']) {
@@ -66,6 +69,7 @@ export class TownScene extends WalkScene {
         if (this.session.typing) return;
         const k = this.nearKeeper();
         if (k) this.shop(k);
+        else if (this.nearBoard()) this.session.daily?.open();
       });
     }
   }
@@ -73,6 +77,11 @@ export class TownScene extends WalkScene {
   nearKeeper() {
     const c = this.me.container;
     return this.keepers.find((k) => Math.abs(c.x - k.at.x) < 16 && c.y > k.at.y && c.y < k.at.y + 26) || null;
+  }
+
+  nearBoard() {
+    const c = this.me.container, B = TOWN.BOARD;
+    return Math.abs(c.x - B.x) < 18 && c.y > B.y && c.y < B.y + 18;
   }
 
   shop(k) {
@@ -103,6 +112,8 @@ export class TownScene extends WalkScene {
     const near = this.nearKeeper();
     for (const k of this.keepers) k.prompt.setVisible(k === near);
     if (this.wantsShop && !this.moveTarget) { const k = this.wantsShop; this.wantsShop = null; if (this.nearKeeper() === k) this.shop(k); }
+    this.boardPrompt.setVisible(this.nearBoard());
+    if (this.wantsBoard && !this.moveTarget) { this.wantsBoard = false; if (this.nearBoard()) this.session.daily?.open(); }
     const c = this.me.container;
     this.exitPrompt.setVisible(c.y > 162 && Math.abs(c.x - 148) < 14);
     if (c.y >= TOWN.H - 3 && dy > 0) this.leave();

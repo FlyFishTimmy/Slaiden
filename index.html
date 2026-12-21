@@ -184,6 +184,7 @@
           <dl>
             <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
             <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
+            <dt>Daily Games</dt><dd>The noticeboard in town: five co-op games, each paying a reward once a day. Finish all five for a bonus</dd>
             <dt>Town</dt><dd>Up the stone stairs at the top of the valley: Bramble's Tailor sells clothes, Posy sells seeds</dd>
             <dt>Wardrobe</dt><dd>In the Cottage: change into any clothes you own</dd>
             <dt>Garden</dt><dd>Plant seeds from town in the plots by the cottage; they grow even while you're away</dd>
@@ -249,6 +250,28 @@
       </div>
       <div id="clothes-tabs" class="shop-tabs"></div>
       <div id="clothes-list" class="clothes-grid"></div>
+    </div>
+  </section>
+
+  <section id="dg-panel" class="modal" hidden>
+    <div class="card modal-card dg-card" role="dialog" aria-modal="true" aria-labelledby="dg-title">
+      <div class="modal-head">
+        <h2 id="dg-title">Daily Games</h2>
+        <span id="dg-role" class="shop-coins"></span>
+        <button type="button" id="dg-close" class="btn small" aria-label="Close games">Close</button>
+      </div>
+      <p id="dg-note" class="bag-aquarium"></p>
+      <div id="dg-list" class="bag-list"></div>
+      <div id="dg-stage" hidden>
+        <div id="dg-hud" class="dg-hud"></div>
+        <canvas id="dg-canvas" class="dg-canvas"></canvas>
+        <p id="dg-hint" class="dg-hint"></p>
+        <div id="dg-buttons" class="dg-buttons"></div>
+      </div>
+      <div class="dg-chat-box">
+        <div id="dg-chat-log" class="dg-chat-log"></div>
+        <form id="dg-chat" class="dg-chat"><input id="dg-chat-input" maxlength="60" autocomplete="off" placeholder="Talk to your partner…"><button type="submit" class="btn small">Send</button></form>
+      </div>
     </div>
   </section>
 

@@ -13,6 +13,7 @@ export const TOWN = {
   TAILOR: { x: 102, y: 94, door: { x: 72, y: 74, w: 16, h: 12 } },
   SEEDS: { x: 210, y: 94, door: { x: 224, y: 74, w: 16, h: 12 } },
   FOUNTAIN: { x: 156, y: 128 },
+  BOARD: { x: 232, y: 160 },           // the Daily Games board
 };
 
 export function buildTown() {
@@ -148,6 +149,16 @@ export function buildTown() {
     rect(cx - 8, by - 5, 16, 3, '#b57d4e'); rect(cx - 8, by - 5, 16, 1, '#d29d66'); rect(cx - 7, by - 2, 2, 2, '#5c3a27'); rect(cx + 5, by - 2, 2, 2, '#5c3a27');
   }, { x: cx - 8, y: by - 6, w: 16, h: 6 });
   bench(110, 120); bench(202, 120);
+  // the Daily Games noticeboard
+  const B = TOWN.BOARD;
+  add(B.y, () => shR(B.x - 13, B.y, 28, 2), () => {
+    rect(B.x - 12, B.y - 6, 3, 6, '#6b4430'); rect(B.x + 9, B.y - 6, 3, 6, '#6b4430');
+    rect(B.x - 15, B.y - 26, 30, 21, '#6b4430'); rect(B.x - 14, B.y - 25, 28, 19, '#d29d66');
+    rect(B.x - 16, B.y - 28, 32, 3, '#ff8fab'); rect(B.x - 16, B.y - 28, 32, 1, '#ffd6df');
+    // little notes pinned on it
+    for (const [nx, ny, c] of [[-11, -23, '#fff6ea'], [-3, -22, '#ffe27a'], [5, -24, '#b8e3d0'], [-9, -14, '#ffd6df'], [1, -13, '#fff6ea']]) { rect(B.x + nx, B.y + ny, 6, 7, c); px(B.x + nx + 3, B.y + ny, '#e0457b'); }
+    rect(B.x - 15, B.y - 6, 30, 1, '#8a5432');
+  }, { x: B.x - 13, y: B.y - 4, w: 26, h: 4 });
   // bunting between the shops
   for (let x = 128; x < 184; x++) { const sag = Math.round(Math.sin(((x - 128) / 56) * Math.PI) * 6); px(x, 50 + sag, '#5c4d61'); if ((x - 128) % 5 === 2) { const c = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'][((x - 128) / 5 | 0) % 4]; px(x, 51 + sag, c); px(x - 1, 51 + sag, c); px(x + 1, 51 + sag, c); px(x, 52 + sag, c); } }
 

@@ -34,5 +34,7 @@ export function connect(code, initialPlayer) {
     chat: room.makeAction('chat'),
     // The shared save (see save.js).
     save: room.makeAction('save'),
+    // Daily co-op games (see daily/).
+    game: room.makeAction('game'),
   };
 }
