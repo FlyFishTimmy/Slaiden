@@ -186,6 +186,7 @@
             <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
             <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
             <dt>Daily Games</dt><dd>The noticeboard in town: five co-op games, each paying a reward once a day. Finish all five for a bonus</dd>
+            <dt>Village Requests</dt><dd>The board by the stairs in town. Villagers ask for crops and fish you can already get. Deliver for coins, some XP and now and then a decoration. A new request comes 40 minutes after you fill one, and the board grows as your Home Level does</dd>
             <dt>Animal Shelter</dt><dd>In town, bottom left. A few named animals wait there every day, often with coats and extras you can't hatch. Read their notes and adopt one! Only animals whose habitats you've built come by</dd>
             <dt>Fish &amp; tanks</dt><dd>Keep one of every pond fish in the Pond tank to open the River (east of town), then fill the River tank to open the Sea. The 🐟 Fish Log in the Bag shows what's missing</dd>
             <dt>Town</dt><dd>Up the stone stairs at the top of the valley: Bramble's Tailor sells clothes, Posy sells seeds</dd>
@@ -286,6 +287,17 @@
       </div>
       <p class="bag-aquarium">Keep one of every fish in a tank to open the next water: Pond → River → Sea.</p>
       <div id="fishlog-list"></div>
+    </div>
+  </section>
+
+  <section id="orders-panel" class="modal" hidden>
+    <div class="card modal-card orders-card" role="dialog" aria-modal="true" aria-labelledby="orders-title">
+      <div class="modal-head">
+        <h2 id="orders-title">Village Requests</h2>
+        <button type="button" id="orders-close" class="btn small" aria-label="Close requests">Close</button>
+      </div>
+      <p id="orders-note" class="bag-aquarium"></p>
+      <div id="orders-list" class="orders-grid"></div>
     </div>
   </section>
 

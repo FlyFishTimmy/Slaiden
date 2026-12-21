@@ -51,6 +51,7 @@ export class TownScene extends WalkScene {
       const prompt = this.makePrompt(k.label, k.at.x, k.at.y + 2, () => this.shop(k));
       return { ...k, img, tag, prompt };
     });
+    this.requestsPrompt = this.makeDynamicPrompt(TOWN.REQUESTS.x, TOWN.REQUESTS.y - 44, () => this.session.requests?.open());
     this.boardPrompt = this.makePrompt('Daily Games · Space to play', TOWN.BOARD.x, TOWN.BOARD.y - 32, () => this.session.daily?.open());
     this.exitPrompt = this.makePrompt('To the valley ↓', 148, 156, () => this.leave());
     const SD = TOWN.SHELTER.door;
@@ -60,7 +61,7 @@ export class TownScene extends WalkScene {
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
-      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.eastPrompt.chip) || over.includes(this.shelterPrompt)) return;
+      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.requestsPrompt.chip) || over.includes(this.eastPrompt.chip) || over.includes(this.shelterPrompt)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       const keeper = this.keepers.find((k) => Math.abs(wp.x - k.at.x) < 14 && wp.y > k.at.y - 20 && wp.y < k.at.y + 12);
@@ -68,6 +69,9 @@ export class TownScene extends WalkScene {
       this.wantsShop = null;
       if (Math.abs(wp.x - TOWN.BOARD.x) < 16 && wp.y > TOWN.BOARD.y - 30 && wp.y < TOWN.BOARD.y + 4) { this.walkPath(this.findPath({ x: TOWN.BOARD.x, y: TOWN.BOARD.y + 10 }, t.W, t.H)); this.wantsBoard = true; return; }
       this.wantsBoard = false;
+      const RQ = TOWN.REQUESTS;
+      if (Math.abs(wp.x - RQ.x) < 18 && wp.y > RQ.y - 38 && wp.y < RQ.y + 4) { this.walkPath(this.findPath({ x: RQ.x, y: RQ.y + 10 }, t.W, t.H)); this.wantsRequests = true; return; }
+      this.wantsRequests = false;
       const SH = TOWN.SHELTER;
       if (wp.x > SH.x0 && wp.x < SH.x1 && wp.y > SH.top && wp.y < SH.bot + 4) { this.walkPath(this.findPath({ x: SH.door.x + SH.door.w / 2, y: SH.bot + 6 }, t.W, t.H)); this.wantsShelter = true; return; }
       this.wantsShelter = false;
@@ -79,6 +83,7 @@ export class TownScene extends WalkScene {
         const k = this.nearKeeper();
         if (k) this.shop(k);
         else if (this.nearBoard()) this.session.daily?.open();
+        else if (this.nearRequests()) this.session.requests?.open();
         else if (this.nearShelter()) this.enterShelter();
       });
     }
@@ -92,6 +97,11 @@ export class TownScene extends WalkScene {
   nearBoard() {
     const c = this.me.container, B = TOWN.BOARD;
     return Math.abs(c.x - B.x) < 18 && c.y > B.y && c.y < B.y + 18;
+  }
+
+  nearRequests() {
+    const c = this.me.container, R = TOWN.REQUESTS;
+    return Math.abs(c.x - R.x) < 18 && c.y > R.y && c.y < R.y + 18;
   }
 
   shop(k) {
@@ -150,6 +160,14 @@ export class TownScene extends WalkScene {
     for (const k of this.keepers) k.prompt.setVisible(k === near);
     if (this.wantsShop && !this.moveTarget) { const k = this.wantsShop; this.wantsShop = null; if (this.nearKeeper() === k) this.shop(k); }
     this.boardPrompt.setVisible(this.nearBoard());
+    const nearRq = this.nearRequests();
+    if (nearRq || time > (this.nextRqCheck || 0)) {
+      this.nextRqCheck = time + 1500;
+      const n = this.session.requests?.ready() || 0;
+      this.requestsPrompt.set(nearRq ? `Village Requests · Space to look${n ? ` · ${n} ready!` : ''}` : `✉ ${n} ready`);
+      this.requestsPrompt.chip.setVisible(nearRq || n > 0);
+    }
+    if (this.wantsRequests && !this.moveTarget) { this.wantsRequests = false; if (this.nearRequests()) this.session.requests?.open(); }
     this.shelterPrompt.setVisible(this.nearShelter());
     if (this.wantsShelter && !this.moveTarget) { this.wantsShelter = false; this.enterShelter(); }
     if (this.wantsBoard && !this.moveTarget) { this.wantsBoard = false; if (this.nearBoard()) this.session.daily?.open(); }

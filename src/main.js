@@ -6,11 +6,12 @@ import { CoastScene } from './CoastScene.js';
 import { AquaHouseScene } from './AquaHouseScene.js';
 import { ShelterScene } from './ShelterScene.js';
 import { setupShelter } from './shelter.js';
+import { setupRequests } from './quests.js';
 import { setupWaters } from './waters.js';
 import { setupClothes } from './clothes.js';
 import { setupDecorate } from './decorate.js';
 import { setupDailyGames } from './daily/daily.js';
-import { HAIR, SHIRT, STYLES, TOPS, drawToCanvas, playerPalette, playerRows } from './sprites.js';
+import { HAIR, SHIRT, STYLES, TOPS, drawToCanvas, playerPalette, playerRows, petCanvas, fishCanvas } from './sprites.js';
 import { connect, newRoomCode, normalizeCode } from './net.js';
 import { createSession } from './session.js';
 import { createStore } from './save.js';
@@ -22,7 +23,7 @@ import { setupProgress } from './progress.js';
 import { createMusic, TUNES } from './music.js';
 import { isNight } from './fishing.js';
 import { setupShop } from './shop.js';
-import { setupGarden } from './garden.js';
+import { setupGarden, cropCanvas } from './garden.js';
 import { setupAdventures } from './adventures.js';
 import { setupBook } from './book.js';
 
@@ -210,6 +211,7 @@ async function start(code) {
   setupDailyGames(session);
   setupWaters(session);
   setupShelter(session);
+  setupRequests(session, { pet: petCanvas, fish: fishCanvas, crop: cropCanvas });
   const trips = setupAdventures(session);
   document.querySelectorAll('.toolbar button').forEach((btn) => {
     btn.addEventListener('click', () => {

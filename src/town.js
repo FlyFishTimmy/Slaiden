@@ -14,6 +14,7 @@ export const TOWN = {
   SEEDS: { x: 210, y: 94, door: { x: 224, y: 74, w: 16, h: 12 } },
   FOUNTAIN: { x: 156, y: 128 },
   BOARD: { x: 232, y: 160 },           // the Daily Games board
+  REQUESTS: { x: 94, y: 164 },         // the Village Requests board
   SHELTER: { x0: 6, x1: 58, top: 126, bot: 174, door: { x: 26, y: 162, w: 12, h: 12 } }, // the animal shelter
   EAST: { x: 308, y0: 88, y1: 102 },  // the street out to the riverside
 };
@@ -161,6 +162,26 @@ export function buildTown() {
     for (const [nx, ny, c] of [[-11, -23, '#fff6ea'], [-3, -22, '#ffe27a'], [5, -24, '#b8e3d0'], [-9, -14, '#ffd6df'], [1, -13, '#fff6ea']]) { rect(B.x + nx, B.y + ny, 6, 7, c); px(B.x + nx + 3, B.y + ny, '#e0457b'); }
     rect(B.x - 15, B.y - 6, 30, 1, '#8a5432');
   }, { x: B.x - 13, y: B.y - 4, w: 26, h: 4 });
+  // the Village Requests board: a little roofed board with orders pinned on
+  const RQ = TOWN.REQUESTS;
+  add(RQ.y, () => shR(RQ.x - 15, RQ.y, 32, 2), () => {
+    const x = RQ.x, y = RQ.y;
+    rect(x - 13, y - 24, 3, 24, '#6b4430'); rect(x + 10, y - 24, 3, 24, '#6b4430');
+    rect(x - 12, y - 24, 1, 24, '#8a5a3c'); rect(x + 11, y - 24, 1, 24, '#8a5a3c');
+    // roof
+    for (let k = 0; k < 6; k++) rect(x - 17 + k, y - 34 + k, 34 - 2 * k, 1, k === 5 ? '#3f7f47' : k % 2 ? '#57a254' : '#7cc461');
+    for (let k = 0; k < 5; k++) rect(x - 12 + k * 2, y - 38 + k, 24 - k * 4, 1, '#7cc461');
+    rect(x - 17, y - 29, 34, 1, '#2e4a30'); rect(x - 13, y - 28, 26, 1, '#6b4430');
+    // the board
+    rect(x - 12, y - 27, 24, 19, '#8a5432'); rect(x - 11, y - 26, 22, 17, '#e8c88a');
+    for (let j = 0; j < 17; j += 4) rect(x - 11, y - 26 + j, 22, 1, '#d9b474');
+    // three orders with little pictures (a carrot, a fish, a strawberry)
+    const note = (nx, ny, c) => { rect(x + nx, y + ny, 6, 8, '#fff6ea'); rect(x + nx, y + ny + 7, 6, 1, '#e3d6c6'); px(x + nx + 2, y + ny - 1, '#e0457b'); px(x + nx + 3, y + ny - 1, '#e0457b'); rect(x + nx + 2, y + ny + 2, 2, 3, c); };
+    note(-9, -23, '#ff9f45'); note(-3, -21, '#5aa9e6'); note(3, -23, '#ff5a6e');
+    rect(x - 9, y - 13, 5, 1, '#c9a66a'); rect(x + 3, y - 13, 6, 1, '#c9a66a');
+    // a basket of goods by the post
+    rect(x + 13, y - 5, 7, 5, '#b8743c'); rect(x + 13, y - 5, 7, 1, '#d29d66'); px(x + 14, y - 6, '#ff9f45'); px(x + 16, y - 6, '#57a254'); px(x + 18, y - 6, '#ff5a6e'); px(x + 15, y - 7, '#ff9f45');
+  }, { x: RQ.x - 14, y: RQ.y - 4, w: 34, h: 4 });
   // ---------- the animal shelter (bottom left) ----------
   const SH = TOWN.SHELTER;
   add(SH.bot, () => shR(SH.x0 + 3, SH.bot, SH.x1 - SH.x0, 3), () => {
