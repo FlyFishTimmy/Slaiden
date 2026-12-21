@@ -37,12 +37,12 @@ export function payReward(store, game, by, day = todayKey()) {
   store.put('dailygames', `${day}:${game.id}`, { at: Date.now(), by });
   store.add('coins', game.reward.coins);
   store.add('tokens', game.reward.tokens);
-  gainXp(store, 40);
+  gainXp(store, 50);
   if (GAMES.every((g) => doneToday(store, g.id, day)) && !store.get('dailygames', `${day}:all`)) {
     store.put('dailygames', `${day}:all`, { at: Date.now() });
     store.add('coins', ALL_DONE_BONUS.coins);
     store.add('tokens', ALL_DONE_BONUS.tokens);
-    gainXp(store, 60);
+    gainXp(store, 100);
   }
   return true;
 }

@@ -42,12 +42,13 @@ export function keepFish(store, species, keeperName) {
     return { error: water === 'pond' ? 'The Pond tank is full! The Axolotl Grotto habitat adds room.' : `The ${tank} is full!` };
   }
   if (!store.spend(`fish_${species}`, 1)) return { error: 'No fish of that kind in the bag.' };
+  const isNew = missingFish(store, water).includes(species);
   const uid = `${deviceId().slice(0, 8)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   store.put('aquarium', uid, {
     species, keptBy: keeperName || 'Someone', day: clockLabel().date,
   });
-  gainXp(store, XP.keep);
-  return { id: uid };
+  gainXp(store, isNew ? XP.newKind : XP.keep);
+  return { id: uid, isNew };
 }
 
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };

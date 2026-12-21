@@ -82,8 +82,8 @@ export function setupShop(session) {
           art: itemPreview(id, 40), name: f.name, level: f.level, price: f.price,
           sub: n ? `You have ${n}${out ? ` (${out} to place)` : ''}.` : PLACES[f.place],
           onBuy: () => buy(f.price, f.name, () => {
+            if (!n) gainXp(store, XP.decor); // XP for each new kind of thing, not for piles of them
             store.add(`furn_${id}`, 1);
-            gainXp(store, XP.decor);
             placeNow(id);
           }),
         });

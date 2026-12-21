@@ -223,7 +223,7 @@ export class Fishing {
       else session.store.add(key, 1);
       if (this.wasLucky) session.ui.toast?.('Lucky streak! A fish you were missing bit at last ✨');
     }
-    gainXp(session.store, (XP.catch + (FISH[id] ? XP.catchBonus[FISH[id].rarity] : 5)) * (this.together ? 1.5 : 1));
+    gainXp(session.store, Math.round((XP.catch + (FISH[id] ? XP.catchBonus[FISH[id].rarity] : XP.token)) * (this.together ? 1.5 : 1)));
     showCatch(id, count, this.together, session);
     session.say(id === 'token' ? 'Found a token!' : `Caught ${count > 1 ? 'two' : 'a'} ${FISH[id].name}${count > 1 ? 's' : ''}!`);
     this.state = 'idle';

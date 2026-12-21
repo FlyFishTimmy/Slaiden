@@ -4,18 +4,56 @@
 // syncs to both of you and survives reloads.
 
 // ---------- Home Level ----------
-// XP to go from level L to L+1: 100, 150, 200, …
-export const xpToNext = (level) => 100 + 50 * (level - 1);
-export function levelFromXp(xp) {
+// XP to go from level L to L+1: 150, 330, 570, 870, 1230, … (a typical day of
+// playing together earns ~300–450 XP: Level 2 in the first session, Level 5
+// in about a week, Level 10 after a month or so).
+export const xpToNext = (level) => 150 + 150 * (level - 1) + 30 * (level - 1) ** 2;
+const oldXpToNext = (level) => 100 + 50 * (level - 1); // the first, much faster curve
+function levelOn(curve, xp) {
   let level = 1, floor = 0;
-  while (xp >= floor + xpToNext(level)) { floor += xpToNext(level); level++; }
-  return { level, into: xp - floor, need: xpToNext(level) };
+  while (xp >= floor + curve(level)) { floor += curve(level); level++; }
+  return { level, into: xp - floor, need: curve(level), floor };
+}
+export const levelFromXp = (xp) => { const { level, into, need } = levelOn(xpToNext, xp); return { level, into, need }; };
+
+/**
+ * Saves from before the slower curve keep their level: the XP they had is
+ * mapped once to the same level and progress on the new curve. The mapping is
+ * stored (not the counter changed), so both of you compute the same thing.
+ */
+export function migrateXp(store) {
+  if (store.get('flags', 'xp_v2')) return;
+  const base = store.balance('xp'), o = levelOn(oldXpToNext, base);
+  let start = 0;
+  for (let l = 1; l < o.level; l++) start += xpToNext(l);
+  start += Math.floor((o.into / o.need) * xpToNext(o.level));
+  store.put('flags', 'xp_v2', { base, start });
 }
 
+// Fishing pays mostly for discoveries (a new kind in a tank), not for grinding.
 export const XP = {
-  catch: 4, catchBonus: { Common: 0, Uncommon: 2, Rare: 5, Epic: 10, Legendary: 20 },
-  keep: 8, hatch: 40, build: 60, decor: 20, upgrade: 30, harvest: 6, trip: 20, daily: 30, feed: 3, pet: 1,
+  catch: 0, catchBonus: { Common: 0, Uncommon: 0, Rare: 1, Epic: 3, Legendary: 10 }, token: 1,
+  newKind: 30, keep: 0, hatch: 60, build: 80, decor: 15, upgrade: 40, harvest: 8, trip: 25, daily: 40, feed: 1, pet: 1,
 };
+
+// ---------- the fish market ----------
+// It pays full price for the first FISH_MARKET coins of fish each day (shared),
+// then a tenth: fishing stays worth it without flooding you with coins.
+export const FISH_MARKET = 300;
+export function fishPrice(store, value, n) {
+  const day = todayKey(), sold = store.get('market', day)?.coins || 0;
+  let pay = 0, left = Math.max(0, FISH_MARKET - sold);
+  for (let i = 0; i < n; i++) { if (left >= value) { pay += value; left -= value; } else { pay += Math.max(1, Math.round(value / 10)); left = 0; } }
+  return pay;
+}
+export function sellFish(store, id, value, n) {
+  if (!store.spend(`fish_${id}`, n)) return 0;
+  const pay = fishPrice(store, value, n), day = todayKey();
+  store.add('coins', pay);
+  store.put('market', day, { coins: (store.get('market', day)?.coins || 0) + Math.min(pay, value * n) });
+  return pay;
+}
+export const marketLeft = (store) => Math.max(0, FISH_MARKET - (store.get('market', todayKey())?.coins || 0));
 
 // ---------- habitats: they unlock which animals can hatch ----------
 export const STARTER_SPECIES = ['mochi', 'hamster', 'bun', 'pip'];
@@ -77,7 +115,7 @@ export const RARITY_BOOST = { Common: 1, Uncommon: 1.15, Rare: 1.3, Epic: 1.5, L
 export const EXCHANGE = { coins: 250, perDay: 3 };
 
 // ---------- helpers over the shared save ----------
-export const homeXp = (store) => store.balance('xp');
+export const homeXp = (store) => { const m = store.get('flags', 'xp_v2'); return m ? Math.max(0, m.start + store.balance('xp') - m.base) : store.balance('xp'); };
 export const homeLevel = (store) => levelFromXp(homeXp(store)).level;
 export const hasHabitat = (store, id) => !!store.get('habitats', id);
 export const hasDecor = (store, id) => !!store.get('decor', id);

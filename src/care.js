@@ -24,7 +24,7 @@ function addBond(session, petId, pts) {
   if (after > before) {
     const coins = 25 * after;
     store.add('coins', coins);
-    gainXp(store, 10 * after);
+    gainXp(store, 20 * after);
     session.ui.toast?.(`💖 ${pet.name} and you are closer than ever! Bond ♥${after} · +${coins} coins`);
   }
   return next;

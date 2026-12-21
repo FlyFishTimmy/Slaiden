@@ -28,7 +28,7 @@ export function checkTanks(store) {
     store.add('coins', r.coins);
     store.add('tokens', r.tokens);
     if (w === 'sea') store.add('furn_trophy', 1);
-    gainXp(store, 150);
+    gainXp(store, 250);
     done.push(w);
   }
   return done;

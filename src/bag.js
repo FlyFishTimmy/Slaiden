@@ -4,7 +4,7 @@
 import { FISH, RARITY_COLOR } from './fishing.js';
 import { fishCanvas } from './sprites.js';
 import { keepFish, aquariumFish, tankCapacity, waterOpen, missingFish } from './aquarium.js';
-import { CROPS, KIBBLE } from './catalog.js';
+import { CROPS, KIBBLE, sellFish, marketLeft, FISH_MARKET } from './catalog.js';
 import { WATERS, WATER_ORDER } from './fishing.js';
 import { cropCanvas } from './garden.js';
 import { openAnimalCard } from './cards.js';
@@ -16,9 +16,7 @@ export function setupBag(session) {
   const list = $('bag-list');
   const { store, ui } = session;
 
-  const sell = (id, n) => {
-    if (store.spend(`fish_${id}`, n)) store.add('coins', FISH[id].value * n);
-  };
+  const sell = (id, n) => sellFish(store, id, FISH[id].value, n);
 
   function render() {
     if (panel.hidden) return;
@@ -66,9 +64,9 @@ export function setupBag(session) {
       $('bag-sell-all').hidden = true;
       return;
     }
-    let total = 0;
+    let total = 0, left = marketLeft(store);
     for (const [id, f, n] of rows) {
-      total += f.value * n;
+      for (let i = 0; i < n; i++) { if (left >= f.value) { total += f.value; left -= f.value; } else { total += Math.max(1, Math.round(f.value / 10)); left = 0; } }
       const row = document.createElement('div');
       row.className = 'bag-row';
       const art = fishCanvas(id, 3);
@@ -103,6 +101,10 @@ export function setupBag(session) {
     const all = $('bag-sell-all');
     all.hidden = false;
     all.textContent = `Sell all fish · ${total} coins`;
+    const ml = marketLeft(store), note = document.createElement('p');
+    note.className = 'bag-sub';
+    note.textContent = ml > 0 ? `Fish market: pays full price for ${ml} more coins of fish today (${FISH_MARKET} a day), then a tenth.` : `Fish market: today's full-price buying is done (${FISH_MARKET} coins). Fish sell for a tenth until tomorrow, or keep them for the tanks!`;
+    list.append(note);
     all.onclick = () => { for (const [id, , n] of rows) sell(id, n); };
   }
 

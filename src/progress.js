@@ -4,7 +4,7 @@
 
 import { FURNITURE } from './furniture.js';
 import { CLOTHES } from './clothes.js';
-import { levelFromXp, homeXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp } from './catalog.js';
+import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp } from './catalog.js';
 import { EGGS } from './hatching.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +25,7 @@ export function unlocksAt(level) {
 
 export function setupProgress(session) {
   const { store } = session;
+  migrateXp(store);
   const key = `slaiden.level.${session.code}`;
   let seen = Number(localStorage.getItem(key)) || 0;
 
@@ -57,7 +58,7 @@ export function setupProgress(session) {
     };
     if (celebrate) list('Just unlocked', unlocksAt(level));
     list(`Coming at Level ${level + 1}`, unlocksAt(level + 1));
-    card.append(el('p', 'ac-fact', 'Earn XP by fishing, gardening, hatching, adventures, caring for pets and building. Playing together earns extra!'));
+    card.append(el('p', 'ac-fact', 'Earn XP from the Daily Games, finding new fish for the tanks, gardening, hatching, adventures, bonding with pets and building. Playing together earns extra!'));
     const ok = el('button', 'btn primary', celebrate ? 'Yay!' : 'Close');
     ok.type = 'button';
     ok.onclick = close;
