@@ -40,7 +40,7 @@ export function startTrip(session, petId, dest) {
   if (homeLevel(store) < t.level) return { error: `${t.name} unlocks at Home Level ${t.level}.` };
   const start = Date.now();
   store.put('trips', petId, { pet: petId, dest, start, dur: tripMs(dest, pet), by: session.profile.name || 'Someone' });
-  if (session.buddy?.id === petId) session.setBuddy?.(null);
+  session.dropBuddy?.(petId);
   return { ok: true };
 }
 

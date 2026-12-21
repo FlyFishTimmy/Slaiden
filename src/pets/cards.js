@@ -153,11 +153,11 @@ export function openAnimalCard(session, type, id, opts = {}) {
   const facts = visitor ? [data.note] : info.facts;
   for (const f of facts) body.append(el('div', 'ac-fact', f));
   // Pets: walk together, or send home.
-  if (type === 'pets' && !naming && session.setBuddy) {
+  if (type === 'pets' && !naming && session.walkWith) {
     const status = buddyStatus(session, id);
     const walk = el('button', status.mine ? 'btn small ac-walk' : 'btn small primary ac-walk', status.mine ? '🏠 Send home' : '🐾 Walk with me');
     walk.type = 'button';
-    walk.onclick = () => { session.setBuddy(status.mine ? null : id); close(); session.ui.toast?.(status.mine ? `${data.name || 'Your pet'} went home to the Pet House.` : `${data.name || 'Your pet'} is walking with you!`); };
+    walk.onclick = () => { if (!session.walkWith(id, !status.mine)) return; close(); session.ui.toast?.(status.mine ? `${data.name || 'Your pet'} went home to the Pet House.` : `${data.name || 'Your pet'} is walking with you!`); };
     body.append(el('div', 'ac-fact ac-status', status.text), walk);
   }
 

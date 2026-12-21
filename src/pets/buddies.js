@@ -1,6 +1,7 @@
-// Walking buddies: each of you picks one of your pets to walk with. Your pick
-// is part of your player state, so your partner sees it. A pet can only walk
-// with one person: if you both pick the same pet, the newest pick wins.
+// Walking buddies: each of you picks up to MAX_BUDDIES pets to walk with.
+// Your picks are part of your player state, so your partner sees them. A pet
+// can only walk with one person: if you both pick the same pet, the newest
+// pick wins.
 // Pets nobody is walking with stay home in the Pet House.
 
 import { PETS, petCanvas } from '../art/sprites.js';
@@ -9,6 +10,7 @@ import { openAnimalCard } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 const keyFor = (code) => `slaiden.buddy.${code}`;
+export const MAX_BUDDIES = 4;
 
 /** Pets you own (in the shared save) that the game knows how to draw. */
 export function ownedPets(store, { includeAway = false } = {}) {
@@ -16,19 +18,38 @@ export function ownedPets(store, { includeAway = false } = {}) {
   return store.list('pets').filter((p) => PETS[p.species] && (includeAway || !store.get('trips', p.id))).sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-/** Adds buddy state to the session: session.buddy = { id, since } or null. */
+/**
+ * Adds buddy state to the session: session.buddies = [{ id, since }].
+ * session.walkWith(id, on) adds or sends home one pet; session.buddy is the
+ * first one (older code and older partners' games read that).
+ */
 export function setupBuddies(session, code) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(keyFor(code)) || 'null'); } catch { /* ignore */ }
   // First visit: Mochi walks with you. since 0 means "default", so a real pick always beats it.
-  session.buddy = saved === null ? { id: 'mochi', since: 0 } : saved;
-  session.setBuddy = (id) => {
-    session.buddy = id ? { id, since: Date.now() } : { id: null, since: Date.now() };
-    try { localStorage.setItem(keyFor(code), JSON.stringify(session.buddy)); } catch { /* ignore */ }
+  let list = saved === null ? [{ id: 'mochi', since: 0 }] : Array.isArray(saved) ? saved : saved.id ? [saved] : [];
+  const save = () => {
+    session.buddies = list;
+    session.buddy = list[0] || { id: null, since: Date.now() };
+    try { localStorage.setItem(keyFor(code), JSON.stringify(list)); } catch { /* ignore */ }
+  };
+  save();
+  session.walkWith = (id, on = true) => {
+    list = list.filter((b) => b.id !== id);
+    if (on) {
+      if (list.length >= MAX_BUDDIES) { session.ui.toast?.(`You can walk with ${MAX_BUDDIES} pets at once. Send one home first!`); save(); return false; }
+      list.push({ id, since: Date.now() });
+    }
+    save();
     session.republish();
     session.emit({ type: 'buddy' });
+    return true;
   };
+  session.dropBuddy = (id) => { if (list.some((b) => b.id === id)) { list = list.filter((b) => b.id !== id); save(); session.republish(); session.emit({ type: 'buddy' }); } };
 }
+
+/** A player's walking picks from their state (a list, or one pick from an older game). */
+const picksOf = (st) => (Array.isArray(st?.buddies) ? st.buddies : st?.buddy ? [st.buddy] : []);
 
 /**
  * Who each pet is walking with right now: Map petId -> userId ('me' for you).
@@ -37,11 +58,10 @@ export function setupBuddies(session, code) {
 export function resolveBuddies(session) {
   const { store } = session;
   const claims = [];
-  const mine = session.buddy;
-  if (mine?.id) claims.push({ pet: mine.id, user: 'me', rank: session.selfId || '', since: mine.since || 0 });
+  const mine = session.buddies || [];
+  for (const b of mine) if (b?.id) claims.push({ pet: b.id, user: 'me', rank: session.selfId || '', since: b.since || 0 });
   for (const [uid, st] of session.remotes) {
-    const b = st.buddy;
-    if (b && typeof b.id === 'string' && Number.isFinite(b.since)) claims.push({ pet: b.id, user: uid, rank: uid, since: b.since });
+    for (const b of picksOf(st)) if (b && typeof b.id === 'string' && Number.isFinite(b.since)) claims.push({ pet: b.id, user: uid, rank: uid, since: b.since });
   }
   const walking = new Map();
   const best = new Map();
@@ -52,14 +72,13 @@ export function resolveBuddies(session) {
   }
   for (const [pet, c] of best) walking.set(pet, c.user);
 
-  // Lost your buddy to your partner's newer pick: drop the claim so it doesn't flip back later.
-  if (mine?.id && walking.has(mine.id) && walking.get(mine.id) !== 'me') {
-    const other = session.remotes.get(walking.get(mine.id));
-    const name = store.get('pets', mine.id)?.name || 'Your buddy';
-    session.buddy = { id: null, since: mine.since };
-    if (mine.since) session.ui.toast?.(`${name} went for a walk with ${other?.name || 'your partner'}.`);
-    session.republish();
-    session.emit({ type: 'buddy' });
+  // Lost a buddy to your partner's newer pick: drop the claim so it doesn't flip back later.
+  for (const b of mine) {
+    if (!b?.id || !walking.has(b.id) || walking.get(b.id) === 'me') continue;
+    const other = session.remotes.get(walking.get(b.id));
+    const name = store.get('pets', b.id)?.name || 'Your buddy';
+    if (b.since) session.ui.toast?.(`${name} went for a walk with ${other?.name || 'your partner'}.`);
+    session.dropBuddy?.(b.id);
   }
   return walking;
 }
@@ -109,14 +128,14 @@ export function setupPetsPanel(session) {
       btn.type = 'button';
       btn.className = status.mine ? 'btn small' : 'btn small primary';
       btn.textContent = status.mine ? 'Send home' : 'Walk with me';
-      btn.onclick = () => session.setBuddy(status.mine ? null : pet.id);
+      btn.onclick = () => session.walkWith(pet.id, !status.mine);
       row.append(artBtn, info, btn);
       list.append(row);
     }
     const note = $('pets-note');
     note.textContent = pets.length < 2
       ? 'Hatch more pets at the Egg Shrine to choose between them!'
-      : 'Your buddy follows you everywhere. The others hang out in the Pet House.';
+      : `Up to ${MAX_BUDDIES} buddies can follow you everywhere (you're walking with ${(session.buddies || []).length}). The others hang out in the Pet House.`;
     const away = session.store.list('trips').length;
     if (away) note.textContent += ` ${away} ${away === 1 ? 'pet is' : 'pets are'} off on an adventure.`;
   }

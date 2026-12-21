@@ -17,6 +17,9 @@ const UI_DEPTH = 9500; // name tags and bubbles sit above the lighting pass
  * Subclasses call setupWalk() in create() and updateWalk() in update(), and
  * implement free(x, y).
  */
+// Where walking buddies trot, behind you: [distance back, up/down].
+const FOLLOW_SLOTS = [[12, 2], [23, -4], [23, 8], [34, 2]];
+
 export class WalkScene extends Phaser.Scene {
   /**
    * The doorway to a house's extra rooms (home/rooms.js): drawn on a side
@@ -407,9 +410,11 @@ export class WalkScene extends Phaser.Scene {
 
   updateCompanions(time, dt) {
     const walking = resolveBuddies(this.session);
-    const keep = new Set();
+    const keep = new Set(), slots = new Map(); // each leader's pets trail in a little group
     ownedPets(this.session.store).forEach((pet, i) => {
       const who = walking.get(pet.id);
+      const slot = who ? (slots.get(who) || 0) : 0;
+      if (who) slots.set(who, slot + 1);
       const leader = who === 'me' ? this.me : who ? this.actors.get(who) : null;
       if (!leader && (who || !this.homeMover)) return; // walking somewhere else, or at home
       keep.add(pet.id);
@@ -429,7 +434,7 @@ export class WalkScene extends Phaser.Scene {
         this.makeAnimal(c.sprite, 'pets', pet.id, () => this.session.store.get('pets', pet.id)?.name);
         this.companions.set(pet.id, c);
       }
-      if (leader) this.followLeader(c, leader, time, dt);
+      if (leader) this.followLeader(c, leader, time, dt, slot);
       else this.homeMover(c, i, time, dt);
       const s = c.sprite;
       s.setDepth(s.y);
@@ -454,10 +459,11 @@ export class WalkScene extends Phaser.Scene {
   }
 
   /** Trots along just behind whoever it's walking with. */
-  followLeader(c, leader, time, dt) {
+  followLeader(c, leader, time, dt, slot = 0) {
     const m = c.sprite, L = leader.container;
     const side = leader.sprite.flipX ? 1 : -1; // stay behind them
-    const tx = L.x + side * 11, ty = L.y + 2;
+    const [ox, oy] = FOLLOW_SLOTS[slot % FOLLOW_SLOTS.length];
+    const tx = L.x + side * ox, ty = L.y + oy;
     const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy);
     if (d > 120) { m.setPosition(tx, ty); return; } // they came through a door
     if (d > 6) {
