@@ -808,7 +808,25 @@ export const TOPS = {
   heart_sweater: { color: '#ffd6df', pattern: 'heart', accent: '#e0457b' },
   sailor: { color: '#fffaf3', pattern: 'sailor', accent: '#3d4a8a' },
   star_sweater: { color: '#4b4290', pattern: 'star', accent: '#ffd27f' },
+  hoodie: { color: '#b8e3d0', pattern: 'hoodie', accent: '#fffaf3' },
+  flannel: { color: '#e0453f', pattern: 'plaid', accent: '#7a2a22' },
+  rainbow: { color: '#ff8fab', pattern: 'rainbow' },
+  cardigan: { color: '#ffd27f', pattern: 'cardigan', accent: '#fffaf3' },
+  polka: { color: '#8fb8ff', pattern: 'dots', accent: '#fffaf3' },
+  varsity: { color: '#3d4a8a', pattern: 'varsity', accent: '#fffaf3' },
+  raincoat: { color: '#ffd84a', pattern: 'raincoat', accent: '#e0a91a' },
+  ugly_sweater: { color: '#e0453f', pattern: 'xmas', accent: '#fffaf3' },
+  // designer pieces (fictional labels, see clothes.js)
+  monogram_cardi: { color: '#6b4430', pattern: 'monogram', accent: '#e8c88a' },
+  puffer: { color: '#1f1b2a', pattern: 'puffer', accent: '#4a4458' },
+  gala_gown: { color: '#c0607e', pattern: 'gown', accent: '#ffd27f' },
+  starlight_coat: { color: '#1f2a5c', pattern: 'couture', accent: '#ffd27f' },
+  cashmere: { color: '#f2e6d0', pattern: 'turtleneck', accent: '#e3d2b4' },
+  silk_shirt: { color: '#b8e3d0', pattern: 'silk', accent: '#fffaf3' },
 };
+// Rainbow rows and other multi-colour patterns use these.
+const RAINBOW = ['5', '6', '7', '8'];
+const EXTRA_COLORS = { 5: '#ff8fab', 6: '#ffd27f', 7: '#b8e3d0', 8: '#8fb8ff', 9: '#7cc461' };
 export const HATS = {
   beanie: { at: -1, rows: ['.....WW.....', '...ooBBoo...', '..oBBBBBBo..', '.oBBBBBBBBo.', '.oDDDDDDDDo.'], pal: { B: '#ff8fab', D: '#e0457b', W: '#fffaf3' } },
   flower_crown: { at: 0, rows: ['..FYGFYGFY..'], pal: { F: '#ff9fb2', Y: '#ffe27a', G: '#57a254' } },
@@ -816,6 +834,34 @@ export const HATS = {
   straw_hat: { at: -1, rows: ['...oooooo...', '..oSSSSSSo..', '..oRRRRRRo..', 'oSSSSSSSSSSo', '.oooooooooo.'], pal: { S: '#e8c88a', R: '#ff8fab' } },
   bunny_ears: { at: -4, rows: ['...oo..oo...', '..oWo..oWo..', '..oCo..oCo..', '..oCo..oCo..'], pal: { W: '#fffaf3', C: '#ffd6df' } },
   frog_hat: { at: -2, rows: ['.ooo....ooo.', '.oWEo..oEWo.', '..oGGGGGGo..', '.oGGGGGGGGo.', '.oGGGGGGGGo.', '.oGGGGGGGGo.'], pal: { G: '#7cc461', W: '#fffaf3', E: '#3b2d40' } },
+  cap: { at: -1, rows: ['....oooo....', '..ooCCCCoo..', '.oCCCWWCCCo.', 'oVVVVVVVVVVo'], pal: { C: '#ff6f7f', W: '#fffaf3', V: '#c0405a' } },
+  bucket_hat: { at: -1, rows: ['...oooooo...', '..oKKKKKKo..', '..oKKKKKKo..', 'oKKKKKKKKKKo', '.oooooooooo.'], pal: { K: '#e8c88a' } },
+  beret: { at: -1, rows: ['.......o....', '..ooooBooo..', '.oBBBBBBBBo.', '.oBBBBBBBBBo'], pal: { B: '#e0453f' } },
+  headphones: { at: 0, rows: ['...oHHHHo...', '..o......o..', '.o........o.', '.o........o.', 'oEo......oEo', 'oEo......oEo'], pal: { H: '#8fb8ff', E: '#ff8fab' } },
+  bear_ears: { at: -2, rows: ['.ooo....ooo.', 'oBIBo..oBIBo'], pal: { B: '#a8754a', I: '#ffd6df' } },
+  santa_hat: { at: -3, rows: ['.........oWW', '.....oooXoWW', '..ooXXXXXo..', '.oWWWWWWWWo.'], pal: { X: '#e0453f', W: '#ffffff' } },
+  chef_hat: { at: -4, rows: ['..oooooooo..', '.oWWWWWWWWo.', '.oWWWWWWWWo.', '..oWWWWWWo..', '..oSSSSSSo..'], pal: { W: '#ffffff', S: '#e3e6ee' } },
+  witch_hat: { at: -5, rows: ['......oo....', '.....oPPo...', '....oPPPo...', '....oPPPPo..', '...oGGGGGo..', 'oPPPPPPPPPPo'], pal: { P: '#5c3f8f', G: '#ffd27f' } },
+  // designer
+  velvet_beret: { at: -1, rows: ['.......o....', '..ooooVooo..', '.oVVVVVVVJVo', '.oVVVVVVVVVo'], pal: { V: '#7a1f3d', J: '#ffd27f' } },
+  tiara: { at: -2, rows: ['.....oo.....', '..o.oDDo.o..', '.oGoGGGGoGo.'], pal: { G: '#ffd27f', D: '#9fd8ff' } },
+  cloud_hat: { at: -1, rows: ['...oo.oo....', '..oWWoWWoo..', '.oWWWWWWWWo.', 'oWWWWWWWWWWo', '.oooooooooo.'], pal: { W: '#ffffff' } },
+  silk_scarf_hat: { at: 0, rows: ['..oQQQQQQo..', '.oQqQqQqQQo.', '.oQ......Qo.'], pal: { Q: '#ff9f45', q: '#fff6ea' } },
+};
+// Accessories: drawn on the face and neck. Rows are 0-based on the character
+// (before any hat rows): eyes on row 5, neck on row 8, chest on row 9.
+export const ACCS = {
+  round_glasses: { put: [[5, [2, 4, 5, 6, 7, 9], '1']], pal: { 1: '#4a3a4f' } },
+  sunglasses: { put: [[5, [2, 3, 4, 7, 8, 9], '2'], [5, [5, 6], '1']], pal: { 1: '#4a3a4f', 2: '#2a2433' } },
+  heart_shades: { put: [[5, [2, 3, 4, 7, 8, 9], '2'], [5, [5, 6], '1'], [4, [2, 4, 7, 9], '2']], pal: { 1: '#4a3a4f', 2: '#ff5a8a' } },
+  knit_scarf: { put: [[8, [2, 3, 4, 5, 6, 7, 8, 9], '3'], [9, [8], '3'], [10, [8], '4']], pal: { 3: '#e0453f', 4: '#fffaf3' } },
+  bowtie: { put: [[9, [4, 7], '3'], [9, [5, 6], '4']], pal: { 3: '#e0457b', 4: '#b8325e' } },
+  star_clip: { put: [[1, [8], '3'], [2, [7, 8, 9], '3'], [3, [8], '3']], pal: { 3: '#ffd27f' } },
+  // designer
+  pearls: { put: [[9, [3, 5, 7], '3'], [9, [4, 6, 8], '4']], pal: { 3: '#ffffff', 4: '#f2e6f0' } },
+  logo_shades: { put: [[5, [2, 3, 4, 7, 8, 9], '2'], [5, [5, 6], '1'], [4, [2, 3, 4, 7, 8, 9], '1']], pal: { 1: '#ffd27f', 2: '#1f1b2a' } },
+  silk_scarf: { put: [[8, [2, 3, 4, 5, 6, 7, 8, 9], '3'], [8, [3, 5, 7, 9], '4'], [9, [8], '3'], [10, [8], '4']], pal: { 3: '#ff9f45', 4: '#fff6ea' } },
+  gold_chain: { put: [[9, [3, 4, 5, 6, 7, 8], '3'], [10, [5], '3']], pal: { 3: '#ffd27f' } },
 };
 
 /** The look's top: falls back to the old outfit colour. */
@@ -842,10 +888,33 @@ export function dressRows(look, step = false) {
           case 'heart': return (rel === 0 && (x === 4 || x === 7)) || (rel === 1 && x >= 4 && x <= 7) || (rel === 2 && (x === 5 || x === 6)) ? 'a' : 't';
           case 'star': return (rel === 0 && (x === 5 || x === 6)) || (rel === 1 && x >= 4 && x <= 7) || (rel === 2 && (x === 5 || x === 6)) ? 'a' : 't';
           case 'sailor': return k === 0 && !girl ? (x === 5 || x === 6 ? 'w' : 'a') : (rel === 1 && (x === 5 || x === 6) ? 'R' : (k === 0 ? 'a' : 't'));
+          case 'hoodie': return k === 0 && (x === 4 || x === 7) ? 'a' : k === torso.length - 1 && x >= 4 && x <= 7 ? 'a' : 't';
+          case 'plaid': return (x + k) % 3 === 0 ? 'a' : x % 3 === 1 && k % 2 ? '9' : 't';
+          case 'rainbow': return RAINBOW[k % 4];
+          case 'cardigan': return x === 5 || x === 6 ? 'a' : (x === 4 && k % 2 === 0 ? 'w' : 't');
+          case 'dots': return (x + k * 2) % 3 === 0 ? 'a' : 't';
+          case 'varsity': return x <= 2 || x >= 9 ? 'a' : (rel === 0 && (x === 5 || x === 6) ? 'a' : 't');
+          case 'raincoat': return (x === 5 || x === 6) && k < torso.length - 1 ? 'a' : 't';
+          case 'xmas': return rel === 1 ? ((x % 2) ? 'a' : '9') : 't';
+          case 'monogram': return (x + k) % 2 === 0 ? 'a' : 't';
+          case 'puffer': return k % 2 ? 'a' : 't';
+          case 'gown': return k === 0 || (k === torso.length - 1 && x % 2 === 0) ? 'a' : 't';
+          case 'couture': return (x * 3 + k * 5) % 7 === 0 ? 'a' : (x * 5 + k * 3) % 11 === 0 ? 'w' : 't';
+          case 'turtleneck': return k === 0 && x >= 3 && x <= 8 ? 'a' : (k > 0 && x % 2 === 0 ? 'a' : 't');
+          case 'silk': return k === 0 && (x === 5 || x === 6) ? 'a' : (x === 4 || x === 7) && k > 0 ? 'w' : 't';
           default: return ch;
         }
       }).join('');
     });
+  }
+  const acc = ACCS[look.acc];
+  if (acc) {
+    for (const [y, xs, ch] of acc.put) {
+      if (!rows[y]) continue;
+      const r = [...rows[y]];
+      for (const x of xs) if (x >= 0 && x < r.length) r[x] = ch;
+      rows[y] = r.join('');
+    }
   }
   if (hat) {
     if (girl) rows = rows.map((r) => r.replace(/r/g, 'h')); // the bow comes off for a hat
@@ -865,11 +934,11 @@ export const playerRows = (look) => dressRows(look);
 
 export function playerPalette(look) {
   const top = topOf(look), hat = HATS[look.hat];
-  return { ...BASE, h: look.hair, t: top.color, a: top.accent || top.color, Y: '#ffe27a', R: '#e0457b', ...(hat ? hat.pal : {}) };
+  return { ...BASE, h: look.hair, t: top.color, a: top.accent || top.color, Y: '#ffe27a', R: '#e0457b', ...EXTRA_COLORS, ...(hat ? hat.pal : {}), ...(ACCS[look.acc]?.pal || {}) };
 }
 
 /** A string that changes whenever the look does. */
-export const lookKey = (look) => [look.style || 'boy', look.hair, look.top || look.shirt, look.hat || ''].join('|');
+export const lookKey = (look) => [look.style || 'boy', look.hair, look.top || look.shirt, look.hat || '', look.acc || ''].join('|');
 
 export function drawToCanvas(rows, pal, scale = 1) {
   const canvas = document.createElement('canvas');

@@ -31,12 +31,12 @@ const PROFILE_KEY = 'slaiden.profile';
 
 // ---------- profile ----------
 const profile = {
-  name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy', top: null, hat: null,
+  name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy', top: null, hat: null, acc: null,
   ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'),
 };
 // Starting clothes: the tee for your character (or the outfit colour you'd already picked).
 if (!TOPS[profile.top]) profile.top = Object.keys(TOPS).find((k) => TOPS[k].color === profile.shirt && k.startsWith('tee_')) || (profile.style === 'girl' ? 'tee_pink' : 'tee_blue');
-const saveProfile = (p = profile) => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: p.name, hair: p.hair, shirt: p.shirt, style: p.style, top: p.top, hat: p.hat }));
+const saveProfile = (p = profile) => localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: p.name, hair: p.hair, shirt: p.shirt, style: p.style, top: p.top, hat: p.hat, acc: p.acc }));
 
 function drawPreview() {
   const canvas = $('preview');
@@ -136,7 +136,7 @@ async function start(code) {
 
   let net;
   try {
-    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style, top: profile.top, hat: profile.hat, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
+    net = connect(code, { name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style, top: profile.top, hat: profile.hat, acc: profile.acc || null, scene: 'valley', x: 148, y: 134, flip: false, moving: false });
   } catch (err) {
     console.error(err);
     $('create').disabled = $('join').disabled = false;
