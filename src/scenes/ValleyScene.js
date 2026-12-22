@@ -12,6 +12,7 @@ import { placedOf } from '../home/furniture.js';
 import { trySit } from '../home/together.js';
 import { treeState, treeCanvas, waterTree, treeLabel, prizeText, STAGES } from '../home/ourtree.js';
 import { FOREST, buildForest, forestTreeArt } from '../maps/forest.js';
+import { addObservatory, OBS_SOLID, OBS_CLEAR } from '../home/observatory.js';
 import { SWINGS, CHOPS_PER_DAY, isFelled, chopsToday, fellTree } from '../home/woods.js';
 
 export const VALLEY_W = 312; // what fits on screen (the game's size)
@@ -33,6 +34,7 @@ const EXTRA_SOLIDS = [
   { x: TREE.x - 3, y: TREE.y - 3, w: 6, h: 3 }, // our tree's trunk
   { x: 26, y: 84, w: 64, h: 26 },   // cottage
   { x: 198, y: 92, w: 84, h: 26 },  // pet house
+  OBS_SOLID, // the old observatory's base
 ];
 // Places that must stay clear when decorating (doors, the dock, the stairs, the plots).
 const KEEP_CLEAR = [
@@ -41,6 +43,7 @@ const KEEP_CLEAR = [
   { x: 116, y: 140, w: 22, h: 40 },  // dock
   { x: 134, y: 24, w: 28, h: 32 },   // stairs to town
   { x: TREE.x - 14, y: TREE.y - 10, w: 28, h: 18 }, // our tree
+  OBS_CLEAR, // the old observatory
 ];
 const DOCK = { x: 120, y: 144, w: 14, h: 34 };
 const DOOR = { x: 228, y: 94, w: 24, h: 24 };      // the Pet House barn door (tap target)
@@ -103,6 +106,7 @@ export class ValleyScene extends WalkScene {
       terrainOk: (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h], [r.x + r.w / 2, r.y + r.h / 2]].every(([x, y]) => this.terrainFree(x, y)) && this.clearOfTrees(r),
     });
     this.setupPlots();
+    this.obs = addObservatory(this);
     const pond = w.pond;
     this.ambient = addAmbient(this, {
       area: { x: 10, y: 56, w: VALLEY_W - 20, h: VALLEY_H - 64 },
@@ -115,12 +119,14 @@ export class ValleyScene extends WalkScene {
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return; // decorating: the tap places things
       if (over.includes(this.townPrompt)) return;
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || over.includes(this.treePrompt.chip) || over.includes(this.seatPrompt?.chip) || over.includes(this.chopPrompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || over.includes(this.treePrompt.chip) || over.includes(this.seatPrompt?.chip) || over.includes(this.chopPrompt.chip) || over.includes(this.obs.prompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
       this.wantsTree = false;
       this.wantsChop = null;
+      this.obs.cancel();
       { const t = cam.getWorldPoint(p.x, p.y); if (inRect(t.x, t.y, TREE_TAP)) return this.walkToTree(); }
+      { const t = cam.getWorldPoint(p.x, p.y); if (this.obs.tap(t.x, t.y)) return; }
       { const t = cam.getWorldPoint(p.x, p.y), ft = this.forestTreeAt(t.x, t.y); if (ft) return this.walkToChop(ft); }
       const wp = cam.getWorldPoint(p.x, p.y);
       if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
@@ -157,6 +163,7 @@ export class ValleyScene extends WalkScene {
         else if (this.fishing.active || this.atDock()) this.fishing.press();
         else if (this.nearPlot() >= 0) this.usePlot(this.nearPlot());
         else if (this.nearTree()) this.waterOurTree();
+        else if (this.obs.near()) this.obs.use();
         else if (this.nearForestTree()) this.swingAt(this.nearForestTree());
         else trySit(this);
       });
@@ -527,6 +534,11 @@ export class ValleyScene extends WalkScene {
     this.updatePlots(time);
     this.updateTree();
     this.updateWoods(time);
+    this.obs.update();
+    { // in the woods the camera keeps you nearer the middle, so the far end (the observatory) comes into view
+      const dz = this.me.container.x > VALLEY_W ? VALLEY_W * 0.3 : VALLEY_W * 0.8;
+      if (dz !== this.deadzoneW) { this.deadzoneW = dz; this.cameras.main.setDeadzone(dz, VALLEY_H); }
+    }
     this.ambient(time, Math.min(delta, 100) / 1000);
     if (this.me.moving && this.fishing.active) this.fishing.cancel();
     this.fishing.update(time);

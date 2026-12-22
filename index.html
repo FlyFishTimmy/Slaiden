@@ -183,6 +183,9 @@
           </dl>
           <h4>Together</h4>
           <dl>
+            <dt>The Old Observatory</dt><dd>At the far end of the Whispering Woods. Restore it together in five stages (from Home Level 5: coins, wood and big milestones). Restored, look through the telescope together once a day: each look adds a star to your sky, and finished constellations give rewards</dd>
+            <dt>Adventures</dt><dd>A few pets can be out at once (more at higher Home Levels). The first five trips back each day bring the best treasure</dd>
+            <dt>Market</dt><dd>Fish and crops sell at full price up to 400 coins a day (shared), then for a tenth. Village requests in town always pay well</dd>
             <dt>Our Tree</dt><dd>In the valley. Both water it with <kbd>Space</kbd> on the same day and it grows a step; it gives a reward at each new stage</dd>
             <dt><kbd>Space</kbd> by a seat</dt><dd>Sit on benches, the couch, chairs, the picnic blanket, the swings or by a campfire. Move to stand up</dd>
             <dt>Bubble bath, tea for two</dt><dd>The bathtub and the tea table in the new rooms are seats for two as well</dd>
@@ -258,6 +261,28 @@
       <div id="shop-tabs" class="shop-tabs" role="tablist"></div>
       <p id="shop-note" class="bag-aquarium"></p>
       <div id="shop-list" class="bag-list"></div>
+    </div>
+  </section>
+
+  <section id="obs-panel" class="modal" hidden>
+    <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="obs-title">
+      <div class="modal-head">
+        <h2 id="obs-title">🔭 The Old Observatory</h2>
+        <button type="button" id="obs-close" class="btn small" aria-label="Close observatory">Close</button>
+      </div>
+      <div id="obs-body" class="bag-list"></div>
+    </div>
+  </section>
+
+  <section id="sky" class="modal" hidden>
+    <div class="card modal-card sky-card" role="dialog" aria-modal="true" aria-labelledby="sky-title">
+      <div class="modal-head">
+        <h2 id="sky-title">✦ Our sky</h2>
+        <button type="button" id="sky-close" class="btn small" aria-label="Close the sky">Close</button>
+      </div>
+      <canvas id="sky-canvas" width="160" height="90" aria-label="Your stars"></canvas>
+      <p id="sky-caption" class="bag-sub"></p>
+      <div id="sky-list" class="sky-list"></div>
     </div>
   </section>
 

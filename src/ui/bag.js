@@ -4,7 +4,7 @@
 import { FISH, RARITY_COLOR } from '../fishing/fishing.js';
 import { fishCanvas } from '../art/sprites.js';
 import { keepFish, aquariumFish, tankCapacity, waterOpen, missingFish } from '../fishing/aquarium.js';
-import { CROPS, KIBBLE, sellFish, marketLeft, FISH_MARKET } from '../core/catalog.js';
+import { CROPS, KIBBLE, sellFish, sellGoods, marketLeft, MARKET } from '../core/catalog.js';
 import { WATERS, WATER_ORDER } from '../fishing/fishing.js';
 import { cropCanvas } from '../home/garden.js';
 import { openAnimalCard } from '../pets/cards.js';
@@ -39,7 +39,7 @@ export function setupBag(session) {
       name.textContent = `${x.name} × ${x.n}`;
       const sub = document.createElement('div');
       sub.className = 'bag-sub';
-      sub.textContent = x.wood ? 'For building new rooms (the doorway in the cottage or the Pet House)' : x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each · or feed a pet from their card` : 'Pet food · feed a pet from their card';
+      sub.textContent = x.wood ? 'For building new rooms (the doorway in the cottage or the Pet House)' : x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each at the market · or feed a pet, or bring to a village request` : 'Pet food · feed a pet from their card';
       info.append(name, sub);
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
@@ -48,7 +48,7 @@ export function setupBag(session) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
-        b.onclick = () => session.atomic(() => { if (store.spend(x.key, k)) store.add('coins', x.value * k); });
+        b.onclick = () => session.atomic(() => sellGoods(store, x.key, x.value, k));
         btns.append(b);
       }
       const art = x.art();
@@ -57,6 +57,7 @@ export function setupBag(session) {
       list.append(row);
     }
     if (!rows.length) {
+      if (extras.some((x) => x.value)) list.append(marketNote());
       if (extras.length) { $('bag-sell-all').hidden = true; return; }
       const empty = document.createElement('p');
       empty.className = 'bag-empty';
@@ -102,11 +103,15 @@ export function setupBag(session) {
     const all = $('bag-sell-all');
     all.hidden = false;
     all.textContent = `Sell all fish · ${total} coins`;
+    list.append(marketNote());
+    all.onclick = () => session.atomic(() => { for (const [id, , n] of rows) sellFish(store, id, FISH[id].value, n); });
+  }
+
+  function marketNote() {
     const ml = marketLeft(store), note = document.createElement('p');
     note.className = 'bag-sub';
-    note.textContent = ml > 0 ? `Fish market: pays full price for ${ml} more coins of fish today (${FISH_MARKET} a day), then a tenth.` : `Fish market: today's full-price buying is done (${FISH_MARKET} coins). Fish sell for a tenth until tomorrow, or keep them for the tanks!`;
-    list.append(note);
-    all.onclick = () => session.atomic(() => { for (const [id, , n] of rows) sellFish(store, id, FISH[id].value, n); });
+    note.textContent = ml > 0 ? `Market: pays full price for ${ml} more coins of fish and crops today (${MARKET} a day), then a tenth.` : `Market: today's full-price buying is done (${MARKET} coins). Things sell for a tenth until tomorrow. Village requests in town still pay well!`;
+    return note;
   }
 
   store.onChange(render);

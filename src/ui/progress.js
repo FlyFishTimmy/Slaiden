@@ -6,6 +6,7 @@ import { FURNITURE } from '../home/furniture.js';
 import { CLOTHES } from '../town/clothes.js';
 import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp } from '../core/catalog.js';
 import { EGGS } from '../pets/hatching.js';
+import { BUILD } from '../home/observatory.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,6 +21,8 @@ export function unlocksAt(level) {
   for (const g of GARDEN) if (g.level === level) out.push('🌱 More garden plots');
   for (const c of Object.values(CROPS)) if (c.level === level && level > 1) out.push(`🌾 ${c.name} seeds`);
   for (const t of Object.values(TRIPS)) if (t.level === level && level > 1) out.push(`🧭 ${t.name} adventures`);
+  if (level === 5 || level === 8) out.push('🧭 One more pet can go on adventures at once');
+  for (const b of BUILD) if (b.level === level) out.push(`🔭 The Old Observatory: ${b.name} (in the Whispering Woods)`);
   return out;
 }
 

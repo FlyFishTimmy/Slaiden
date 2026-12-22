@@ -1,8 +1,17 @@
 // Pet adventures: send a pet on a timed trip, collect coins (and maybe tokens
 // or crops) when they're back. Trips run on real time, so they continue while
 // you're offline. Rarer pets bring back more; traits help too.
+//
+// Pacing: only a few pets can be out at once (more as your Home Level grows),
+// and the first TRIPS_FULL trips back each day bring full treasure; after that
+// pets bring back a third (they're tired!). Without this a big family of pets
+// on long trips made tens of thousands of coins a day.
 
-import { TRIPS, RARITY_BOOST, CROPS, homeLevel, gainXp, XP, bondHearts } from '../core/catalog.js';
+import { TRIPS, RARITY_BOOST, CROPS, homeLevel, gainXp, XP, bondHearts, todayKey } from '../core/catalog.js';
+
+export const TRIPS_FULL = 5;
+export const tripSlots = (level) => (level >= 8 ? 4 : level >= 5 ? 3 : 2);
+export const tripsToday = (store) => store.get('tripday', todayKey())?.n || 0;
 import { PETS, petCanvas } from '../art/sprites.js';
 import { ownedPets } from './buddies.js';
 import { rng, formatLeft } from './hatching.js';
@@ -38,6 +47,8 @@ export function startTrip(session, petId, dest) {
   if (!pet) return { error: 'That pet is not here.' };
   if (store.get('trips', petId)) return { error: `${pet.name} is already on an adventure.` };
   if (homeLevel(store) < t.level) return { error: `${t.name} unlocks at Home Level ${t.level}.` };
+  const slots = tripSlots(homeLevel(store));
+  if (store.list('trips').length >= slots) return { error: `${slots} pets can explore at once. Wait for one to come home first!` };
   const start = Date.now();
   store.put('trips', petId, { pet: petId, dest, start, dur: tripMs(dest, pet), by: session.profile.name || 'Someone' });
   session.dropBuddy?.(petId);
@@ -48,7 +59,9 @@ export function collectTrip(session, petId) {
   const { store } = session, trip = store.get('trips', petId);
   if (!trip || Date.now() < trip.start + trip.dur) return null;
   const pet = store.get('pets', petId);
-  const loot = tripLoot(trip, pet);
+  const loot = tripLoot(trip, pet), day = todayKey(), done = tripsToday(store);
+  if (done >= TRIPS_FULL) { loot.coins = Math.ceil(loot.coins / 3); loot.tokens = 0; loot.tired = true; }
+  store.put('tripday', day, { n: done + 1 });
   store.remove('trips', petId);
   store.add('coins', loot.coins);
   if (loot.tokens) store.add('tokens', loot.tokens);
@@ -72,9 +85,11 @@ export function setupAdventures(session) {
     const level = homeLevel(store), now = Date.now();
 
     // Pets that are away.
-    const trips = store.list('trips');
+    const trips = store.list('trips'), slots = tripSlots(level), full = trips.length >= slots;
+    const fullLeft = Math.max(0, TRIPS_FULL - tripsToday(store));
+    list.append(el('p', 'bag-aquarium', `${slots} pets can explore at once${slots < 4 ? ' (more at higher Home Levels)' : ''}. ${fullLeft ? `${fullLeft} more trip${fullLeft > 1 ? 's' : ''} today bring${fullLeft > 1 ? '' : 's'} back full treasure.` : 'Today\u2019s big treasure is found; trips still bring back a little.'}`));
     if (trips.length) {
-      list.append(el('h3', 'help-title', 'Out exploring'));
+      list.append(el('h3', 'help-title', `Out exploring · ${trips.length} / ${slots}`));
       for (const trip of trips) {
         const pet = store.get('pets', trip.id);
         const left = trip.start + trip.dur - now;
@@ -87,7 +102,7 @@ export function setupAdventures(session) {
         b.disabled = left > 0;
         b.onclick = () => {
           const got = collectTrip(session, trip.id);
-          if (got) ui.toast?.(`${got.pet?.name || 'Your pet'} brought back ${lootText(got)}!`);
+          if (got) ui.toast?.(`${got.pet?.name || 'Your pet'} brought back ${lootText(got)}!${got.tired ? ' (A small haul: the best treasure is found on the first trips of the day.)' : ''}`);
           render();
         };
         r.append(info, b);
@@ -119,8 +134,9 @@ export function setupAdventures(session) {
       const good = (pet.traits || []).filter((x) => ['Brave', 'Curious', 'Zoomies', 'Foodie', 'Sunny'].includes(x));
       info.append(el('div', 'bag-name', `${pet.name || PETS[pet.species].name} · ${pet.rarity}`),
         el('div', 'bag-sub', `${formatLeft(tripMs(dest, pet))}${good.length ? ` · ${good.join(', ')} helps!` : ''}`));
-      const b = el('button', 'btn small primary', 'Send');
+      const b = el('button', 'btn small primary', full ? 'Full' : 'Send');
       b.type = 'button';
+      b.disabled = full;
       b.onclick = () => {
         const res = startTrip(session, pet.id, dest);
         if (res.error) return ui.toast?.(res.error);

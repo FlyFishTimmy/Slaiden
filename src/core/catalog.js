@@ -36,24 +36,29 @@ export const XP = {
   newKind: 30, keep: 0, hatch: 60, build: 80, decor: 15, upgrade: 40, harvest: 8, trip: 25, daily: 40, feed: 1, pet: 1,
 };
 
-// ---------- the fish market ----------
-// It pays full price for the first FISH_MARKET coins of fish each day (shared),
-// then a tenth: fishing stays worth it without flooding you with coins.
-export const FISH_MARKET = 300;
+// ---------- the market (fish and crops) ----------
+// It pays full price for the first MARKET coins of fish and crops each day
+// (shared), then a tenth: fishing and gardening stay worth it without
+// flooding you with coins (crops used to sell without a limit, which made
+// replanting endless money). Village requests are the other way to cash in.
+export const MARKET = 400;
+export const FISH_MARKET = MARKET;
 export function fishPrice(store, value, n) {
   const day = todayKey(), sold = store.get('market', day)?.coins || 0;
-  let pay = 0, left = Math.max(0, FISH_MARKET - sold);
+  let pay = 0, left = Math.max(0, MARKET - sold);
   for (let i = 0; i < n; i++) { if (left >= value) { pay += value; left -= value; } else { pay += Math.max(1, Math.round(value / 10)); left = 0; } }
   return pay;
 }
-export function sellFish(store, id, value, n) {
-  if (!store.spend(`fish_${id}`, n)) return 0;
+export const sellFish = (store, id, value, n) => sellGoods(store, `fish_${id}`, value, n);
+/** Sells n of a counter (a fish or a crop) at the market. Returns the coins paid. */
+export function sellGoods(store, key, value, n) {
+  if (!store.spend(key, n)) return 0;
   const pay = fishPrice(store, value, n), day = todayKey();
   store.add('coins', pay);
   store.put('market', day, { coins: (store.get('market', day)?.coins || 0) + Math.min(pay, value * n) });
   return pay;
 }
-export const marketLeft = (store) => Math.max(0, FISH_MARKET - (store.get('market', todayKey())?.coins || 0));
+export const marketLeft = (store) => Math.max(0, MARKET - (store.get('market', todayKey())?.coins || 0));
 
 // ---------- habitats: they unlock which animals can hatch ----------
 export const STARTER_SPECIES = ['mochi', 'hamster', 'bun', 'pip'];

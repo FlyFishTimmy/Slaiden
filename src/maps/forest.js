@@ -4,7 +4,8 @@
 // floor is a little wilder, and every choppable tree is its own sprite.
 // Deterministic, so both screens get the same woods.
 
-export const FOREST = { X0: 312, W: 200, H: 192, EDGE: 14 }; // starts where the valley ends; EDGE = the wild tree wall on the far right
+export const FOREST = { X0: 312, W: 300, H: 192, EDGE: 14, TREES: 186, OBS: 228 }; // starts where the valley ends; EDGE = the wild tree wall on the far right;
+// choppable trees stop at TREES, leaving a clearing at the far end for the old observatory (home/observatory.js)
 
 function rng(seed) {
   let s = seed;
@@ -79,9 +80,19 @@ export function buildForest() {
   for (let gy = 0; gy < 6; gy++) {
     for (let gx = 0; gx < 7; gx++) {
       const x = 22 + gx * 25 + ri(-5, 5) + (gy % 2 ? 10 : 0), y = 66 + gy * 22 + ri(-4, 4);
-      if (x > W - EDGE - 10 || y > H - 4) continue;
+      if (x > FOREST.TREES - 10 || y > H - 4) continue;
       trees.push({ id: `t${id++}`, x: x + X0, y, kind: KINDS[ri(0, 3)] });
     }
+  }
+  // the clearing: an old flagstone path from the woods to the observatory's steps
+  const OX = FOREST.OBS, OY = 100;
+  for (let x = FOREST.TREES - 6; x < OX + 6; x++) {
+    const y0 = OY + 8 + Math.round(3 * Math.sin(x / 9));
+    for (let y = y0 - 3; y <= y0 + 3; y++) if ((x + y * 3) % 7 && rnd() < 0.85) px(x, y, (x * 5 + y) % 4 ? '#d9cbb8' : '#c4b6a6');
+  }
+  for (let y = OY - 2; y < OY + 12; y++) for (let x = OX - 26; x <= OX + 26; x++) {
+    const d = ((x - OX) / 30) ** 2 + ((y - OY - 4) / 10) ** 2;
+    if (d < 1 && rnd() < 0.5) px(x, y, '#a7dc7f');
   }
   return { W, H, ground: G, trees };
 }

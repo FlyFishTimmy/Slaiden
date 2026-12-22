@@ -576,3 +576,16 @@ body.cinema-hatch #hud { opacity: 0; }
 /* a pet's home, on its card (pets/homes.js) */
 .ac-home { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ac-home-pick { font: inherit; font-weight: 800; padding: 3px 6px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); }
+
+/* the old observatory */
+.obs-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.obs-steps span { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #f3e9e2; color: #8a7a86; }
+.obs-steps span.now { background: #ffe1ea; color: #4a3a4f; font-weight: 700; }
+.obs-steps span.done { background: #d8f1e6; color: #3c7a5c; }
+.obs-needs { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 3px; font-size: 14px; }
+.obs-needs li { color: #8a7a86; }
+.obs-needs li.ok { color: #3c7a5c; }
+.sky-card { max-width: 720px; }
+#sky-canvas { width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; border-radius: 10px; display: block; background: #120f2e; }
+.sky-list { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: #8a7a86; margin-top: 4px; }
+.sky-list .done { color: #b08a2a; font-weight: 700; }
