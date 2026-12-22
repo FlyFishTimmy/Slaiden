@@ -57,7 +57,7 @@ export function setupGoals(session) {
 
   function render() {
     const left = GOALS.filter((g) => !g.done(store));
-    const ready = !!localStorage.getItem(`slaiden.intro.${code}`) && $('intro-card').hidden && $('intro').hidden;
+    const ready = (!!localStorage.getItem(`slaiden.intro.${code}`) || !!session.player?.get()?.introSeen) && $('intro-card').hidden && $('intro').hidden;
     const show = ready && left.length && !store.get('goals', 'all');
     const nextSig = `${show}|${open}|${left.map((g) => g.id).join()}`;
     if (nextSig === sig) return;

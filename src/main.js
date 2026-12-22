@@ -12,6 +12,7 @@ import { setupCloud } from './core/cloud.js';
 import { setupTree } from './home/ourtree.js';
 import { setupIntro } from './ui/intro.js';
 import { setupGoals } from './ui/goals.js';
+import { choosePlayer } from './ui/players.js';
 import { setupSounds } from './ui/sounds.js';
 import { setupLetters } from './ui/letters.js';
 import { setupHatchShow } from './pets/hatchshow.js';
@@ -95,6 +96,12 @@ const params = new URLSearchParams(location.search);
 $('name').value = profile.name;
 $('name').addEventListener('input', (e) => { profile.name = e.target.value.trim(); saveProfile(); });
 if (params.get('room')) $('code').value = normalizeCode(params.get('room'));
+// Sent back to choose who you are (that player was already on): go straight to the choice.
+if (params.get('room') && sessionStorage.getItem('slaiden.repick') === normalizeCode(params.get('room'))) {
+  sessionStorage.removeItem('slaiden.repick');
+  profile.name = '';
+  setTimeout(() => start(normalizeCode(params.get('room'))), 0);
+}
 document.querySelectorAll('#style-picker button').forEach((btn) => btn.addEventListener('click', () => {
   profile.style = STYLES.includes(btn.dataset.style) ? btn.dataset.style : 'boy';
   if (profile.top === 'tee_blue' || profile.top === 'tee_pink') profile.top = profile.style === 'girl' ? 'tee_pink' : 'tee_blue';
@@ -119,13 +126,14 @@ if (lastRoom && !params.get('room')) {
 }
 let confirmNew = false;
 $('create').addEventListener('click', () => {
+  if (!profile.name) { $('name').focus(); return showError('Pick a name first.'); }
   // Already have a world? Starting a new room is a fresh, empty world, so make sure that's what you want.
   if (lastRoom && !confirmNew) {
     confirmNew = true;
     $('create').textContent = 'Yes, start a brand-new world';
     return showError(`A new room starts from scratch. Your world is in ${lastRoom}: use Continue to go back to it.`);
   }
-  start(newRoomCode());
+  start(newRoomCode(), { fresh: true });
 });
 $('join').addEventListener('click', () => {
   const code = normalizeCode($('code').value);
@@ -165,8 +173,9 @@ ui.toast = toast;
 
 let game, session;
 
-async function start(code) {
-  if (!profile.name) { $('name').focus(); return showError('Pick a name first.'); }
+async function start(code, { fresh = false } = {}) {
+  // Joining needs no name: if the world already has its two players, you'll pick which one you are.
+  if (fresh && !profile.name) { $('name').focus(); return showError('Pick a name first.'); }
   showError('');
   $('create').disabled = $('join').disabled = true;
 
@@ -194,7 +203,7 @@ async function start(code) {
   rememberRoom(code);
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
   session.code = code;
-  session.saveProfile = () => saveProfile(session.profile);
+  session.saveProfile = () => { saveProfile(session.profile); session.player?.saveLook(); };
   session.music = createMusic();
   session.store = createStore(code, net);
   session.store.onFull = () => toast('This browser is out of storage space. Your world is still safe with your partner and in the cloud; a backup (⚙ Settings) is a good idea.');
@@ -258,6 +267,12 @@ async function start(code) {
   setupShelter(session);
   setupBackup(session);
   setupCloud(session);
+  // Who are you in this world? (decided once it has loaded; asks if it needs to)
+  await choosePlayer(session, {
+    ready: session.cloud?.first,
+    art: (look) => { const l = { ...session.profile, ...Object.fromEntries(Object.entries(look).filter(([, v]) => v != null)) }; return drawToCanvas(playerRows(l), playerPalette(l), 3); },
+    saveProfile: () => saveProfile(session.profile),
+  });
   setupTree(session);
   setupSounds(session);
   setupLetters(session);

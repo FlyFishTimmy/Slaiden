@@ -86,6 +86,5 @@ export function setupCloud(session) {
     if (!note) return;
     note.textContent = online ? '☁️ Saved in the cloud. Safe even if a browser is wiped.' : '☁️ Cloud not reachable right now: playing on this device, it will catch up.';
   }
-  session.cloud = { get online() { return online; }, get lastOk() { return lastOk; }, sync };
-  sync();
+  session.cloud = { get online() { return online; }, get lastOk() { return lastOk; }, sync, first: sync() };
 }

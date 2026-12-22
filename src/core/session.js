@@ -9,6 +9,7 @@ export function createSession(net, profile, ui) {
   const session = {
     net, ui, profile,
     selfId: null,
+    joinedAt: Date.now(), // when this copy of the game joined (by this device's clock; only durations are ever sent)
     remotes: new Map(), // userId -> latest player state
     // True while the chat box or any panel is open: the game then ignores movement and Space.
     // Panels set it themselves, but any visible panel counts too, so one that forgets still blocks keys.
@@ -30,7 +31,7 @@ export function createSession(net, profile, ui) {
       const now = performance.now();
       if (!force && now - this.lastSent < SEND_EVERY_MS) return false;
       this.lastState = state;
-      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style || 'boy', top: profile.top || null, hat: profile.hat || null, acc: profile.acc || null, ...state, buddy: this.buddy || null, buddies: this.buddies || [] });
+      net.player.set({ name: profile.name, hair: profile.hair, shirt: profile.shirt, style: profile.style || 'boy', top: profile.top || null, hat: profile.hat || null, acc: profile.acc || null, ...state, buddy: this.buddy || null, buddies: this.buddies || [], age: Date.now() - this.joinedAt });
       this.lastSent = now;
       return true;
     },
@@ -65,7 +66,7 @@ export function createSession(net, profile, ui) {
   const onPlayer = (state, { userId, self, removed }) => {
     if (self) return;
     if (removed || !state) session.remotes.delete(userId);
-    else session.remotes.set(userId, state);
+    else session.remotes.set(userId, { ...state, _rx: Date.now() }); // _rx: when it arrived, by our own clock
     refreshStatus();
   };
   net.player.onChange(onPlayer);
@@ -78,10 +79,13 @@ export function createSession(net, profile, ui) {
   net.room.getSelf().then(({ userId }) => {
     session.selfId = userId;
     for (const [id, state] of Object.entries(net.player.getAll() || {})) {
-      if (id !== userId && state) session.remotes.set(id, state);
+      if (id !== userId && state) session.remotes.set(id, { ...state, _rx: Date.now() });
     }
     refreshStatus();
   }).catch((err) => console.warn('could not read room state', err));
+
+  // A quiet heartbeat (peer to peer only), so your partner's copy always knows how long you've been here.
+  setInterval(() => session.republish(), 3000);
 
   refreshStatus();
   return session;

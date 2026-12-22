@@ -51,7 +51,7 @@
           <p class="lobby-tip" id="continue-note"></p>
         </div>
         <button id="create" class="btn primary">Create our room</button>
-        <div class="or">or join with a code</div>
+        <div class="or">or join with a code (on a new phone or computer too: you'll pick who you are)</div>
         <div class="join-row">
           <label for="code" class="sr-only">Room code</label>
           <input id="code" placeholder="MOCHI-1234" autocomplete="off">
@@ -281,6 +281,15 @@
       <div id="shop-tabs" class="shop-tabs" role="tablist"></div>
       <p id="shop-note" class="bag-aquarium"></p>
       <div id="shop-list" class="bag-list"></div>
+    </div>
+  </section>
+
+  <section id="who-panel" class="modal" hidden>
+    <div class="card modal-card who-card" role="dialog" aria-modal="true" aria-labelledby="who-title">
+      <h2 id="who-title">Who are you?</h2>
+      <p id="who-note" class="bag-sub"></p>
+      <div id="who-list" class="who-list"></div>
+      <button type="button" id="who-back" class="btn small">Back</button>
     </div>
   </section>
 

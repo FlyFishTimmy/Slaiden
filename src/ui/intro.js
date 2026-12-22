@@ -30,6 +30,8 @@ export function setupIntro(session, game, settings) {
   const { store, code } = session;
   const root = $('intro');
   let running = false, partnerSince = 0;
+  // Seen the tour: remembered for you as a player (any device), and in this browser.
+  const seen = () => !!localStorage.getItem(seenKey(code)) || !!session.player?.get()?.introSeen;
 
   const scene = () => game.scene.getScenes(true)[0];
   const partnerName = () => session.remotes.values().next().value?.name || 'your partner';
@@ -163,8 +165,8 @@ export function setupIntro(session, game, settings) {
   function farewell(finished) {
     const panel = $('intro-done'), body = $('intro-done-body');
     const giftKey = `${seenKey(code)}.gift`;
-    const gift = finished && !localStorage.getItem(giftKey);
-    if (gift) { store.add('coins', WELCOME_GIFT); localStorage.setItem(giftKey, '1'); }
+    const gift = finished && !localStorage.getItem(giftKey) && !session.player?.get()?.giftPaid;
+    if (gift) { store.add('coins', WELCOME_GIFT); localStorage.setItem(giftKey, '1'); session.player?.set({ giftPaid: Date.now() }); }
     body.innerHTML = '';
     const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; body.append(e); return e; };
     add('div', 'ac-kicker', finished ? 'You did it!' : 'All set');
@@ -185,6 +187,7 @@ export function setupIntro(session, game, settings) {
     if (running) return;
     running = true;
     localStorage.setItem(seenKey(code), new Date().toISOString());
+    session.player?.set({ introSeen: Date.now() });
     settings?.close?.();
     if (scene()?.scene.key !== 'valley') { running = false; return session.ui.toast?.('The intro plays in the valley. Head down there and try again!'); }
     await cinematic();
@@ -213,7 +216,7 @@ export function setupIntro(session, game, settings) {
 
   // Start once you're both here for the first time (in the valley, nothing open).
   setInterval(() => {
-    if (running || localStorage.getItem(seenKey(code))) return showWait(false);
+    if (running || seen()) return showWait(false);
     if (!session.remotes.size) { partnerSince = 0; showWait(!session.typing); return; }
     showWait(false);
     partnerSince ||= Date.now();
