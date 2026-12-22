@@ -135,16 +135,19 @@ export const plotCount = (store) => GARDEN[gardenLevel(store)].plots;
 // Tank sizes live in aquarium.js (one tank per water).
 
 // ---------- the Snowy Paddock (Frostfall): a winter home for pets, and winter friends to hatch ----------
+// The paddock is cheap and early, so its rarer friends also wait for Home Level, in step with
+// the habitats (Rare ~Lv 5, Epic ~Lv 7, Legendary ~Lv 10): building it never skips ahead.
 export const PADDOCK = { name: 'Snowy Paddock', price: 300, wood: 6, level: 2, cap: 8, unlocks: ['snowchick', 'fawn', 'owl', 'polarcub', 'twinkledeer'], hint: 'loves snow and twinkly lights' };
+export const WINTER_LEVELS = { snowchick: 2, fawn: 2, owl: 5, polarcub: 7, twinkledeer: 10 };
 export const paddockBuilt = (store) => !!store.get('winter', 'paddock');
 
 export function unlockedSpecies(store) {
   const set = new Set(STARTER_SPECIES);
   for (const [id, h] of Object.entries(HABITATS)) if (hasHabitat(store, id)) h.unlocks.forEach((s) => set.add(s));
-  if (paddockBuilt(store)) PADDOCK.unlocks.forEach((s) => set.add(s));
+  if (paddockBuilt(store)) { const lvl = homeLevel(store); PADDOCK.unlocks.forEach((s) => { if (lvl >= WINTER_LEVELS[s]) set.add(s); }); }
   return set;
 }
-export const habitatOf = (species) => Object.entries(HABITATS).find(([, h]) => h.unlocks.includes(species)) || (PADDOCK.unlocks.includes(species) ? ['paddock', PADDOCK] : null);
+export const habitatOf = (species) => Object.entries(HABITATS).find(([, h]) => h.unlocks.includes(species)) || (PADDOCK.unlocks.includes(species) ? ['paddock', WINTER_LEVELS[species] > PADDOCK.level ? { ...PADDOCK, name: `${PADDOCK.name} and reach Home Level ${WINTER_LEVELS[species]}` } : PADDOCK] : null);
 
 /** Day key shared across time zones, for daily things. */
 export const todayKey = () => new Date().toISOString().slice(0, 10);

@@ -12,7 +12,7 @@ export const TANK_REWARD = {
   pond: { coins: 300, tokens: 3, opens: 'river', text: 'The fallen log on the path east of town has been cleared. The River is open, and the River tank is waiting in the Aquarium house!' },
   river: { coins: 600, tokens: 5, opens: 'sea', text: 'The rope across the beach is down. The Sea is open, and so is the Sea tank!' },
   sea: { coins: 1500, tokens: 10, opens: null, text: 'Every tank is full of friends. You get the Aquarium Trophy for your cottage!' },
-  ice: { coins: 800, tokens: 6, opens: null, title: 'The Ice tank is full!', text: 'Every winter fish is in the Glacier Aquarium. You get a Snow Globe for your cottage!' },
+  ice: { coins: 400, tokens: 4, opens: null, title: 'The Ice tank is full!', text: 'Every winter fish is in the Glacier Aquarium. You get a Snow Globe for your cottage!' },
 };
 
 const $ = (id) => document.getElementById(id);

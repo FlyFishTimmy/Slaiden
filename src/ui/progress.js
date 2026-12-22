@@ -2,9 +2,10 @@
 // in the HUD, celebrates level-ups with what just unlocked, and pays the daily
 // together bonus the first time you're both online each day.
 
+import { PETS } from '../art/sprites.js';
 import { FURNITURE } from '../home/furniture.js';
 import { CLOTHES } from '../town/clothes.js';
-import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp, PADDOCK } from '../core/catalog.js';
+import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp, PADDOCK, WINTER_LEVELS } from '../core/catalog.js';
 import { EGGS } from '../pets/hatching.js';
 import { BUILD } from '../home/observatory.js';
 
@@ -24,6 +25,7 @@ export function unlocksAt(level) {
   if (level === 5 || level === 8) out.push('🧭 One more pet can go on adventures at once');
   for (const b of BUILD) if (b.level === level) out.push(`🔭 The Old Observatory: ${b.name} (in the Whispering Woods)`);
   if (PADDOCK.level === level) out.push('❄️ The Snowy Paddock in Frostfall (and winter friends in the eggs)');
+  for (const [sp, l] of Object.entries(WINTER_LEVELS)) if (l === level && l > PADDOCK.level) out.push(`❄️ ${PETS[sp].name} can hatch (with the Snowy Paddock)`);
   return out;
 }
 

@@ -8,7 +8,7 @@
 // Also the Snowy Paddock's build panel (it shares this panel).
 
 import { FURNITURE, itemPreview, PLACES } from '../home/furniture.js';
-import { PADDOCK, paddockBuilt, homeLevel, gainXp, XP } from '../core/catalog.js';
+import { PADDOCK, WINTER_LEVELS, paddockBuilt, homeLevel, gainXp, XP } from '../core/catalog.js';
 import { petCanvas, PETS } from '../art/sprites.js';
 import { deviceId } from '../core/save.js';
 import { worldPlayers } from '../ui/players.js';
@@ -199,8 +199,8 @@ export function setupGifts(session) {
       const g = store.get('gifts', id);
       if (!g || g.opened || g.to !== session.profile.name || !canOpen(g)) return;
       store.put('gifts', id, { ...g, opened: Date.now() });
+      if (!store.balance(`furn_${g.item}`)) gainXp(store, XP.decor); // XP for a new kind of thing only, like buying decor
       store.add(`furn_${g.item}`, 1);
-      gainXp(store, XP.decor);
       reveal = { ...g, id };
       session.music?.jingle?.();
       render();
@@ -223,9 +223,9 @@ export function setupGifts(session) {
     $('winter-title').textContent = `❄️ The ${P.name}`;
     body.append(el('p', 'bag-sub', built
       ? 'Your pets\' winter home. Move up to 8 pets here from their cards (Move to…), and buy them snow piles, sleds and an igloo in the Shop (Decor → Snowy Paddock).'
-      : 'A fenced patch of fresh snow in Frostfall, for up to 8 of your pets to live and play in. Building it also brings winter friends to the eggs:'));
+      : 'A fenced patch of fresh snow in Frostfall, for up to 8 of your pets to live and play in. Building it also brings winter friends to the eggs (the rarer ones as your Home Level grows):'));
     const row = el('div', 'gift-pets');
-    for (const sp of P.unlocks) { const c = petCanvas(sp, 3); c.title = PETS[sp].name; const cell = el('div', 'gift-pet'); cell.append(c, el('span', 'gift-name', PETS[sp].name), el('span', 'gift-price', PETS[sp].rarity)); row.append(cell); }
+    for (const sp of P.unlocks) { const c = petCanvas(sp, 3); c.title = PETS[sp].name; const cell = el('div', 'gift-pet'); cell.append(c, el('span', 'gift-name', PETS[sp].name), el('span', 'gift-price', `${PETS[sp].rarity}${WINTER_LEVELS[sp] > P.level ? ` · Lv ${WINTER_LEVELS[sp]}` : ''}`)); row.append(cell); }
     body.append(row);
     if (built) return;
     const need = [
