@@ -1,6 +1,7 @@
-// The riverside past the town: fish from the bridge (river fish), visit the
-// Aquarium house (River and Sea tanks), and, once the River tank is complete,
-// walk out on the pier to fish in the sea.
+// The riverside past the town: fish from the bridge (river fish) and visit the
+// Aquarium house (River and Sea tanks). Once the River tank is complete the
+// sea gate in the hedge opens: walk the dune path down to the beach and out on
+// the pier to fish in the sea.
 
 import { WalkScene } from './WalkScene.js';
 import { COAST, buildCoast, riverX, RIVER_HALF, seaEdge } from '../maps/coast.js';
@@ -30,15 +31,17 @@ export class CoastScene extends WalkScene {
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, t.W, t.H).setZoom(ZOOM).setRoundPixels(true);
-    cam.centerOn(t.W / 2, t.H / 2);
     cam.fadeIn(350, 74, 58, 79);
 
     this.setupWalk({ zoom: ZOOM, speed: 48, spawn: this.spawn || COAST.FROM_TOWN });
+    cam.centerOn(this.me.container.x, this.me.container.y);
+    cam.startFollow(this.me.container, true, 0.12, 0.12);
+    cam.setDeadzone(cam.width / ZOOM * 0.4, t.H);
     this.updateLighting = addLighting(this, t.W, t.H, t.lights);
     this.setupCompanions(null);
     this.ambient = addAmbient(this, {
-      area: { x: 10, y: 30, w: 290, h: 150 },
-      water: [{ x: riverX(140), y: 140, rx: 10, ry: 3 }, { x: 290, y: 100, rx: 14, ry: 4 }, { x: 280, y: 170, rx: 14, ry: 4 }],
+      area: { x: 10, y: 30, w: t.W - 20, h: 150 },
+      water: [{ x: riverX(140), y: 140, rx: 10, ry: 3 }, { x: 678, y: 100, rx: 14, ry: 4 }, { x: 668, y: 170, rx: 14, ry: 4 }],
       skyTop: 24,
     });
 
@@ -53,14 +56,15 @@ export class CoastScene extends WalkScene {
     this.seaPrompt = this.makePrompt('Pier · Space to fish the sea', S.x - 8, S.y - 20, () => this.fish(this.sea));
     this.doorPrompt = this.makePrompt('Aquarium house · Space to go in', D.x + D.w / 2, D.y - 18, () => this.enterHouse());
     this.backPrompt = this.makePrompt('To town ←', 18, 82, () => this.leave());
-    this.ropePrompt = this.makeDynamicPrompt(COAST.ROPE_X - 40, 100, () => this.session.fishLog?.open());
-    this.drawRope();
+    const G = COAST.GATE;
+    this.gatePrompt = this.makeDynamicPrompt(G.x - 22, G.y0 - 30, () => this.session.fishLog?.open());
+    this.drawGate(true);
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
       const active = this.river.active ? this.river : this.sea.active ? this.sea : null;
       if (active) return active.press(); // a tap anywhere reels in
-      if ([this.riverPrompt, this.seaPrompt, this.doorPrompt, this.backPrompt, this.ropePrompt.chip].some((o) => over.includes(o))) return;
+      if ([this.riverPrompt, this.seaPrompt, this.doorPrompt, this.backPrompt, this.gatePrompt.chip].some((o) => over.includes(o))) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       this.wants = null;
@@ -101,25 +105,36 @@ export class CoastScene extends WalkScene {
   enterHouse() { if (this.atDoor()) this.goTo('aquahouse', null); }
   leave() { this.goTo('town', { x: 300, y: 96 }); }
 
-  /** The rope across the beach while the sea is closed (redrawn when it opens). */
-  drawRope() {
-    this.rope?.destroy();
+  /** The sea gate: shut and padlocked until the River tank is full, then swung open. */
+  drawGate(first) {
+    this.gate?.destroy();
+    const was = this.seaOpen;
     this.seaOpen = waterOpen(this.session.store, 'sea');
-    if (this.seaOpen) return;
-    const g = this.add.graphics().setDepth(COAST.H + 5);
-    const x = COAST.ROPE_X;
-    for (let y = 26; y < COAST.H; y += 22) {
-      g.fillStyle(0x6b4430).fillRect(x, y - 10, 2, 12);
-      g.fillStyle(0x8a5a3c).fillRect(x, y - 10, 2, 1);
+    const { GATE: G, HEDGE: HG } = COAST;
+    const g = this.add.graphics().setDepth(G.y1 - 1);
+    const x = HG.x + 5, w = HG.w - 10;
+    if (!this.seaOpen) {
+      for (let y = G.y0 - 8; y < G.y1; y += 3) { g.fillStyle(0xb8743c).fillRect(x, y, w, 2); g.fillStyle(0x8a5432).fillRect(x, y + 2, w, 1); }
+      g.fillStyle(0x6b4430).fillRect(x + 1, G.y0 - 8, 1, G.y1 - G.y0 + 8).fillRect(x + w - 2, G.y0 - 8, 1, G.y1 - G.y0 + 8);
+      const ly = (G.y0 + G.y1) / 2 - 4; // padlock
+      g.fillStyle(0x4a3a4f).fillRect(x + w / 2 - 2, ly - 3, 4, 1).fillRect(x + w / 2 - 2, ly - 3, 1, 3).fillRect(x + w / 2 + 1, ly - 3, 1, 3);
+      g.fillStyle(0xffd27f).fillRect(x + w / 2 - 2, ly, 5, 4);
+      g.fillStyle(0x4a3a4f).fillRect(x + w / 2, ly + 1, 1, 2);
+    } else {
+      // the two halves, swung back against the hedge
+      for (const [y0, h] of [[G.y0 - 9, 7], [G.y1 - 2, 7]]) { g.fillStyle(0xb8743c).fillRect(x - 2, y0, w + 4, h); g.fillStyle(0x8a5432).fillRect(x - 2, y0 + h - 1, w + 4, 1).fillRect(x - 2 + (w + 4) / 2, y0, 1, h); }
     }
-    g.lineStyle(1, 0xe0553f);
-    for (let y = 26; y < COAST.H - 22; y += 22) g.lineBetween(x + 1, y - 7, x + 1, y + 15);
-    // a little sign
-    g.fillStyle(0x6b4430).fillRect(x - 12, 116, 2, 10);
-    g.fillStyle(0xd29d66).fillRect(x - 20, 108, 18, 9);
-    g.fillStyle(0xf0c48a).fillRect(x - 20, 108, 18, 1);
-    g.fillStyle(0x4a3a4f).fillRect(x - 16, 112, 10, 1);
-    this.rope = g;
+    this.gate = g;
+    if (!first && !was && this.seaOpen) this.gateOpened();
+  }
+
+  /** The River tank just filled while you're here: the gate swings open. */
+  gateOpened() {
+    const { GATE: G, HEDGE: HG } = COAST;
+    this.session.sfx?.('fanfare', 2);
+    const t = this.uiText('The sea gate is open!', 15, { color: '#fff6ea' }).setOrigin(0.5).setDepth(9700);
+    t.setPosition(HG.x + HG.w / 2, G.y0 - 34).setStroke('#4a3a4f', 6 / ZOOM);
+    this.tweens.add({ targets: t, y: t.y - 10, alpha: 0, delay: 2200, duration: 900, onComplete: () => t.destroy() });
   }
 
   free(x, y) {
@@ -131,7 +146,7 @@ export class CoastScene extends WalkScene {
     if (!onBridge && Math.abs(x - riverX(y)) < RIVER_HALF + 2) return false;
     const onPier = x >= P.x && x < P.x + P.w - 2 && y > P.y + 2 && y < P.y + P.h;
     if (!onPier && x > seaEdge(y) - 2) return false;
-    if (!this.seaOpen && x > COAST.ROPE_X - 3) return false;
+    if (!this.seaOpen && x > COAST.HEDGE.x - 3) return false;
     const fx = x - FEET.w / 2, fy = y - FEET.h;
     return !this.room.solids.some((s) => fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y);
   }
@@ -145,7 +160,7 @@ export class CoastScene extends WalkScene {
     this.updateLighting();
     this.ambient(time, dt);
     const store = this.session.store;
-    if (this.seaOpen !== waterOpen(store, 'sea')) this.drawRope();
+    if (this.seaOpen !== waterOpen(store, 'sea')) this.drawGate(false);
 
     for (const rod of [this.river, this.sea]) {
       if (this.me.moving && rod.active) rod.cancel();
@@ -157,12 +172,12 @@ export class CoastScene extends WalkScene {
     this.doorPrompt.setVisible(this.atDoor());
     const c = this.me.container;
     this.backPrompt.setVisible(c.x < 30 && c.y > 84 && c.y < 108);
-    const nearRope = !this.seaOpen && c.x > COAST.ROPE_X - 26;
-    if (nearRope) {
+    const nearGate = !this.seaOpen && c.x > COAST.HEDGE.x - 30;
+    if (nearGate) {
       const left = missingFish(store, 'river').length, all = fishOf('river').length;
-      this.ropePrompt.set(`The beach opens when the River tank is full · ${all - left} / ${all} kinds`);
+      this.gatePrompt.set(`🔒 The sea gate opens when the River tank is full · ${all - left} / ${all} kinds`);
     }
-    this.ropePrompt.chip.setVisible(nearRope);
+    this.gatePrompt.chip.setVisible(nearGate);
 
     if (this.wants && !this.moveTarget) {
       const w = this.wants;

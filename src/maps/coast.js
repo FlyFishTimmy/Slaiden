@@ -1,27 +1,30 @@
-// The riverside, east of town: a river with a wooden bridge (fish from it),
-// the Aquarium house (River and Sea tanks), and a beach with a pier out into
-// the sea. Native 312×192, shown at 4× like the valley.
+// The riverside, east of town: a river with a wooden bridge (fish from it) and
+// the Aquarium house (River and Sea tanks). Far past the house a tall hedge
+// with a locked gate hides the sea path: through it, a long walk over the
+// dunes leads to the beach and a pier out into the sea. Native 700×192, shown
+// at 4× with the camera following you.
 
 import { composeObjects } from './compose.js';
 
 export const COAST = {
-  W: 312, H: 192,
+  W: 700, H: 192,
   FROM_TOWN: { x: 10, y: 96 },              // where you arrive from town
   PATH: { y0: 88, y1: 104 },                // the path's rows at the left edge
   BRIDGE: { x: 62, y: 86, w: 56, h: 20 },
   RIVER_SPOT: { x: 98, y: 102 },            // stand here (on the bridge) to fish
   HOUSE: { x: 128, y: 18, w: 80, h: 58 },
   DOOR: { x: 160, y: 64, w: 16, h: 12 },
-  ROPE_X: 214,                              // the rope across the beach until the sea opens
-  PIER: { x: 232, y: 126, w: 76, h: 14 },
-  SEA_SPOT: { x: 296, y: 136 },             // the end of the pier
+  HEDGE: { x: 238, w: 14 },                 // the hedge between the meadow and the dunes
+  GATE: { x: 238, y0: 86, y1: 108 },        // the sea gate in it, locked until the River tank is full
+  PIER: { x: 620, y: 126, w: 76, h: 14 },
+  SEA_SPOT: { x: 684, y: 136 },             // the end of the pier
 };
 export const riverX = (y) => 90 + Math.round(6 * Math.sin(y / 22) + 2 * Math.sin(y / 7));
 export const RIVER_HALF = 16;
-export const seaEdge = (y) => 258 + Math.round(5 * Math.sin(y / 14) + 2 * Math.sin(y / 5));
+export const seaEdge = (y) => 646 + Math.round(5 * Math.sin(y / 14) + 2 * Math.sin(y / 5));
 
 export function buildCoast() {
-  const { W, H, BRIDGE: B, HOUSE: HS, DOOR: D, PIER: P } = COAST;
+  const { W, H, BRIDGE: B, HOUSE: HS, DOOR: D, PIER: P, HEDGE: HG, GATE: GT } = COAST;
   let G = new Array(W * H).fill(null);
   const S = new Uint8Array(W * H);
   const solids = [];
@@ -58,12 +61,19 @@ export function buildCoast() {
     } else if (x > se - 46 + Math.round(3 * Math.sin(y / 9))) {
       px(x, y, r < 0.08 ? SAND.d : r < 0.25 ? SAND.b : r < 0.3 ? SAND.l : SAND.a);
       if (x > se - 6 && r < 0.5) px(x, y, '#d9c48f'); // wet sand
+    } else if (x > HG.x + HG.w && (Math.sin(x / 11 + y / 17) + Math.sin(x / 5 - y / 13) * 0.6 > 0.7 + (se - 46 - x) / 120)) {
+      px(x, y, r < 0.1 ? SAND.d : r < 0.3 ? SAND.b : SAND.a); // sandy dune patches, more of them toward the beach
     } else px(x, y, r < 0.06 ? GR.d : r < 0.2 ? GR.b : r < 0.25 ? GR.l : GR.a);
   }
   // path: from town, over the bridge, to the house and the beach
   const path = (x, y) => { const r = rnd(); px(x, y, r < 0.1 ? PATH.d : r < 0.35 ? PATH.b : PATH.a); };
   for (let y = 88; y < 104; y++) for (let x = 0; x < 214; x++) path(x, y + (x > 180 ? Math.round((x - 180) * 0.25) : 0));
   for (let y = 76; y < 92; y++) for (let x = 160; x < 176; x++) path(x, y);
+  // ...and on, past the house, to the sea gate
+  for (let x = 214; x < HG.x + HG.w; x++) for (let y = 96; y < 106; y++) path(x, y);
+  // the sea path: a winding sandy trail over the dunes, down to the pier
+  const trailY = (x) => 101 + Math.round(12 * Math.sin((x - HG.x) / 34) + (x > 568 ? (x - 568) * 0.3 : 0));
+  for (let x = HG.x; x < P.x + 4; x++) { const cy = trailY(x); for (let y = cy - 5; y < cy + 5; y++) { const r = rnd(); px(x, y, r < 0.12 ? SAND.d : r < 0.4 ? SAND.b : SAND.l); } }
   // the river: banks, water, ripples
   for (let y = 0; y < H; y++) {
     const cx = riverX(y);
@@ -134,16 +144,36 @@ export function buildCoast() {
     for (const [dx, dy] of [[-1, 0], [1, 0], [-0.7, 0.5], [0.7, 0.5], [0, -1]]) for (let k = 0; k < 11; k++) { const x = tx + dx * k, y = ty + dy * k + (k * k) / 18; px(x, y, '#3f7f47'); px(x, y + 1, '#57a254'); if (k % 2) px(x + (dy ? 1 : 0), y + (dy ? 0 : 1) + 1, '#7cc461'); }
     ell(tx, ty + 2, 2, 2, '#8a5a3c');
   }, { x: cx - 2, y: by - 3, w: 5, h: 3 });
-  palm(230, 70); palm(244, 176); palm(226, 112);
+  palm(618, 70); palm(632, 176); palm(612, 104);
   const rock = (cx, by, r) => add(by, () => shE(cx + 1, by, r + 1, 1.5), () => { ell(cx, by - r * 0.6, r, r * 0.7, '#8f897f'); ell(cx - 1, by - r * 0.8, r * 0.7, r * 0.45, '#b5afa3'); }, { x: cx - r, y: by - 2, w: r * 2, h: 2 });
-  rock(250, 52, 4); rock(200, 150, 3); rock(40, 150, 4); rock(140, 130, 3);
+  rock(638, 52, 4); rock(200, 150, 3); rock(40, 150, 4); rock(140, 130, 3); rock(300, 150, 3); rock(372, 60, 4); rock(470, 160, 3); rock(530, 48, 3);
   const tree = (cx, by) => add(by, () => shE(cx + 4, by, 12, 3), () => {
     rect(cx - 2, by - 12, 5, 12, '#8a5a3c'); rect(cx + 1, by - 12, 2, 12, '#6b4430');
     ell(cx, by - 20, 12, 10, '#2e5b3a'); ell(cx, by - 21, 11, 9, '#3f7f47'); ell(cx - 2, by - 23, 7, 6, '#57a254'); ell(cx - 4, by - 25, 3, 2.5, '#7cc461');
   }, { x: cx - 3, y: by - 3, w: 7, h: 3 });
-  tree(24, 60); tree(44, 168); tree(150, 172); tree(190, 120);
+  tree(24, 60); tree(44, 168); tree(150, 172); tree(190, 120); tree(222, 60); tree(218, 170); tree(300, 54); tree(350, 168); tree(420, 62); tree(460, 140); tree(520, 176); tree(540, 70);
+  // dune grass and a little fence along the sea path
+  const tuft = (cx, by) => add(by, () => {}, () => { for (const [dx, h] of [[-2, 4], [0, 6], [2, 5], [1, 3]]) for (let k = 0; k < h; k++) px(cx + dx + (k > 3 ? Math.sign(dx) : 0), by - k, k > 2 ? '#a7c46b' : '#7f9f4f'); });
+  for (let k = 0; k < 60; k++) { const x = HG.x + HG.w + 6 + Math.floor(rnd() * (seaEdge(100) - 60 - HG.x)), y = 30 + Math.floor(rnd() * 160); if (Math.abs(y - trailY(x)) < 9) continue; tuft(x, y); }
+  for (let x = HG.x + HG.w + 10; x < 588; x += 12) {
+    const y = trailY(x) - 8;
+    add(y, () => {}, () => { rect(x, y - 6, 2, 7, '#8a5a3c'); rect(x, y - 6, 2, 1, '#a8754a'); const y2 = trailY(x + 12) - 8; for (let i = 0; i < 12; i++) px(x + 1 + i, y - 4 + Math.round(((y2 - y) * i) / 12), '#c9a27a'); });
+  }
+  // the hedge, from the back trees to the bottom edge, with a gap for the gate
+  const bush = (cx, by) => add(by, () => {}, () => {
+    ell(cx, by - 7, 8, 8, '#2e5b3a'); ell(cx, by - 8, 7, 7, '#3f7f47'); ell(cx - 2, by - 10, 4, 4, '#57a254'); px(cx - 3, by - 12, '#7cc461'); px(cx + 3, by - 6, '#ff9fb2');
+  });
+  for (let y = 26; y < H + 8; y += 7) { if (y > GT.y0 - 2 && y < GT.y1 + 6) continue; bush(HG.x + HG.w / 2 + ((y / 7) % 2 ? 2 : -2), y); }
+  solids.push({ x: HG.x, y: 0, w: HG.w, h: GT.y0 - 4 }, { x: HG.x, y: GT.y1, w: HG.w, h: H - GT.y1 });
+  // gate posts with an arch and a little wave sign
+  add(GT.y1, () => {}, () => {
+    for (const x of [HG.x + 1, HG.x + HG.w - 3]) { rect(x, GT.y0 - 14, 3, GT.y1 - GT.y0 + 14, '#6b4430'); rect(x, GT.y0 - 14, 3, 1, '#a8754a'); }
+    for (let i = 0; i < HG.w; i++) px(HG.x + i, GT.y0 - 15 - Math.round(3 * Math.sin((i / (HG.w - 1)) * Math.PI)), '#8a5a3c');
+    rect(HG.x + 2, GT.y0 - 22, HG.w - 4, 6, '#fff6ea'); rect(HG.x + 2, GT.y0 - 17, HG.w - 4, 1, '#2f6fb0');
+    for (let i = 0; i < HG.w - 6; i++) px(HG.x + 3 + i, GT.y0 - 20 + (i % 4 < 2 ? 0 : 1), '#5aa9e6');
+  });
   // a back row of trees along the top
-  for (let x = -6; x < 214; x += 14) { const cx = x + Math.floor(rnd() * 4), cy = 8 + Math.floor(rnd() * 3); ell(cx, cy, 10, 9, '#2e5b3a'); ell(cx, cy, 9, 8, '#3f7f47'); ell(cx - 2, cy - 2, 6, 5, '#57a254'); }
+  for (let x = -6; x < seaEdge(8) - 50; x += 14) { const cx = x + Math.floor(rnd() * 4), cy = 8 + Math.floor(rnd() * 3); ell(cx, cy, 10, 9, '#2e5b3a'); ell(cx, cy, 9, 8, '#3f7f47'); ell(cx - 2, cy - 2, 6, 5, '#57a254'); }
   // signpost
   add(84, () => shR(40, 84, 6, 1), () => {
     rect(41, 64, 2, 20, '#6b4430');
@@ -152,7 +182,7 @@ export function buildCoast() {
   }, { x: 40, y: 82, w: 4, h: 2 });
 
   const { ground, sprites } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: false });
-  solids.push({ x: 0, y: 0, w: 214, h: 22 }); // the back trees
+  solids.push({ x: 0, y: 0, w: seaEdge(8) - 50, h: 22 }); // the back trees
   return {
     W, H, ground, sprites, solids,
     lights: [[HS.x + 16, HS.y + 34, 14], [HS.x + HS.w - 16, HS.y + 34, 14], [D.x + D.w / 2, D.y - 6, 12], [P.x + P.w - 2, P.y - 6, 12]],
