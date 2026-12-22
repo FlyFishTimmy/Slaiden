@@ -349,7 +349,7 @@ async function start(code, { fresh = false } = {}) {
   const pickTune = () => {
     const key = game.scene.getScenes(true)[0]?.scene.key;
     if (!key) return;
-    session.music.setTune(key === 'valley' || key === 'town' || key === 'coast' ? (isNight() ? 'night' : 'valley') : 'home');
+    session.music.setTune(key === 'winter' || key === 'icehouse' ? 'frost' : key === 'valley' || key === 'town' || key === 'coast' || key === 'farm' ? (isNight() ? 'night' : 'valley') : 'home');
     settings.refresh();
   };
   pickTune();

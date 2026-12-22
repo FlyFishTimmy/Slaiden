@@ -1,6 +1,8 @@
 // Cute background music, made live with Web Audio (no sound files to host).
-// Three little original tunes: a bouncy one for the valley by day, a music-box
-// lullaby for night, and a cozy one indoors. They crossfade as you move around.
+// Four little original tunes: a bouncy one for the valley by day, a music-box
+// lullaby for night, a cozy one indoors, and a jingly one with sleigh bells for
+// Frostfall. They all share one tempo, so walking through a door never makes the
+// music drag; they crossfade as you move around.
 // Also a short jingle for happy moments (level-ups, hatching).
 
 const SETTINGS_KEY = 'slaiden.music';
@@ -10,7 +12,7 @@ const SETTINGS_KEY = 'slaiden.music';
 // `chords` is one chord per bar; the accompaniment is built from it.
 const CHORDS = {
   C: ['C', 'E', 'G'], Am: ['A', 'C', 'E'], F: ['F', 'A', 'C'], G: ['G', 'B', 'D'],
-  Dm: ['D', 'F', 'A'], Bb: ['A#', 'D', 'F'], Em: ['E', 'G', 'B'],
+  Dm: ['D', 'F', 'A'], Bb: ['A#', 'D', 'F'], Em: ['E', 'G', 'B'], D7: ['D', 'F#', 'C'],
 };
 
 export const TUNES = {
@@ -25,7 +27,7 @@ export const TUNES = {
     hats: true,
   },
   night: {
-    name: 'Firefly Lullaby', bpm: 72, lead: 'triangle', leadGain: 0.11,
+    name: 'Firefly Lullaby', bpm: 104, lead: 'triangle', leadGain: 0.11,
     chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'Am'],
     melody: `
       A4 - C5 E5 - - D5 C5 | C5 - A4 - - - . . | G4 - C5 E5 - - G5 E5 | D5 - - - B4 - . .
@@ -33,11 +35,21 @@ export const TUNES = {
     hats: false,
   },
   home: {
-    name: 'Cocoa by the Fire', bpm: 88, lead: 'triangle', leadGain: 0.1,
+    name: 'Cocoa by the Fire', bpm: 104, lead: 'triangle', leadGain: 0.1,
     chords: ['F', 'Dm', 'Bb', 'C', 'F', 'Dm', 'Bb', 'F'],
     melody: `
       C5 - F5 - A5 - G5 F5 | D5 - F5 - A5 - - . | F5 - D5 - A#4 - C5 D5 | C5 - - - E5 - G5 .
       A5 - G5 F5 C5 - F5 G5 | A5 - - - F5 - D5 . | D5 - F5 - E5 - D5 E5 | F5 - - - - - . .`,
+    hats: false,
+  },
+  frost: {
+    name: 'Sleigh Bells over Frostfall', bpm: 104, lead: 'bell', leadGain: 0.07, bells: true,
+    chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G', 'F', 'C', 'D7', 'G', 'C', 'F', 'G', 'C'],
+    melody: `
+      G5 - E5 - G5 - C6 - | A5 - G5 E5 C5 - . . | F5 - A5 - C6 - A5 G5 | G5 - - - D5 - . .
+      E5 E5 G5 - E5 E5 G5 - | A5 - C6 - B5 A5 G5 E5 | F5 - D5 - F5 - A5 - | G5 - - - . . G5 G5
+      A5 - A5 - A5 - C6 A5 | G5 - E5 - C5 - E5 G5 | F#5 - A5 - D6 - C6 A5 | B5 - - - G5 - . .
+      C6 - G5 - E5 - G5 - | A5 - F5 - A5 C6 D6 - | D6 - B5 - G5 - B5 D6 | C6 - - - - - . .`,
     hats: false,
   },
 };
@@ -125,6 +137,24 @@ export function createMusic() {
     s.start(t);
   }
 
+  // Sleigh bells: a bright, shimmery jingle (filtered noise that wobbles).
+  function sleigh(out, t, accent) {
+    const len = 0.12, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * (1 - k) * (0.6 + 0.4 * Math.sin(i / 40)); }
+    const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 8500; bp.Q.value = 2.5; g.gain.value = accent ? 0.09 : 0.05;
+    s.connect(bp); bp.connect(g); g.connect(out);
+    s.start(t);
+  }
+
+  // A glockenspiel note: a music-box plink with a longer ring.
+  function bell(out, f, t, dur, gain) {
+    tone(out, f, t, 0.02, { type: 'sine', gain, attack: 0.003, release: Math.min(1.2, 0.4 + dur) });
+    tone(out, f * 2, t, 0.01, { type: 'sine', gain: gain * 0.35, attack: 0.002, release: 0.35 });
+    tone(out, f * 3, t, 0.01, { type: 'sine', gain: gain * 0.12, attack: 0.002, release: 0.15 });
+  }
+
   // Each playing tune has its own gain, so tunes can crossfade.
   function startTune(key) {
     const tune = parsed[key];
@@ -151,13 +181,14 @@ export function createMusic() {
       const s = p.step % tune.steps, t = p.next;
       const bar = Math.floor(s / 8), beat = s % 8;
       const chord = CHORDS[tune.chords[bar % tune.chords.length]];
-      for (const n of tune.notes) if (n.step === s) tone(p.out, n.f, t, n.len * p.eighth * 0.92, { type: tune.lead, gain: tune.leadGain, release: 0.1 });
+      for (const n of tune.notes) if (n.step === s) { if (tune.lead === 'bell') bell(p.out, n.f, t, n.len * p.eighth, tune.leadGain * 1.6); else tone(p.out, n.f, t, n.len * p.eighth * 0.92, { type: tune.lead, gain: tune.leadGain, release: 0.1 }); }
       // Bass on beats 1 and 3.
       if (beat === 0 || beat === 4) tone(p.out, freq(`${chord[beat === 0 ? 0 : 2]}2`) * 2, t, p.eighth * 3, { type: 'triangle', gain: 0.12, release: 0.15 });
       // Music-box arpeggio up and down the chord.
       const arp = [0, 1, 2, 1, 0, 1, 2, 1][beat], oct = arp === 2 && beat === 2 ? 5 : 4;
       plink(p.out, freq(`${chord[arp]}${oct}`), t, beat % 2 ? 0.025 : 0.04);
       if (tune.hats && beat % 2 === 1) hat(p.out, t);
+      if (tune.bells) sleigh(p.out, t, beat === 0 || beat === 4);
       p.step++;
       p.next += p.eighth;
     }
