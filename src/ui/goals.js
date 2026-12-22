@@ -28,7 +28,7 @@ export function setupGoals(session) {
   const box = $('goals');
   const openKey = `slaiden.goals.open.${code}`;
   const saved = localStorage.getItem(openKey);
-  let open = saved ? saved !== '0' : innerWidth > 700, sig = ''; // folded at first on small screens
+  let open = saved ? saved !== '0' : innerWidth > 700 && innerHeight > 600, sig = ''; // folded at first on small screens
 
   /** Pays each newly done goal once (whoever's browser notices first; the record stops a second payout). */
   function pay() {

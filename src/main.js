@@ -343,6 +343,20 @@ function setupChat() {
   const open = () => { form.hidden = false; session.typing = true; input.focus(); };
   const close = () => { input.value = ''; form.hidden = true; input.blur(); session.typing = false; };
 
+  // Phones have no keys: a 💬 button with the four emotes and a way to write.
+  const menu = $('say-menu'), btn = $('say-open');
+  const toggleMenu = (on = menu.hidden) => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+  btn.onclick = () => toggleMenu();
+  menu.querySelectorAll('[data-emote]').forEach((b) => { b.onclick = () => { session.emote(b.dataset.emote); toggleMenu(false); }; });
+  menu.querySelector('[data-write]').onclick = () => { toggleMenu(false); open(); };
+  // Portrait phones: the world is tiny upright, so suggest turning it (once per visit, and you can say no).
+  const portrait = matchMedia('(orientation: portrait) and (max-width: 700px)');
+  let rotateOk = sessionStorage.getItem('slaiden.rotateOk') === '1';
+  const checkRotate = () => { $('rotate-hint').hidden = rotateOk || !portrait.matches; };
+  $('rotate-ok').onclick = () => { rotateOk = true; sessionStorage.setItem('slaiden.rotateOk', '1'); checkRotate(); };
+  portrait.addEventListener?.('change', checkRotate);
+  checkRotate();
+
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && form.hidden) { e.preventDefault(); open(); }
     else if (e.key === 'Escape' && !form.hidden) close();

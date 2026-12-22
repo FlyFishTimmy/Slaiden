@@ -8,6 +8,10 @@ import { hasHabitat } from '../core/catalog.js';
 import { openAnimalCard } from '../pets/cards.js';
 import { setupSeats, updateSeats, seatState, poseActor, standUp } from '../home/together.js';
 
+// On touch screens (no keyboard) the labels say "Tap" instead of "Space": every label is tappable.
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
+export const forTouch = (text) => (TOUCH && typeof text === 'string' ? text.replace(/Space to /g, 'Tap to ').replace(/ · Space\b/g, ' · Tap').replace(/\bSpace\b/g, 'Tap') : text);
+
 const EMOTES = { ONE: '♥', TWO: '♪', THREE: 'zzz', FOUR: '!' };
 const INK = 0x4a3a4f, CREAM = 0xfff6ea, SHADOW = 0x3a2a5c;
 const UI_DEPTH = 9500; // name tags and bubbles sit above the lighting pass
@@ -623,6 +627,17 @@ export class WalkScene extends Phaser.Scene {
   decoTap(pointer) {
     const deco = this.session.deco, store = this.session.store;
     if (deco.holding && fitsIn(deco.holding, this.decorPlace)) {
+      // Touch has no hover: the first tap shows where it would go, a second tap there places it.
+      if (pointer.wasTouch) {
+        const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y), last = this.touchPreview;
+        if (!last || Math.hypot(wp.x - last.x, wp.y - last.y) > 8) {
+          this.touchPreview = { x: wp.x, y: wp.y };
+          this.moveGhost(pointer);
+          if (!this.touchHinted) { this.touchHinted = true; this.session.ui.toast?.('Tap the same spot again to place it here.'); }
+          return;
+        }
+        this.touchPreview = null;
+      }
       this.moveGhost(pointer);
       const spot = this.ghost?.spot;
       if (!spot?.ok) return this.session.ui.toast?.('Not there: try a clear spot.');
@@ -660,7 +675,7 @@ export class WalkScene extends Phaser.Scene {
     const set = (text) => {
       if (text === shown) return;
       shown = text;
-      t.setText(text);
+      t.setText(forTouch(text));
       const w = t.width + 18 / z, h = t.height + 10 / z, a = 10 / z;
       g.clear().fillStyle(0x4a3a4f).fillRoundedRect(-w / 2, -h / 2, w, h, 8 / z).fillTriangle(-a / 2, h / 2, a / 2, h / 2, 0, h / 2 + a * 0.7);
       chip.setSize(w, h);
@@ -672,7 +687,7 @@ export class WalkScene extends Phaser.Scene {
 
   makePrompt(text, x, y, onTap) {
     const z = this.zoom;
-    const t = this.uiText(text, 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
+    const t = this.uiText(forTouch(text), 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
     const w = t.width + 18 / z, h = t.height + 10 / z, a = 10 / z;
     const g = this.add.graphics();
     g.fillStyle(0x4a3a4f).fillRoundedRect(-w / 2, -h / 2, w, h, 8 / z)

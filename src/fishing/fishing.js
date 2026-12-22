@@ -175,8 +175,8 @@ export class Fishing {
     this.until = this.scene.time.now + ms;
     this.scene.dirty = true;
     if (state === 'casting' || state === 'bite') this.scene.session.sfx?.(state === 'casting' ? 'cast' : 'bite');
-    if (state === 'waiting') showPanel('<div class="fish-hint">Waiting for a bite… <kbd>Space</kbd> or tap to reel in when it bites</div>');
-    if (state === 'bite') showPanel('<div class="fish-hint bite">Bite! Press <kbd>Space</kbd> or tap!</div>');
+    if (state === 'waiting') showPanel('<div class="fish-hint">Waiting for a bite… tap (or <kbd>Space</kbd>) to reel in when it bites</div>');
+    if (state === 'bite') showPanel('<div class="fish-hint bite">Bite! Tap now! <span class="keys-only">(or <kbd>Space</kbd>)</span></div>');
     if (state === 'reeling') {
       showPanel(`<div class="fish-hint">Stop the marker in the zone!</div>
         <div class="reel-bar"><div class="reel-zone" style="left:${this.zone.start * 100}%;width:${this.zone.size * 100}%"></div><div class="reel-mark" id="reel-mark"></div></div>`);

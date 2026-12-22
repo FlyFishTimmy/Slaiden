@@ -1,0 +1,10 @@
+{
+  "name": "Slaiden · a cozy world for two",
+  "short_name": "Slaiden",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#ffe1dc",
+  "theme_color": "#4a3a4f"
+}

@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4a3a4f">
+  <!-- added to a phone's home screen, it opens full screen like an app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Slaiden">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>Slaiden · a cozy world for two</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
@@ -64,7 +71,7 @@
         <button type="button" class="pill level-pill" id="level-pill" title="Home Level"><span class="level-star" aria-hidden="true">★</span>Lv <span id="level-num">1</span><span class="level-mini"><span id="level-bar"></span></span></button>
       </div>
       <div class="hud-group">
-        <button class="pill dark" id="copy-link" title="Copy an invite link">Room <span id="room-code"></span> · Copy invite</button>
+        <button class="pill dark" id="copy-link" title="Copy an invite link"><span class="copy-word">Room </span><span id="room-code"></span><span class="copy-word"> · Copy invite</span><span class="copy-short" aria-hidden="true"> 🔗</span></button>
         <div class="pill status" id="status" aria-live="polite">Connecting…</div>
       </div>
       <div class="hud-group">
@@ -80,6 +87,19 @@
       <button type="button">Adventure</button>
       <button type="button">Shop</button>
     </nav>
+    <button type="button" id="say-open" class="say-open" aria-label="Say something" aria-expanded="false">💬</button>
+    <div id="say-menu" class="say-menu card" hidden>
+      <button type="button" data-emote="♥" aria-label="Heart">♥</button>
+      <button type="button" data-emote="♪" aria-label="Music note">♪</button>
+      <button type="button" data-emote="zzz" aria-label="Sleepy">zzz</button>
+      <button type="button" data-emote="!" aria-label="Surprised">!</button>
+      <button type="button" data-write class="say-write">Write…</button>
+    </div>
+    <div id="rotate-hint" class="rotate-hint card" hidden>
+      <div class="rotate-icon" aria-hidden="true">📱↻</div>
+      <p>Turn your phone sideways for the best view of your world.</p>
+      <button type="button" id="rotate-ok" class="btn small">Play like this</button>
+    </div>
     <div id="toast" class="toast" role="status" hidden></div>
     <div id="goals" class="card goals" hidden></div>
     <div id="intro-card" class="card intro-card" role="status" hidden></div>
@@ -94,7 +114,7 @@
       <div id="aq-info" class="aq-info"></div>
       <div class="aq-nav">
         <button id="aq-left" type="button" aria-label="Look left">◀</button>
-        <div class="aq-hint"><kbd>A</kbd><kbd>D</kbd> look around · <kbd>Space</kbd> / <kbd>Esc</kbd> step back</div>
+        <div class="aq-hint"><span class="keys-only"><kbd>A</kbd><kbd>D</kbd> look around · </span><button id="aq-back" type="button" class="aq-back">Step back</button></div>
         <button id="aq-right" type="button" aria-label="Look right">▶</button>
       </div>
     </div>

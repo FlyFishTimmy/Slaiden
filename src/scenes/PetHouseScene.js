@@ -106,6 +106,7 @@ export class PetHouseScene extends WalkScene {
     const panBy = (d) => () => { if (this.viewing) this.panView(d); };
     document.getElementById('aq-left').onclick = panBy(-30);
     document.getElementById('aq-right').onclick = panBy(30);
+    document.getElementById('aq-back').onclick = () => { if (this.viewing) this.leaveAquarium(); };
     this.events.once('shutdown', () => { document.getElementById('aquarium-panel').hidden = true; });
   }
 

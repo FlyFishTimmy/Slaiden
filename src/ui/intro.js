@@ -21,7 +21,7 @@ const SHOTS = [
 const STEPS = [
   { title: 'Walk around', text: 'Use WASD or the arrow keys, or tap where you want to go.' },
   { title: 'Find each other', text: (you) => `Walk over to ${you} and stand side by side.` },
-  { title: 'Say hi!', text: 'Press 1, 2, 3 or 4 for an emote, or Enter to chat.' },
+  { title: 'Say hi!', text: 'Tap 💬 (bottom left) for an emote or a message. On a keyboard: 1–4, or Enter to chat.' },
   { title: 'Open your Bag', text: 'Press B or tap Bag. Fish, crops and seeds you carry are in there.' },
   { title: 'Go fishing', text: 'Walk to the end of the dock and press Space (or tap the dock). Press again when a fish bites!' },
 ];
