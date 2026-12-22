@@ -8,6 +8,7 @@ import { addLighting } from '../core/lighting.js';
 import { FISH, WATERS, RARITY_COLOR, fishOf } from '../fishing/fishing.js';
 import { aquariumFish, fishPose, tankCapacity, missingFish, waterOpen } from '../fishing/aquarium.js';
 import { openAnimalCard } from '../pets/cards.js';
+import { tankFx } from '../fishing/tankdecor.js';
 
 const ZOOM = 7, VIEW_ZOOM = 13;
 const FEET = { w: 10, h: 3 };
@@ -59,20 +60,14 @@ function buildHouse() {
     }
     rect(T.x, T.y, T.w, 1, '#e8f7ff');
     if (water === 'river') {
-      // pebbles, two big stones, swaying weeds
+      // a bare pebble floor (decorate it from the Shop)
       for (let x = 0; x < T.w; x++) for (let y = T.h - 6; y < T.h; y++) px(T.x + x, T.y + y, ['#a39b90', '#8f897f', '#c2baae', '#b5afa3'][Math.floor(rnd() * 4)]);
-      ell(T.x + 18, T.y + T.h - 7, 9, 6, '#8f897f'); ell(T.x + 16, T.y + T.h - 9, 5, 3, '#b5afa3');
-      ell(T.x + 64, T.y + T.h - 6, 7, 5, '#7d776e'); ell(T.x + 62, T.y + T.h - 8, 4, 2, '#a39b90');
-      for (const wx of [6, 32, 44, 76]) for (let k = 0; k < 18 + (wx % 5); k++) px(T.x + wx + Math.round(Math.sin(k / 3) * 1.5), T.y + T.h - 6 - k, k % 2 ? '#4f8f45' : '#6aa35a');
       // ripple lines of the current
       for (let k = 0; k < 9; k++) { const y = T.y + 6 + Math.floor(rnd() * (T.h - 16)), x = T.x + Math.floor(rnd() * (T.w - 10)); rect(x, y, 6, 1, '#a9def7'); }
     } else {
-      // light rays, sand, coral and a shell
+      // light rays and bare sand (decorate it from the Shop)
       for (let k = 0; k < 4; k++) for (let y = 0; y < T.h - 6; y++) for (let i = 0; i < 4; i++) { const x = T.x + 8 + k * 22 + Math.floor(y * 0.4) + i; if (x < T.x + T.w && (y + i) % 2 === 0) px(x, T.y + y, y < T.h / 2 ? '#7ec4ee' : '#5aa9e6'); }
       for (let x = 0; x < T.w; x++) for (let y = T.h - 6 + Math.round(Math.sin(x / 6)); y < T.h; y++) px(T.x + x, T.y + y, rnd() < 0.15 ? '#e8d09a' : '#f2dfb0');
-      const coral = (cx, c1, c2, n) => { for (let k = 0; k < n; k++) { const ang = -Math.PI / 2 + (k - n / 2) * 0.35; for (let s = 0; s < 12 + (k % 3) * 3; s++) px(cx + Math.cos(ang) * s * 0.7 + Math.sin(s / 2) * 0.6, T.y + T.h - 5 + Math.sin(ang) * s, s % 4 === 0 ? c2 : c1); } };
-      coral(T.x + 14, '#ff8fa3', '#ffd6f0', 5); coral(T.x + 52, '#ff9f5a', '#ffd27f', 4); coral(T.x + 74, '#c98bd6', '#f0d0ff', 4);
-      ell(T.x + 34, T.y + T.h - 4, 3, 2, '#ffd6f0'); px(T.x + 34, T.y + T.h - 5, '#fff6ea');
     }
   }
   // lamps on the wall between the tanks
@@ -102,7 +97,11 @@ export class AquaHouseScene extends WalkScene {
     this.fishSprites = new Map();
     this.nextBubble = 0;
     this.makeGlass();
-    this.crab = this.makeCrab();
+    this.tanks = {
+      tank_river: { rect: AQUA.TANKS.river, depth: DEPTH + 0.2 },
+      tank_sea: { rect: AQUA.TANKS.sea, depth: DEPTH + 0.2, open: () => this.seaShown },
+    };
+    this.setupDecor('aquahouse', { tanks: this.tanks }); // only the tanks: the floor stays clear
     this.curtain = null;
     this.drawCurtain();
 
@@ -114,6 +113,7 @@ export class AquaHouseScene extends WalkScene {
     this.exitPrompt = this.makePrompt('Outside ↓', 100, 96, () => this.leave());
 
     this.input.on('pointerdown', (p, over) => {
+      if (this.session.deco?.active) return; // decorating: the tap places things
       if (Object.values(this.tankPrompts).some((tp) => over.includes(tp.chip)) || over.includes(this.exitPrompt) || over.some((o) => o.isAnimal)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
@@ -126,7 +126,7 @@ export class AquaHouseScene extends WalkScene {
     });
     for (const key of ['SPACE', 'E']) {
       this.keys[key].on('down', () => {
-        if (this.session.typing) return;
+        if (this.session.typing || this.session.deco?.active) return;
         if (this.viewing) this.stepBack();
         else if (this.nearTank()) this.view(this.nearTank());
       });
@@ -154,22 +154,12 @@ export class AquaHouseScene extends WalkScene {
     }
   }
 
-  /** A little crab scuttling sideways on the sand of the sea tank. */
-  makeCrab() {
-    const g = this.add.graphics().setDepth(DEPTH + 0.6);
-    const c = (x, y, w, h, col) => g.fillStyle(col).fillRect(x, y, w, h);
-    c(-3, -2, 6, 3, 0xff6f5a); c(-2, -3, 4, 1, 0xff8a6a); c(-2, -4, 1, 1, 0x2a1010); c(1, -4, 1, 1, 0x2a1010);
-    c(-5, -3, 2, 2, 0xe0553f); c(3, -3, 2, 2, 0xe0553f); c(-3, 1, 1, 1, 0xe0553f); c(-1, 1, 1, 1, 0xe0553f); c(0, 1, 1, 1, 0xe0553f); c(2, 1, 1, 1, 0xe0553f);
-    return g;
-  }
-
   drawCurtain() {
     const open = waterOpen(this.session.store, 'sea');
     if (open === this.seaShown) return;
     this.seaShown = open;
     this.curtain?.destroy();
     this.curtain = null;
-    this.crab.setVisible(open);
     if (open) return;
     const T = AQUA.TANKS.sea, g = this.add.graphics().setDepth(DEPTH + 1);
     for (let x = 0; x < T.w + 4; x += 1) g.fillStyle((x % 6) < 3 ? 0xb9a8e6 : 0xa08fd6).fillRect(T.x - 2 + x, T.y - 2, 1, T.h + 4);
@@ -233,8 +223,6 @@ export class AquaHouseScene extends WalkScene {
       const water = !this.seaShown || Math.random() < 0.5 ? 'river' : 'sea', T = AQUA.TANKS[water];
       this.bubble(T.x + 4 + Math.random() * (T.w - 8), T.y + T.h - 7, water === 'river' ? 18 + Math.random() * 16 : (Math.random() - 0.5) * 6, 0, T);
     }
-    // the crab: scuttle, stop, scuttle back
-    if (this.seaShown) { const T = AQUA.TANKS.sea, k = (now / 1000) % 16; const s = k < 8 ? k / 8 : 1 - (k - 8) / 8; this.crab.setPosition(Math.round(T.x + 10 + s * (T.w - 20)), T.y + T.h - 2 - (Math.floor(now / 120) % 2)); }
   }
 
   bubble(x, y, drift, delay = 0, T = this.tankAt(x, y) && AQUA.TANKS[this.tankAt(x, y)]) {
@@ -337,6 +325,8 @@ export class AquaHouseScene extends WalkScene {
     this.updateAnimalTags();
     this.updateLighting();
     this.drawCurtain();
+    this.updateDecor();
+    tankFx(this, this.tanks, time);
     this.syncFish(time);
     const near = !this.viewing && this.nearTank();
     for (const [w, tp] of Object.entries(this.tankPrompts)) {

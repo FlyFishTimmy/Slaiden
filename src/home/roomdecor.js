@@ -215,6 +215,7 @@ export function drawItem(def) {
   const { w, h } = def, P = new Array(w * h).fill(null);
   const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   const d = {
+    w, h,
     p: (x, y, c) => { x = Math.round(x); y = Math.round(y); if (ok(x, y)) P[y * w + x] = c === '#00000000' ? null : c; },
     r: (x, y, ww, hh, c) => { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) d.p(x + i, y + j, c); },
     e: (cx, cy, rx, ry, c) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / (rx + 0.4)) ** 2 + (y / (ry + 0.4)) ** 2 <= 1) d.p(cx + x, cy + y, c); },

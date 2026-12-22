@@ -15,14 +15,16 @@ import { gridToCanvas } from '../art/sprites.js';
 import { hasHabitat, hasDecor, HABITATS } from '../core/catalog.js';
 import { ROOM_DECOR, drawItem } from './roomdecor.js';
 import { ROOMS, isRoom, houseOf } from './rooms.js';
+import { TANK_DECOR, TANK_PLACES } from '../fishing/tankdecor.js';
 
 export const PLACES = { valley: 'Outdoors', cottage: 'Cottage', pethouse: 'Pet House' };
 for (const [id, r] of Object.entries(ROOMS)) PLACES[id] = r.name; // the extra rooms
+for (const [id, t] of Object.entries(TANK_PLACES)) PLACES[id] = t.name; // the fish tanks
 
-/** Whether an item can go in a place: its own place, or a room of its house. */
+/** Whether an item can go in a place: its own place, a room of its house, or a tank in that scene. */
 export const fitsIn = (key, place) => {
   const f = FURNITURE[key];
-  return !!f && (f.place === place || (isRoom(place) && f.place === houseOf(place)));
+  return !!f && (f.place === place || (isRoom(place) && f.place === houseOf(place)) || TANK_PLACES[f.place]?.home === place);
 };
 
 // key: { name, price, place, level?, from: 'valley' | 'cottage' | 'pethouse' | 'piece' | 'paint', glow?: [dx, dy, r, min] }
@@ -134,6 +136,11 @@ export const FURNITURE = {
 // the extra rooms' own things (roomdecor.js)
 for (const [key, d] of Object.entries(ROOM_DECOR)) {
   FURNITURE[key] = { name: d.name, price: d.price, place: d.place, from: 'draw', ...(d.level ? { level: d.level } : {}), ...(d.glow ? { glow: d.glow } : {}) };
+}
+
+// the fish tanks' own things (fishing/tankdecor.js)
+for (const [key, d] of Object.entries(TANK_DECOR)) {
+  FURNITURE[key] = { name: d.name, price: d.price, place: d.place, from: 'draw', tank: true, ...(d.level ? { level: d.level } : {}) };
 }
 
 // ---------- hand-drawn flower patches ----------
@@ -774,9 +781,9 @@ export function itemArt(key) {
     if (P?.shadow) for (let y = -2; y <= 1; y++) for (let x = ox; x < ox + w + 2; x++) shadow.push([x, y]);
     art = { w, h, ox, oy: -h, pixels, shadow, solid: P?.solid || null, flat: !!P?.flat };
   } else if (f.from === 'draw') {
-    const D = ROOM_DECOR[key], { w, h, pixels } = drawItem(D), ox = -Math.floor(w / 2), shadow = [];
-    if (!D.flat) for (let y = -1; y <= 0; y++) for (let x = ox + 1; x < ox + w - 1; x++) shadow.push([x, y]);
-    const solid = D.flat ? null : D.solid || { dx: ox + 1, dy: -4, w: w - 2, h: 4 };
+    const D = ROOM_DECOR[key] || TANK_DECOR[key], { w, h, pixels } = drawItem(D), ox = -Math.floor(w / 2), shadow = [];
+    if (!D.flat && !f.tank) for (let y = -1; y <= 0; y++) for (let x = ox + 1; x < ox + w - 1; x++) shadow.push([x, y]);
+    const solid = D.flat || f.tank ? null : D.solid || { dx: ox + 1, dy: -4, w: w - 2, h: 4 };
     art = { w, h, ox, oy: -h, pixels, shadow, solid, flat: !!D.flat };
   } else if (f.from === 'piece') {
     const p = PIECES[key], pc = pieceRaw(key);

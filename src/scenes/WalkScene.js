@@ -491,6 +491,7 @@ export class WalkScene extends Phaser.Scene {
    * opts.terrainOk(rect): extra ground rules (the pond, the cliff).
    */
   setupDecor(place, opts = {}) {
+    // opts.tanks: { [tankPlace]: { rect, depth, open?() } }: fish tanks in this scene you can decorate too
     this.decorPlace = place;
     this.decorOpts = opts;
     this.placedImgs = new Map(); // placed id -> { img, shadow, glow, sig }
@@ -527,7 +528,8 @@ export class WalkScene extends Phaser.Scene {
   updateDecor() {
     if (!this.decorPlace) return;
     const store = this.session.store;
-    const list = placedOf(store, this.decorPlace);
+    const tanks = this.decorOpts.tanks || {};
+    const list = [this.decorPlace, ...Object.keys(tanks)].flatMap((pl) => placedOf(store, pl));
     const fixed = this.decorPlace === 'pethouse' && hasHabitat(store, 'grotto') ? ['grotto'] : [];
     const sig = list.map((p) => `${p.id}@${p.x},${p.y}`).join('|') + '#' + fixed.join(',');
     if (sig === this.decorSig) return;
@@ -544,13 +546,14 @@ export class WalkScene extends Phaser.Scene {
       if (d && d.sig !== key) { this.dropPlaced(d); d = null; }
       if (!d) {
         const tk = this.itemTexture(p.item);
-        const img = this.add.image(p.x + a.ox, p.y + a.oy, tk).setOrigin(0).setDepth(a.flat ? -995 : p.y);
+        const tank = tanks[FURNITURE[p.item].place];
+        const img = this.add.image(p.x + a.ox, p.y + a.oy, tk).setOrigin(0).setDepth(tank ? tank.depth : a.flat ? -995 : p.y);
         img.placedId = p.id;
         const shadow = this.textures.exists(`${tk}_sh`) ? this.add.image(p.x + a.shadowOrigin[0], p.y + a.shadowOrigin[1], `${tk}_sh`).setOrigin(0).setDepth(-990).setAlpha(0.3) : null;
         const glow = a.glow && this.updateLighting?.addGlow ? this.updateLighting.addGlow(p.x + a.glow[0], p.y + a.glow[1], a.glow[2], a.glow[3]) : null;
         d = { img, shadow, glow, sig: key, item: p.item, x: p.x, y: p.y };
         this.placedImgs.set(p.id, d);
-        if (!first) { img.setOrigin(0.5, 1).setPosition(p.x + a.ox + a.w / 2, p.y + a.oy + a.h); this.tweens.add({ targets: img, scaleY: { from: 0.3, to: 1 }, scaleX: { from: 1.2, to: 1 }, duration: 320, ease: 'Back.Out' }); }
+        if (!first && !tank) { img.setOrigin(0.5, 1).setPosition(p.x + a.ox + a.w / 2, p.y + a.oy + a.h); this.tweens.add({ targets: img, scaleY: { from: 0.3, to: 1 }, scaleX: { from: 1.2, to: 1 }, duration: 320, ease: 'Back.Out' }); }
       }
       if (a.solid) this.decorSolids.push({ x: p.x + a.solid.dx, y: p.y + a.solid.dy, w: a.solid.w, h: a.solid.h, id: p.id });
     }
@@ -574,6 +577,13 @@ export class WalkScene extends Phaser.Scene {
   /** Can item `key` go with its anchor at (x, y)? `ignore`: a placed id to leave out (when moving it). */
   canPlace(key, x, y, ignore) {
     const a = itemArt(key), o = this.decorOpts || {}, B = o.bounds;
+    const tank = o.tanks?.[FURNITURE[key]?.place];
+    if (a && tank) {
+      // on the sand, all of it inside the glass
+      const T = tank.rect;
+      if (tank.open && !tank.open()) return false;
+      return x + a.ox >= T.x && x + a.ox + a.w <= T.x + T.w && y >= T.y + T.h - 5 && y <= T.y + T.h && a.h <= T.h;
+    }
     if (!a || !B) return false;
     if (x < B.x1 || x > B.x2 || y < B.y1 || y > B.y2) return false;
     const r = a.solid ? { x: x + a.solid.dx, y: y + a.solid.dy, w: a.solid.w, h: a.solid.h } : { x: x - 1, y: y - 2, w: 2, h: 2 };
@@ -597,7 +607,9 @@ export class WalkScene extends Phaser.Scene {
     const a = itemArt(key);
     const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     // You point at the middle of the item; its anchor is at the bottom.
-    const x = Math.round(wp.x), y = Math.round(wp.y - (a.oy + a.h / 2));
+    let x = Math.round(wp.x), y = Math.round(wp.y - (a.oy + a.h / 2));
+    const tank = this.decorOpts?.tanks?.[FURNITURE[key].place];
+    if (tank) { const T = tank.rect; y = Phaser.Math.Clamp(Math.round(wp.y + a.h / 2), T.y + T.h - 5, T.y + T.h); } // tank things sit on the sand
     if (!this.ghost || this.ghost.itemKey !== key) {
       this.ghost?.destroy();
       this.ghost = this.add.image(0, 0, this.itemTexture(key)).setOrigin(0).setDepth(9500).setAlpha(0.75);
@@ -615,7 +627,8 @@ export class WalkScene extends Phaser.Scene {
       const spot = this.ghost?.spot;
       if (!spot?.ok) return this.session.ui.toast?.('Not there: try a clear spot.');
       const id = deco.moving || `pl-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      store.put('placed', id, { item: deco.holding, place: this.decorPlace, x: spot.x, y: spot.y, by: this.session.profile.name || 'Someone' });
+      const where = this.decorOpts?.tanks?.[FURNITURE[deco.holding].place] ? FURNITURE[deco.holding].place : this.decorPlace;
+      store.put('placed', id, { item: deco.holding, place: where, x: spot.x, y: spot.y, by: this.session.profile.name || 'Someone' });
       deco.moving = null;
       if (available(store, deco.holding) <= 0) deco.holding = null; // keep going if you have more
       deco.changed?.();

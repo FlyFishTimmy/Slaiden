@@ -5,6 +5,7 @@ import { INTERIOR, buildInterior } from '../maps/interior.js';
 import { gridToCanvas, fishTexture, sparkleTexture, bubbleTexture, heartBubbleTexture } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
 import { FISH, RARITY_COLOR } from '../fishing/fishing.js';
+import { tankFx } from '../fishing/tankdecor.js';
 import { aquariumFish, fishPose, tankCapacity, missingFish } from '../fishing/aquarium.js';
 import { fishOf } from '../fishing/fishing.js';
 import { openAnimalCard } from '../pets/cards.js';
@@ -61,6 +62,7 @@ export class PetHouseScene extends WalkScene {
         { x: 14, y: 70, w: 142, h: 8 },                        // in front of the tank glass
       ],
       baseSolids: () => this.room.solids,
+      tanks: this.tanks = { tank_pond: { rect: T, depth: INTERIOR.TANK_DEPTH + 0.2 } },
     });
     this.makeShrinePrompt();
     this.setupAquarium();
@@ -399,6 +401,7 @@ export class PetHouseScene extends WalkScene {
     this.updateAnimalTags();
     this.updateLighting();
     this.updateDecor();
+    tankFx(this, this.tanks, time);
     this.syncFish(time);
     if (this.viewing && !this.session.typing) {
       const k = this.keys, dx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);

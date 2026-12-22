@@ -4,6 +4,8 @@
 import { HABITATS, RODS, GARDEN, KIBBLE, EXCHANGE, XP, homeLevel, hasHabitat, rodLevel, gardenLevel, gainXp, todayKey } from '../core/catalog.js';
 import { FURNITURE, PLACES, ownedCount, placedCount, itemPreview, fitsIn } from './furniture.js';
 import { isRoom, roomBuilt } from './rooms.js';
+import { TANK_PLACES } from '../fishing/tankdecor.js';
+import { waterOpen } from '../fishing/aquarium.js';
 import { PETS } from '../art/sprites.js';
 import { pieceCanvas } from '../maps/decor.js';
 import { deviceId } from '../core/save.js';
@@ -69,9 +71,10 @@ export function setupShop(session) {
     } else if (tab === 'decor') {
       $('shop-note').textContent = 'Buy things, then place them anywhere with Decorate. You can buy more than one of most things.';
       const rooms = el('div', 'shop-tabs shop-rooms');
-      if (isRoom(room) && !roomBuilt(store, room)) room = 'valley';
+      const shown = (id) => (isRoom(id) ? roomBuilt(store, id) : TANK_PLACES[id] ? waterOpen(store, TANK_PLACES[id].water) : true);
+      if (!shown(room)) room = 'valley';
       for (const [id, label] of Object.entries(PLACES)) {
-        if (isRoom(id) && !roomBuilt(store, id)) continue; // a room's tab shows up once it's built
+        if (!shown(id)) continue; // a room's tab shows up once it's built, a tank's once its water is open
         const t = el('button', `shop-tab${id === room ? ' active' : ''}`, label);
         t.type = 'button';
         t.onclick = () => { room = id; render(); };
@@ -131,7 +134,7 @@ export function setupShop(session) {
   }
 
   store.onChange(render);
-  const open = (which) => { if (which) tab = which; if (PLACES[session.profile.scene]) room = session.profile.scene; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
+  const open = (which) => { if (which) tab = which; if (PLACES[session.profile.scene]) room = session.profile.scene; else if (session.profile.scene === 'aquahouse') room = 'tank_river'; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
   const close = () => { panel.hidden = true; session.typing = false; };
   $('shop-close').onclick = close;
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });

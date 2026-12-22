@@ -7,6 +7,7 @@
 // session.deco = { active, holding, moving, open(), close(), changed() }.
 
 import { FURNITURE, PLACES, available, itemPreview, placedOf, fitsIn } from './furniture.js';
+import { TANK_PLACES, tankHomes } from '../fishing/tankdecor.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,7 +15,7 @@ export function setupDecorate(session) {
   const bar = $('deco-bar'), items = $('deco-items'), hint = $('deco-hint');
   const deco = { active: false, holding: null, moving: null };
   const place = () => session.profile.scene;
-  const decoratable = () => !!PLACES[place()];
+  const decoratable = () => !!PLACES[place()] || tankHomes().has(place());
 
   function render() {
     if (!deco.active) return;
@@ -46,9 +47,11 @@ export function setupDecorate(session) {
     if (!keys.length) {
       const e = document.createElement('div');
       e.className = 'deco-empty';
-      e.textContent = placedOf(store, here).length
+      const tanks = Object.entries(TANK_PLACES).filter(([, t]) => t.home === here);
+      const what = [PLACES[here], ...tanks.map(([, t]) => t.name)].filter(Boolean).join(' or the ');
+      e.textContent = [here, ...tanks.map(([id]) => id)].some((pl) => placedOf(store, pl).length)
         ? 'Everything you own is placed. Tap something to move it, or buy more in the Shop.'
-        : `Nothing to place yet. Buy things for the ${PLACES[here]} in the Shop (Decor tab).`;
+        : `Nothing to place yet. Buy things for the ${what} in the Shop (Decor tab).`;
       items.append(e);
     }
     hint.textContent = deco.holding
@@ -58,7 +61,7 @@ export function setupDecorate(session) {
 
   function changed() { render(); }
   function open() {
-    if (!decoratable()) return session.ui.toast?.('You can decorate outside, in the Cottage, the Pet House and the rooms you build.');
+    if (!decoratable()) return session.ui.toast?.('You can decorate outside, in the Cottage, the Pet House, the rooms you build and the fish tanks.');
     deco.active = true;
     bar.hidden = false;
     document.body.classList.add('decorating');

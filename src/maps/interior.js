@@ -108,42 +108,7 @@ export function buildInterior(opts = {}) {
   rect(T.x - 4, T.y + T.h + 4, T.w + 8, 1, WOOD.l);
   rect(T.x + T.w / 2 - 16, T.y + T.h + 5, 32, 2, '#f2a93b'); rect(T.x + T.w / 2 - 15, T.y + T.h + 5, 30, 1, '#ffd27f');
 
-  // tank decorations (sit on the sand)
-  const weed = (wx, h, c, c2) => {
-    const by = sandTop(wx);
-    for (let k = 0; k < h; k++) {
-      const x = wx + Math.round(Math.sin(k / 3) * 1.2);
-      px(x, by - k, k % 4 === 0 ? c2 : c);
-      if (k % 5 === 2 && k < h - 2) px(x + (k % 10 === 2 ? 1 : -1), by - k, c2);
-    }
-  };
-  weed(15, 28, '#3f7f47', '#7cc461'); weed(18, 20, '#57a254', '#9fe07a'); weed(22, 13, '#3f7f47', '#7cc461');
-  weed(58, 16, '#57a254', '#9fe07a'); weed(92, 24, '#3f7f47', '#7cc461'); weed(95, 15, '#57a254', '#9fe07a');
-  weed(141, 31, '#3f7f47', '#7cc461'); weed(145, 22, '#57a254', '#9fe07a'); weed(152, 26, '#3f7f47', '#7cc461'); weed(156, 14, '#57a254', '#9fe07a');
-  const CORAL = ['.p...p.', '.pp.pp.', 'p.ppp.p', 'pp.p.pp', '.ppppp.', '..ppp..', '...p...'];
-  sprite(CORAL, { p: '#ff8fb0' }, 33, sandTop(33) + 1); sprite(CORAL, { p: '#b9a8e6' }, 80, sandTop(80) + 1);
-  sprite(['..fffff..', '.fhfhfhf.', 'fffffffff', '.fhfhfhf.', '..fffff..', '...fff...', '....f....'], { f: '#ff8a5c', h: '#ffc09f' }, 132, sandTop(132) + 1);
-  // the castle
-  const CX = 104, CB = sandTop(CX) + 1;
-  rect(CX - 11, CB - 13, 22, 13, '#c0607e'); rect(CX - 10, CB - 12, 20, 12, '#ff9fb2');
-  rect(CX - 12, CB - 20, 7, 8, '#c0607e'); rect(CX - 11, CB - 19, 5, 7, '#ff9fb2');
-  rect(CX + 5, CB - 20, 7, 8, '#c0607e'); rect(CX + 6, CB - 19, 5, 7, '#ff9fb2');
-  rect(CX - 4, CB - 25, 8, 13, '#c0607e'); rect(CX - 3, CB - 24, 6, 12, '#ff9fb2');
-  for (const [tx, ty, tw] of [[CX - 12, CB - 21, 7], [CX + 5, CB - 21, 7], [CX - 4, CB - 26, 8]]) for (let k = 0; k < tw; k += 2) px(tx + k, ty, '#c0607e');
-  rect(CX - 10, CB - 12, 20, 1, '#ffd6df'); rect(CX - 3, CB - 24, 6, 1, '#ffd6df');
-  rect(CX - 3, CB - 7, 6, 7, '#4a3a4f'); rect(CX - 2, CB - 8, 4, 1, '#4a3a4f');
-  px(CX - 9, CB - 16, '#4a3a4f'); px(CX + 8, CB - 16, '#4a3a4f'); rect(CX - 1, CB - 20, 2, 3, '#ffd98a');
-  rect(CX, CB - 31, 1, 6, '#4a3a4f'); rect(CX + 1, CB - 31, 4, 3, '#ffd27f');
-  // treasure chest
-  const TX = 64, TB = sandTop(TX) + 1;
-  rect(TX - 6, TB - 6, 12, 6, '#6b4430'); rect(TX - 5, TB - 5, 10, 4, '#a86a3e'); rect(TX - 6, TB - 4, 12, 1, '#ffd27f'); rect(TX - 1, TB - 5, 2, 3, '#ffd27f');
-  rect(TX - 6, TB - 10, 12, 4, '#6b4430'); rect(TX - 5, TB - 9, 10, 2, '#a86a3e');
-  [[-3, -6], [0, -7], [2, -6], [4, -7]].forEach(([dx, dy]) => px(TX + dx, TB + dy, '#ffe066')); px(TX + 1, TB - 8, '#ffffff');
-  // starfish, shells, rocks
-  const star = (sx, c) => sprite(['..s..', 'sssss', '.sss.', 's...s'], { s: c }, sx, sandTop(sx) + 2);
-  star(46, '#ff9f68'); star(122, '#ff7fb0'); star(150, '#ffd27f');
-  [[27, '#fff6ea'], [72, '#ffd6df'], [114, '#fff6ea']].forEach(([sx, c]) => { const sy = sandTop(sx) + 2; px(sx, sy, c); px(sx + 1, sy, c); px(sx, sy - 1, c); });
-  [[40, 3.5], [87, 4.5], [127, 3], [137, 4]].forEach(([rx, r]) => { const ry = sandTop(rx) + 1; ell(rx, ry, r, r * 0.6, '#8f897f'); ell(rx - 0.6, ry - 0.6, r - 1, r * 0.6 - 0.8, '#b5afa3'); });
+  // (the tank starts bare: decorate it with things from the Shop, see fishing/tankdecor.js)
 
   // hall floor: a blue runner rug, benches facing the tank, plants
   add(-1, null, () => {
