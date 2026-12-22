@@ -12,6 +12,7 @@ export const TANK_PLACES = {
   tank_pond: { name: 'Pond tank', home: 'pethouse', water: 'pond' },
   tank_river: { name: 'River tank', home: 'aquahouse', water: 'river' },
   tank_sea: { name: 'Sea tank', home: 'aquahouse', water: 'sea' },
+  tank_ice: { name: 'Ice tank', home: 'icehouse', water: 'ice' },
 };
 export const isTank = (place) => !!TANK_PLACES[place];
 export const tankHomes = () => new Set(Object.values(TANK_PLACES).map((t) => t.home));
@@ -34,6 +35,31 @@ const coral = (d, cx, c1, c2, n, len) => {
 };
 
 export const TANK_DECOR = {
+  // ---------- the Ice tank (Glacier Aquarium, Frostfall) ----------
+  ice_crystal: { name: 'Ice Crystal', price: 15, place: 'tank_ice', w: 11, h: 18, draw: (d) => {
+    d.r(4, 3, 3, 14, '#bfe6fb'); d.r(5, 1, 1, 2, '#e8f7ff'); d.r(1, 8, 3, 9, '#9fd8ff'); d.r(7, 6, 3, 11, '#9fd8ff'); d.p(2, 7, '#e8f7ff'); d.p(8, 5, '#e8f7ff'); d.r(5, 4, 1, 10, '#ffffff');
+  } },
+  ice_mound: { name: 'Snow Mound', price: 10, place: 'tank_ice', w: 19, h: 8, draw: (d) => {
+    d.e(9, 5, 8, 3, '#e8f2ff'); d.e(7, 4, 5, 2, '#ffffff'); d.p(12, 5, '#cfe0f5'); d.p(4, 6, '#cfe0f5');
+  } },
+  ice_igloo: { name: 'Tiny Igloo', price: 60, place: 'tank_ice', w: 21, h: 13, bubbles: [3, -10], draw: (d) => {
+    d.e(10, 9, 9, 7, '#f4f8ff'); for (const y of [5, 8, 11]) d.r(2, y, 17, 1, '#cfdcef'); for (const [x, y] of [[6, 3], [13, 4], [4, 7], [10, 6], [15, 9], [7, 10]]) d.p(x, y, '#cfdcef');
+    d.e(10, 11, 3, 3, '#3a4a6a'); d.r(2, 12, 17, 1, '#f4f8ff');
+  } },
+  ice_candy: { name: 'Candy Cane Coral', price: 40, place: 'tank_ice', level: 2, w: 13, h: 22, draw: (d) => {
+    for (let y = 6; y < 21; y++) d.p(4, y, y % 3 === 0 ? '#e0453f' : '#fff6ea');
+    for (let y = 9; y < 21; y++) d.p(9, y, y % 3 === 1 ? '#e0453f' : '#fff6ea');
+    d.p(5, 4, '#e0453f'); d.p(6, 3, '#fff6ea'); d.p(7, 4, '#e0453f'); d.p(7, 5, '#fff6ea');
+    d.p(10, 7, '#fff6ea'); d.p(11, 8, '#e0453f');
+  } },
+  ice_sled: { name: 'Sunken Sled', price: 50, place: 'tank_ice', level: 2, w: 23, h: 10, draw: (d) => {
+    d.r(3, 3, 16, 3, '#c25e48'); d.r(3, 3, 16, 1, '#e07a5f'); d.r(5, 6, 1, 2, '#8a5a3c'); d.r(16, 6, 1, 2, '#8a5a3c');
+    d.r(2, 8, 18, 1, '#ffd27f'); d.p(20, 7, '#ffd27f'); d.p(21, 6, '#ffd27f'); d.r(6, 1, 3, 2, '#57a254'); d.p(7, 0, '#e0453f');
+  } },
+  ice_lights: { name: 'Glow Lantern', price: 90, place: 'tank_ice', level: 3, w: 11, h: 20, twinkle: [0, -13], draw: (d) => {
+    d.r(5, 9, 1, 10, '#6b5a70'); d.r(2, 18, 7, 1, '#6b5a70'); d.r(3, 3, 5, 6, '#ffe08a'); d.r(4, 4, 3, 4, '#fff6c9'); d.r(2, 2, 7, 1, '#4a3a4f'); d.r(4, 1, 3, 1, '#4a3a4f');
+  } },
+
   // ---------- the Pond tank (Pet House) ----------
   pond_weed: { name: 'Swaying Weed', price: 10, place: 'tank_pond', w: 7, h: 26, draw: (d) => { stalk(d, 3, 24, GREEN_D, MOSS); } },
   pond_grass: { name: 'Eelgrass Tuft', price: 12, place: 'tank_pond', w: 11, h: 16, draw: (d) => {

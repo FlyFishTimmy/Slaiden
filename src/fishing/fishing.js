@@ -20,8 +20,10 @@ export const WATERS = {
   pond: { name: 'Pond', tank: 'Pond tank' },
   river: { name: 'River', tank: 'River tank', after: 'pond' },
   sea: { name: 'Sea', tank: 'Sea tank', after: 'river' },
+  // the frozen pond in Frostfall (up past the town): open from the start, with its own tank
+  ice: { name: 'Frozen Pond', tank: 'Ice tank' },
 };
-export const WATER_ORDER = ['pond', 'river', 'sea'];
+export const WATER_ORDER = ['pond', 'river', 'sea', 'ice'];
 
 export const FISH = {
   minnow: { name: 'Minnow', rarity: 'Common', value: 5, weight: 40, water: 'pond' },
@@ -47,6 +49,14 @@ export const FISH = {
   octopus: { name: 'Little Octopus', rarity: 'Epic', value: 220, weight: 4.5, water: 'sea' },
   moonjelly: { name: 'Moon Jelly', rarity: 'Epic', value: 240, weight: 4, night: true, water: 'sea' },
   pearlwhale: { name: 'Pearl Whale', rarity: 'Legendary', value: 600, weight: 1, water: 'sea' },
+
+  snowminnow: { name: 'Snowflake Minnow', rarity: 'Common', value: 12, weight: 38, water: 'ice' },
+  icefish: { name: 'Glass Icefish', rarity: 'Common', value: 16, weight: 30, water: 'ice' },
+  peppermint: { name: 'Peppermint Guppy', rarity: 'Uncommon', value: 30, weight: 15, water: 'ice' },
+  gingergoby: { name: 'Gingerbread Goby', rarity: 'Uncommon', value: 34, weight: 13, day: true, water: 'ice' },
+  hollykoi: { name: 'Holly Koi', rarity: 'Rare', value: 80, weight: 7, water: 'ice' },
+  aurora: { name: 'Aurora Trout', rarity: 'Epic', value: 200, weight: 4.5, night: true, water: 'ice' },
+  narwhal: { name: 'Little Narwhal', rarity: 'Legendary', value: 500, weight: 1, water: 'ice' },
 };
 export const fishOf = (water) => Object.keys(FISH).filter((id) => FISH[id].water === water);
 /** Hints for the Fish Log. */

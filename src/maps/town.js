@@ -17,6 +17,7 @@ export const TOWN = {
   REQUESTS: { x: 94, y: 164 },         // the Village Requests board
   SHELTER: { x0: 6, x1: 58, top: 126, bot: 174, door: { x: 26, y: 162, w: 12, h: 12 } }, // the animal shelter
   EAST: { x: 308, y0: 88, y1: 102 },  // the street out to the riverside
+  NORTH: { x0: 9, x1: 27, archY: 82 }, // the snowy path up to Frostfall, at the top left (the arch is where it meets the street)
 };
 
 export function buildTown() {
@@ -213,12 +214,34 @@ export function buildTown() {
   }, { x: SH.x0 - 2, y: SH.top + 24, w: SH.x1 - SH.x0 + 4, h: SH.bot - SH.top - 24 });
   for (const [x, y] of [[30, 179], [34, 183], [29, 187]]) { px(x, y, '#c9b8a8'); px(x + 1, y, '#c9b8a8'); px(x - 1, y - 1, '#c9b8a8'); px(x + 2, y - 1, '#c9b8a8'); }
 
+  // ---------- the snowy path up to Frostfall (top left, through the hedge) ----------
+  const N = TOWN.NORTH;
+  for (let y = 0; y < 88; y++) for (let x = N.x0; x < N.x1; x++) {
+    const snow = y < 40 ? 1 : Math.max(0, 1 - (y - 40) / 44); // snowier the higher you go
+    const r = rnd();
+    px(x, y, r < snow * 0.75 ? (r < 0.08 ? '#ffffff' : r < 0.3 ? '#e8eff9' : '#f4f8ff') : (r < 0.5 ? COB.a : COB.b));
+  }
+  for (let y = 0; y < 34; y++) { px(N.x0 - 1, y, '#d6e2f1'); px(N.x1, y, '#d6e2f1'); }
+  for (let k = 0; k < 30; k++) { const x = Math.floor(rnd() * 40), y = Math.floor(rnd() * 34); if (x < N.x0 - 1 || x > N.x1) px(x, y, '#f4f8ff'); } // snow on the hedge nearby
+  // a wooden arch with a snowflake sign where the path leaves the street (low enough to see
+  // under the top bar); walking up through it takes you to Frostfall
+  const AB = N.archY, AT = AB - 28;
+  add(AB, () => { shR(N.x0 - 1, AB, 3, 2); shR(N.x1 + 1, AB, 3, 2); }, () => {
+    rect(N.x0 - 2, AT + 2, 2, 26, '#6b4430'); rect(N.x1, AT + 2, 2, 26, '#6b4430'); rect(N.x0 - 1, AT + 2, 1, 26, '#8a5a3c'); rect(N.x1, AT + 2, 1, 26, '#8a5a3c');
+    rect(N.x0 - 4, AT, N.x1 - N.x0 + 8, 3, '#8a5432'); rect(N.x0 - 4, AT - 1, N.x1 - N.x0 + 8, 1, '#f4f8ff');
+    const cx = (N.x0 + N.x1) / 2;
+    rect(cx - 7, AT + 3, 14, 9, CREAM); rect(cx - 7, AT + 11, 14, 1, '#8fb0cf');
+    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, -2], [2, 2], [-2, 2], [2, -2], [-3, 0], [3, 0], [0, -3], [0, 3]]) px(cx + dx, AT + 7 + dy, '#5aa9e6');
+    // a little garland with red berries
+    for (let x = N.x0 - 3; x < N.x1 + 3; x++) { px(x, AT + 3 + (x % 3 === 0 ? 1 : 0), '#3f7f47'); if (x % 5 === 0) px(x, AT + 4, '#e0453f'); }
+  }, null);
+
   // bunting between the shops
   for (let x = 128; x < 184; x++) { const sag = Math.round(Math.sin(((x - 128) / 56) * Math.PI) * 6); px(x, 50 + sag, '#5c4d61'); if ((x - 128) % 5 === 2) { const c = ['#ff9fb2', '#ffd27f', '#b8e3d0', '#b9a8e6'][((x - 128) / 5 | 0) % 4]; px(x, 51 + sag, c); px(x - 1, 51 + sag, c); px(x + 1, 51 + sag, c); px(x, 52 + sag, c); } }
 
   const { ground, sprites } = composeObjects({ W, H, S, objs, getG: () => G, setG: (g) => { G = g; }, shade, bare: false });
   // the back hedge and the edges can't be walked into
-  solids.push({ x: 0, y: 0, w: W, h: 30 });
+  solids.push({ x: 0, y: 0, w: N.x0, h: 30 }, { x: N.x1, y: 0, w: W - N.x1, h: 30 });
   return {
     W, H, ground, sprites, solids,
     // shop windows and the street lamps

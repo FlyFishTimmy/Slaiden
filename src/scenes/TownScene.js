@@ -57,11 +57,12 @@ export class TownScene extends WalkScene {
     const SD = TOWN.SHELTER.door;
     this.shelterPrompt = this.makePrompt('Animal Shelter · Space to go in', SD.x + SD.w / 2, SD.y - 10, () => this.enterShelter());
     this.eastPrompt = this.makeDynamicPrompt(238, 78, () => (this.riverOpen ? this.toCoast() : this.session.fishLog?.open()));
+    this.northPrompt = this.makePrompt('To Frostfall ❄ ↑', 22, TOWN.NORTH.archY + 2, () => this.toWinter());
     this.drawLog();
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return;
-      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.requestsPrompt.chip) || over.includes(this.eastPrompt.chip) || over.includes(this.shelterPrompt)) return;
+      if (this.keepers.some((k) => over.includes(k.prompt)) || over.includes(this.exitPrompt) || over.includes(this.boardPrompt) || over.includes(this.requestsPrompt.chip) || over.includes(this.eastPrompt.chip) || over.includes(this.shelterPrompt) || over.includes(this.northPrompt)) return;
       const wp = cam.getWorldPoint(p.x, p.y);
       this.path = null;
       const keeper = this.keepers.find((k) => Math.abs(wp.x - k.at.x) < 14 && wp.y > k.at.y - 20 && wp.y < k.at.y + 12);
@@ -75,6 +76,9 @@ export class TownScene extends WalkScene {
       const SH = TOWN.SHELTER;
       if (wp.x > SH.x0 && wp.x < SH.x1 && wp.y > SH.top && wp.y < SH.bot + 4) { this.walkPath(this.findPath({ x: SH.door.x + SH.door.w / 2, y: SH.bot + 6 }, t.W, t.H)); this.wantsShelter = true; return; }
       this.wantsShelter = false;
+      const N = TOWN.NORTH;
+      if (wp.x < N.x1 + 4 && wp.y < N.archY + 2) { this.walkPath(this.findPath({ x: (N.x0 + N.x1) / 2, y: N.archY - 20 }, t.W, t.H)); this.wantsWinter = true; return; }
+      this.wantsWinter = false;
       this.walkPath(this.findPath({ x: Phaser.Math.Clamp(wp.x, 6, t.W - 6), y: Phaser.Math.Clamp(wp.y, 34, t.H - 1) }, t.W, t.H));
     });
     for (const key of ['SPACE', 'E']) {
@@ -118,6 +122,7 @@ export class TownScene extends WalkScene {
   }
   enterShelter() { if (this.nearShelter()) this.goTo('shelterhouse', null); }
   toCoast() { if (this.riverOpen) this.goTo('coast', { x: 10, y: 96 }); }
+  toWinter() { this.goTo('winter', { x: 156, y: 188 }); }
 
   /** A fallen log across the east street, until the Pond tank is complete. */
   drawLog() {
@@ -138,7 +143,9 @@ export class TownScene extends WalkScene {
   }
 
   free(x, y) {
-    if (x < 4 || x > TOWN.W - 4 || y < 34 || y > TOWN.H) return false;
+    const N = TOWN.NORTH;
+    if (x < 4 || x > TOWN.W - 4 || y > TOWN.H) return false;
+    if (y < 34 && (y < 22 || x < N.x0 + 5 || x > N.x1 - 5)) return false; // up through the hedge only on the Frostfall path
     const fx = x - FEET.w / 2, fy = y - FEET.h;
     // the stairs are the only way off the bottom edge
     if (y > TOWN.H - 4 && (x < TOWN.EXIT.x + 2 || x > TOWN.EXIT.x + TOWN.EXIT.w - 2)) return false;
@@ -182,5 +189,10 @@ export class TownScene extends WalkScene {
     }
     this.eastPrompt.chip.setVisible(nearEast);
     if (this.riverOpen && c.x >= TOWN.W - 5 && dx > 0) this.toCoast();
+    const N = TOWN.NORTH;
+    this.northPrompt.setVisible(c.x < N.x1 + 12 && c.y < N.archY + 24);
+    // through the arch and up the path: off to Frostfall
+    if (c.x < N.x1 && c.y <= N.archY - 18 && dy < 0) this.toWinter();
+    if (this.wantsWinter && !this.moveTarget) { this.wantsWinter = false; if (c.y <= N.archY - 14 && c.x < N.x1) this.toWinter(); }
   }
 }

@@ -1,6 +1,7 @@
 // The tanks. Each kept fish is an entity in the save ('aquarium' type), so it
 // syncs to both of you, and lives in its own water's tank: the Pond tank in the
-// Pet House, the River and Sea tanks in the Aquarium house by the river. Fish
+// Pet House, the River and Sea tanks in the Aquarium house by the river, the
+// Ice tank in the Glacier Aquarium in Frostfall. Fish
 // swim on the shared clock, so you see the same fish in the same places.
 
 import { FISH, WATERS, fishOf } from './fishing.js';
@@ -69,7 +70,7 @@ export function fishPose(id, species, now = Date.now(), T = INTERIOR.TANK) {
   const top = T.y + fh / 2 + 2, bottom = T.y + T.h - 9 - fh / 2;
   const bob = species === 'moonjelly' ? Math.sin(t * 1.4 + phase) * 3 : 0; // jellies pulse up and down
   // Crayfish, loaches and starfish keep to the bottom.
-  if (species === 'crayfish' || species === 'loach' || species === 'starfish') return { x, y: bottom + 4 - r2 * 2, faceRight };
+  if (species === 'crayfish' || species === 'loach' || species === 'starfish' || species === 'gingergoby') return { x, y: bottom + 4 - r2 * 2, faceRight };
   const y = Math.min(bottom, Math.max(top, top + r2 * (bottom - top) + Math.sin(t * 0.13 + phase * 2) * 4 + Math.sin(t * 0.9 + phase * 3) * 0.7 + bob));
   return { x, y, faceRight };
 }

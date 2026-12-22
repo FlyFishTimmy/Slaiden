@@ -6,6 +6,7 @@ import { FURNITURE, PLACES, ownedCount, placedCount, itemPreview, fitsIn } from 
 import { isRoom, roomBuilt } from './rooms.js';
 import { TANK_PLACES } from '../fishing/tankdecor.js';
 import { waterOpen } from '../fishing/aquarium.js';
+import { paddockBuilt } from '../core/catalog.js';
 import { PETS } from '../art/sprites.js';
 import { pieceCanvas } from '../maps/decor.js';
 import { deviceId } from '../core/save.js';
@@ -71,7 +72,7 @@ export function setupShop(session) {
     } else if (tab === 'decor') {
       $('shop-note').textContent = 'Buy things, then place them anywhere with Decorate. You can buy more than one of most things.';
       const rooms = el('div', 'shop-tabs shop-rooms');
-      const shown = (id) => (isRoom(id) ? roomBuilt(store, id) : TANK_PLACES[id] ? waterOpen(store, TANK_PLACES[id].water) : true);
+      const shown = (id) => (isRoom(id) ? roomBuilt(store, id) : TANK_PLACES[id] ? waterOpen(store, TANK_PLACES[id].water) : id === 'winter' ? paddockBuilt(store) : true);
       if (!shown(room)) room = 'valley';
       for (const [id, label] of Object.entries(PLACES)) {
         if (!shown(id)) continue; // a room's tab shows up once it's built, a tank's once its water is open
@@ -82,7 +83,7 @@ export function setupShop(session) {
       }
       list.append(rooms);
       for (const [id, f] of Object.entries(FURNITURE)) {
-        if (f.place !== room || f.habitat || f.starter || f.reward) continue;
+        if (f.place !== room || f.habitat || f.starter || f.reward || f.gift) continue; // gifts: only wrapped under the Holiday Tree
         const n = ownedCount(store, id), out = n - placedCount(store, id);
         row({
           art: itemPreview(id, 40), name: f.name, level: f.level, price: f.price,
@@ -134,7 +135,7 @@ export function setupShop(session) {
   }
 
   store.onChange(render);
-  const open = (which) => { if (which) tab = which; if (PLACES[session.profile.scene]) room = session.profile.scene; else if (session.profile.scene === 'aquahouse') room = 'tank_river'; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
+  const open = (which) => { if (which) tab = which; if (PLACES[session.profile.scene]) room = session.profile.scene; else if (session.profile.scene === 'aquahouse') room = 'tank_river'; else if (session.profile.scene === 'icehouse') room = 'tank_ice'; panel.hidden = false; session.typing = true; render(); $('shop-close').focus(); };
   const close = () => { panel.hidden = true; session.typing = false; };
   $('shop-close').onclick = close;
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });

@@ -6,12 +6,13 @@
 
 import { ownedPets } from './buddies.js';
 import { roomsOf, roomBuilt, ROOMS } from '../home/rooms.js';
+import { paddockBuilt } from '../core/catalog.js';
 
 export const ROOM_CAP = 8; // pets per pet room; the Pet House takes everyone else
 
 /** The places pets can live: the Pet House, then each built pet room. */
-export const petPlaces = (store) => ['pethouse', ...roomsOf('pethouse').map(([id]) => id).filter((id) => roomBuilt(store, id))];
-export const placeName = (place) => (place === 'pethouse' ? 'the Pet House' : `the ${ROOMS[place]?.name || place}`);
+export const petPlaces = (store) => ['pethouse', ...roomsOf('pethouse').map(([id]) => id).filter((id) => roomBuilt(store, id)), ...(paddockBuilt(store) ? ['winter'] : [])];
+export const placeName = (place) => (place === 'pethouse' ? 'the Pet House' : place === 'winter' ? 'the Snowy Paddock' : `the ${ROOMS[place]?.name || place}`);
 
 /** Map petId -> place, for every pet at home (walking ones too: it's where they go back to). */
 export function petHomes(store) {

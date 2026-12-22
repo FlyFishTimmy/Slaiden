@@ -12,6 +12,7 @@ export const TANK_REWARD = {
   pond: { coins: 300, tokens: 3, opens: 'river', text: 'The fallen log on the path east of town has been cleared. The River is open, and the River tank is waiting in the Aquarium house!' },
   river: { coins: 600, tokens: 5, opens: 'sea', text: 'The rope across the beach is down. The Sea is open, and so is the Sea tank!' },
   sea: { coins: 1500, tokens: 10, opens: null, text: 'Every tank is full of friends. You get the Aquarium Trophy for your cottage!' },
+  ice: { coins: 800, tokens: 6, opens: null, title: 'The Ice tank is full!', text: 'Every winter fish is in the Glacier Aquarium. You get a Snow Globe for your cottage!' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,7 @@ export function checkTanks(store) {
     store.add('coins', r.coins);
     store.add('tokens', r.tokens);
     if (w === 'sea') store.add('furn_trophy', 1);
+    if (w === 'ice') store.add('furn_snowglobe', 1);
     gainXp(store, 250);
     done.push(w);
   }
@@ -50,7 +52,7 @@ export function setupWaters(session) {
     card.innerHTML = '';
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     card.append(el('div', 'ac-kicker', `${WATERS[w].tank} complete!`));
-    card.append(el('h2', 'level-title', r.opens ? `The ${WATERS[r.opens].name} is open!` : 'All three tanks complete!'));
+    card.append(el('h2', 'level-title', r.title || (r.opens ? `The ${WATERS[r.opens].name} is open!` : 'All three tanks complete!')));
     const row = el('div', 'unlock-fish');
     for (const id of fishOf(w)) row.append(fishCanvas(id, 3));
     card.append(row, el('p', 'ac-fact', r.text), el('p', 'ac-fact', `+${r.coins} coins · +${r.tokens} tokens`));

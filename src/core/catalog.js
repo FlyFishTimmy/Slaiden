@@ -134,12 +134,17 @@ export const gardenLevel = (store) => Math.min(GARDEN.length - 1, store.get('upg
 export const plotCount = (store) => GARDEN[gardenLevel(store)].plots;
 // Tank sizes live in aquarium.js (one tank per water).
 
+// ---------- the Snowy Paddock (Frostfall): a winter home for pets, and winter friends to hatch ----------
+export const PADDOCK = { name: 'Snowy Paddock', price: 300, wood: 6, level: 2, cap: 8, unlocks: ['snowchick', 'fawn', 'owl', 'polarcub', 'twinkledeer'], hint: 'loves snow and twinkly lights' };
+export const paddockBuilt = (store) => !!store.get('winter', 'paddock');
+
 export function unlockedSpecies(store) {
   const set = new Set(STARTER_SPECIES);
   for (const [id, h] of Object.entries(HABITATS)) if (hasHabitat(store, id)) h.unlocks.forEach((s) => set.add(s));
+  if (paddockBuilt(store)) PADDOCK.unlocks.forEach((s) => set.add(s));
   return set;
 }
-export const habitatOf = (species) => Object.entries(HABITATS).find(([, h]) => h.unlocks.includes(species)) || null;
+export const habitatOf = (species) => Object.entries(HABITATS).find(([, h]) => h.unlocks.includes(species)) || (PADDOCK.unlocks.includes(species) ? ['paddock', PADDOCK] : null);
 
 /** Day key shared across time zones, for daily things. */
 export const todayKey = () => new Date().toISOString().slice(0, 10);

@@ -64,6 +64,16 @@ export const PLAY = {
   hammock: { act: 'swing', z: 'on', lift: 7 },
   star_mobile: { act: 'watch', z: 'front', dy: 2 },
   night_rug: { act: 'sleep', z: 'front', n: 3, spread: 0.6, dy: -5 },
+  // Snowy Paddock (Frostfall)
+  snow_pile: { act: 'roll', z: 'front', n: 3, spread: 0.6, dy: 2 },
+  pet_igloo: { act: 'peek', z: 'in', lift: 1 },
+  sled: { act: 'rest', z: 'on', lift: 6, n: 2, spread: 0.5 },
+  warm_bowl: { act: 'drink', z: 'front', dy: 3 },
+  peek_present: { act: 'peek', z: 'in', lift: 4 },
+  mini_tree: { act: 'sniff', z: 'front', dx: -9, dy: 2 },
+  candy_post: { act: 'scratch', z: 'front', dx: -6, dy: 1 },
+  snow_slide: { act: 'slide', z: 'on' },
+  paddock_lamp: { act: 'bask', z: 'front', dx: -8, dy: 2 },
 };
 
 function hash(s) {

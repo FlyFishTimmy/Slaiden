@@ -680,3 +680,30 @@ body.cinema-hatch #hud { opacity: 0; }
 .who-sub { font-size: 12px; color: #8a7a86; }
 .who-new { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; justify-content: center; }
 .who-new input { flex: 1 1 140px; border: 3px solid var(--ink); border-radius: 10px; padding: 6px 10px; font: inherit; }
+
+/* ---------- Frostfall: gifts and the Snowy Paddock ---------- */
+.gift-box { flex: none; position: relative; border: 2px solid var(--ink, #4a3a4f); border-radius: 3px; background: var(--paper); box-shadow: 0 2px 0 rgba(74,58,79,.25); }
+.gift-box::before, .gift-box::after { content: ''; position: absolute; background: var(--ribbon); }
+.gift-box::before { left: calc(50% - 2px); top: 0; bottom: 0; width: 4px; }
+.gift-box::after { top: calc(50% - 2px); left: 0; right: 0; height: 4px; }
+.gift-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 8px 0; }
+.gift-pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border: 2px solid #e3d6c6; border-radius: 10px; background: #fffaf3; cursor: pointer; font: inherit; color: inherit; }
+.gift-pick.active { border-color: #e0453f; background: #fff0ea; box-shadow: 0 0 0 2px #ffd6df; }
+.gift-pick canvas { image-rendering: pixelated; }
+.gift-name { font-weight: 700; font-size: 14px; text-align: center; }
+.gift-price { font-size: 12px; color: #8a7a86; text-align: center; }
+.gift-papers { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.gift-paper { padding: 4px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
+.gift-paper.active { border-color: #4a3a4f; background: #fff0ea; }
+.gift-text { width: 100%; box-sizing: border-box; padding: 8px; border: 2px solid #e3d6c6; border-radius: 10px; font: inherit; resize: vertical; background: #fffaf3; }
+.gift-go { margin-top: 8px; width: 100%; }
+.gift-note { font-style: italic; color: #6b4a5f; margin: 4px 0; }
+.gift-reveal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 4px; }
+.gift-reveal canvas { image-rendering: pixelated; animation: gift-pop .6s ease-out; }
+@keyframes gift-pop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: scale(1); } }
+.gift-pets { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0; }
+.gift-pet { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; }
+.gift-pet canvas { image-rendering: pixelated; }
+.obs-need { display: grid; gap: 3px; margin: 6px 0 10px; font-size: 14px; }
+.obs-req { color: #8a7a86; }
+.obs-req.ok { color: #3c7a5c; }

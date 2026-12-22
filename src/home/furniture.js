@@ -20,6 +20,7 @@ import { TANK_DECOR, TANK_PLACES } from '../fishing/tankdecor.js';
 export const PLACES = { valley: 'Outdoors', cottage: 'Cottage', pethouse: 'Pet House' };
 for (const [id, r] of Object.entries(ROOMS)) PLACES[id] = r.name; // the extra rooms
 for (const [id, t] of Object.entries(TANK_PLACES)) PLACES[id] = t.name; // the fish tanks
+PLACES.winter = 'Snowy Paddock'; // in Frostfall: the pets' winter home
 
 /** Whether an item can go in a place: its own place, a room of its house, or a tank in that scene. */
 export const fitsIn = (key, place) => {
@@ -135,7 +136,7 @@ export const FURNITURE = {
 };
 // the extra rooms' own things (roomdecor.js)
 for (const [key, d] of Object.entries(ROOM_DECOR)) {
-  FURNITURE[key] = { name: d.name, price: d.price, place: d.place, from: 'draw', ...(d.level ? { level: d.level } : {}), ...(d.glow ? { glow: d.glow } : {}) };
+  FURNITURE[key] = { name: d.name, price: d.price, place: d.place, from: 'draw', ...(d.level ? { level: d.level } : {}), ...(d.glow ? { glow: d.glow } : {}), ...(d.gift ? { gift: true } : {}), ...(d.reward ? { reward: true } : {}) };
 }
 
 // the fish tanks' own things (fishing/tankdecor.js)
