@@ -75,7 +75,17 @@ export class PetHouseScene extends WalkScene {
       if (this.viewing) return this.inspectFishAt(wp.x, wp.y);
       if (this.tapRoomsDoor(wp.x, wp.y)) return;
       this.path = null;
-      const B = INTERIOR.BOUNDS, D = INTERIOR.DOOR;
+      const B = INTERIOR.BOUNDS, D = INTERIOR.DOOR, S = INTERIOR.SHRINE;
+      // Tapping the shrine or the egg on it: walk up to it, then use it (buy, pet or hatch).
+      // (Its label sits at the very top of the room, under the top bar on a phone, so the shrine itself must work too.)
+      if (Math.abs(wp.x - S.x) < 16 && wp.y < S.y + 4) {
+        if (this.nearShrine()) { this.useShrine(); return; }
+        this.walkPath(this.routeTo({ x: S.x, y: S.y + 4 }));
+        this.wantsShrine = true;
+        this.wantsDoor = this.wantsTank = false;
+        return;
+      }
+      this.wantsShrine = false;
       // Tapping the tank walks up to the glass, then looks closer.
       if (wp.x < T.x + T.w + 2 && wp.y < T.y + T.h + 4) {
         this.walkPath(this.routeTo({ x: Phaser.Math.Clamp(wp.x, 20, 150), y: 74 }));
@@ -409,6 +419,7 @@ export class PetHouseScene extends WalkScene {
       if (dx) this.panView(dx * 50 * dt);
     }
     if (this.wantsTank && !this.moveTarget) { this.wantsTank = false; if (this.nearTank()) this.viewAquarium(); }
+    if (this.wantsShrine && !this.moveTarget) { this.wantsShrine = false; if (this.nearShrine()) this.useShrine(); }
     this.updateShrine(time);
     this.updateRoomsDoor();
     this.tankPrompt.setVisible(!this.viewing && this.nearTank());

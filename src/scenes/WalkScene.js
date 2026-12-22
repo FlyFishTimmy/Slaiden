@@ -87,6 +87,7 @@ export class WalkScene extends Phaser.Scene {
   }
 
   setupWalk({ zoom, speed, spawn }) {
+    this.events.on('postupdate', () => this.keepPromptsClear());
     this.zoom = zoom;
     this.speed = speed;
     this.actors = new Map();
@@ -671,6 +672,7 @@ export class WalkScene extends Phaser.Scene {
     const t = this.uiText('', 15, { color: '#fff6ea' }).setOrigin(0.5, 0.5);
     const g = this.add.graphics();
     const chip = this.add.container(x, y, [g, t]).setDepth(9600).setVisible(false);
+    (this.promptChips ||= []).push(chip);
     let shown = null;
     const set = (text) => {
       if (text === shown) return;
@@ -694,7 +696,48 @@ export class WalkScene extends Phaser.Scene {
       .fillTriangle(-a / 2, h / 2, a / 2, h / 2, 0, h / 2 + a * 0.7);
     const chip = this.add.container(x, y, [g, t]).setDepth(9600).setVisible(false);
     chip.setSize(w, h).setInteractive({ useHandCursor: true }).on('pointerdown', () => onTap());
+    (this.promptChips ||= []).push(chip);
     return chip;
+  }
+
+  /**
+   * Keeps tap labels out from under the top bar: on a phone the bar covers the top of the
+   * view, so a label there (the egg shrine's, the fireplace's) is nudged down just below it.
+   * Each label keeps its own spot; this only adds the nudge.
+   */
+  keepPromptsClear() {
+    const chips = this.promptChips;
+    if (!chips?.length || typeof document === 'undefined') return;
+    const now = performance.now();
+    if (!this.hudCache || now - this.hudCache.at > 500) {
+      const cv = this.game.canvas.getBoundingClientRect();
+      const pills = [...document.querySelectorAll('.hud-top .pill')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      // the menu down the right edge (landscape phones): labels move left, out from under it
+      const bar = document.querySelector('.toolbar')?.getBoundingClientRect();
+      const side = bar && bar.width && bar.height > bar.width ? bar : null;
+      this.hudCache = { at: now, cv, pills, side };
+    }
+    const { cv, pills, side } = this.hudCache, cam = this.cameras.main;
+    if (!cv.width || !pills.length) return;
+    const k = (cv.width / this.scale.width) * cam.zoom; // screen px per world px
+    for (const chip of chips) {
+      if (!chip.visible || !chip.active) continue;
+      if (chip.y !== chip.adjY) chip.homeY = chip.y; // moved by its owner since: that's its new spot
+      if (chip.x !== chip.adjX) chip.homeX = chip.x;
+      let left = cv.left + (chip.homeX - chip.width / 2 - cam.worldView.x) * k, right = left + chip.width * k;
+      const sTop = cv.top + (chip.homeY - chip.height / 2 - cam.worldView.y) * k, sBot = sTop + chip.height * k;
+      let shiftX = 0;
+      if (side && right > side.left - 4 && left < side.right && sBot > side.top && sTop < side.bottom) shiftX = -(right - side.left + 6) / k;
+      left += shiftX * k; right += shiftX * k;
+      chip.x = chip.homeX + shiftX;
+      chip.adjX = chip.x;
+      const top = cv.top + (chip.homeY - chip.height / 2 - cam.worldView.y) * k;
+      // the lowest bottom of any top-bar pill this label would sit under
+      const under = pills.filter((r) => r.right > left && r.left < right).reduce((m, r) => Math.max(m, r.bottom), -Infinity);
+      const push = under > top - 2 ? (under + 4 - top) / k : 0;
+      chip.y = chip.homeY + push;
+      chip.adjY = chip.y;
+    }
   }
 
   /** Fade + zoom toward a point, then switch scene. */
