@@ -1,15 +1,16 @@
 // Caring for pets: feeding and petting grow their bond. Each new bond heart
 // pays a little reward. Bond lives on the pet in the shared save.
 
-import { CROPS, KIBBLE, BOND_HEARTS, XP, bondHearts, gainXp } from '../core/catalog.js';
+import { CROPS, KIBBLE, BOND_HEARTS, XP, RECIPES, GOLDEN, bondHearts, gainXp } from '../core/catalog.js';
 
 const PET_COOLDOWN = 10 * 60 * 1000;
 const lastPet = new Map(); // petId -> time, this device only
 
-/** Foods you have: [{ id, name, amount, food }] — kibble and crops. */
+/** Foods you have: [{ id, name, amount, food }] — kibble, crops (and golden ones) and dishes. */
 export function foods(store) {
   const out = [{ id: 'food_kibble', name: KIBBLE.name, amount: store.balance('food_kibble'), food: KIBBLE.food }];
-  for (const [id, c] of Object.entries(CROPS)) out.push({ id: `crop_${id}`, name: c.name, amount: store.balance(`crop_${id}`), food: c.food });
+  for (const [id, c] of Object.entries(CROPS)) out.push({ id: `crop_${id}`, name: c.name, amount: store.balance(`crop_${id}`), food: c.food }, { id: `gold_${id}`, name: `Golden ${c.name}`, amount: store.balance(`gold_${id}`), food: c.food * GOLDEN.food });
+  for (const [id, r] of Object.entries(RECIPES)) out.push({ id: `dish_${id}`, name: r.name, amount: store.balance(`dish_${id}`), food: r.food });
   return out.filter((f) => f.amount > 0);
 }
 

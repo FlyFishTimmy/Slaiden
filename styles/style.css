@@ -707,3 +707,13 @@ body.cinema-hatch #hud { opacity: 0; }
 .obs-need { display: grid; gap: 3px; margin: 6px 0 10px; font-size: 14px; }
 .obs-req { color: #8a7a86; }
 .obs-req.ok { color: #3c7a5c; }
+
+/* Crop Log and Cookbook */
+.log-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+.log-cell { background: #fff; border: 3px solid #e8d6cf; border-radius: 12px; padding: 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.log-cell canvas { image-rendering: pixelated; }
+.log-cell.unknown canvas { filter: brightness(0) opacity(0.25); }
+.log-cell.golden { border-color: #ffd27f; background: #fffbea; box-shadow: 0 0 0 2px #fff3b0 inset; }
+.log-name { font-weight: 700; font-size: 13px; color: #4a3a4f; }
+.log-sub { font-size: 11px; color: #8a6f7f; }
+@media (max-width: 700px) { .log-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 5px; } .log-cell { padding: 4px; border-width: 2px; } }

@@ -3,10 +3,7 @@ import { buildWorld } from '../maps/world.js';
 import { gridToCanvas, petTexture, heartBubbleTexture, PETS } from '../art/sprites.js';
 import { addLighting } from '../core/lighting.js';
 import { Fishing } from '../fishing/fishing.js';
-import { PLOTS, plotData, growth, harvest, cropTexture } from '../home/garden.js';
-import { plotCount, CROPS, HARVEST } from '../core/catalog.js';
-import { sparkleTexture } from '../art/sprites.js';
-import { formatLeft } from '../pets/hatching.js';
+import { FARM } from '../maps/farm.js';
 import { addAmbient } from '../maps/ambient.js';
 import { placedOf } from '../home/furniture.js';
 import { trySit } from '../home/together.js';
@@ -37,6 +34,8 @@ const EXTRA_SOLIDS = [
   OBS_SOLID, // the old observatory's base
 ];
 // Places that must stay clear when decorating (doors, the dock, the stairs, the plots).
+// The path west to Meadow Farm (maps/world.js draws it).
+const FARM_PATH = { x: 0, y: 146, w: 64, h: 12 };
 const KEEP_CLEAR = [
   { x: 44, y: 106, w: 28, h: 18 },   // cottage door
   { x: 222, y: 112, w: 36, h: 16 },  // pet house door
@@ -101,11 +100,10 @@ export class ValleyScene extends WalkScene {
     this.updateLighting = addLighting(this, WORLD_W, VALLEY_H, LIGHTS);
     this.setupDecor('valley', {
       bounds: { x1: 6, x2: WORLD_W - FOREST.EDGE - 6, y1: 52, y2: VALLEY_H - 2 },
-      keepClear: [...KEEP_CLEAR, ...PLOTS.map((p) => ({ x: p.x - 8, y: p.y - 5, w: 16, h: 14 }))],
+      keepClear: [...KEEP_CLEAR, FARM_PATH],
       baseSolids: () => this.solids,
       terrainOk: (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h], [r.x + r.w / 2, r.y + r.h / 2]].every(([x, y]) => this.terrainFree(x, y)) && this.clearOfTrees(r),
     });
-    this.setupPlots();
     this.obs = addObservatory(this);
     const pond = w.pond;
     this.ambient = addAmbient(this, {
@@ -115,11 +113,12 @@ export class ValleyScene extends WalkScene {
       skyTop: 26,
     });
     this.townPrompt = this.makePrompt('Town ↑ · shops', 148, 50, () => this.walkPath(this.findPath({ x: 148, y: 30 }, WORLD_W, VALLEY_H)));
+    this.farmPrompt = this.makePrompt('← Meadow Farm', 30, 140, () => this.walkPath(this.findPath({ x: 0, y: 152 }, WORLD_W, VALLEY_H)));
 
     this.input.on('pointerdown', (p, over) => {
       if (this.session.deco?.active) return; // decorating: the tap places things
-      if (over.includes(this.townPrompt)) return;
-      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.plotPrompt.chip) || over.includes(this.treePrompt.chip) || over.includes(this.seatPrompt?.chip) || over.includes(this.chopPrompt.chip) || over.includes(this.obs.prompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
+      if (over.includes(this.townPrompt) || over.includes(this.farmPrompt)) return;
+      if (over.includes(this.doorPrompt) || over.includes(this.dockPrompt) || over.includes(this.homePrompt) || over.includes(this.treePrompt.chip) || over.includes(this.seatPrompt?.chip) || over.includes(this.chopPrompt.chip) || over.includes(this.obs.prompt.chip) || (!this.fishing.active && over.some((o) => o.isAnimal))) return;
       if (this.fishing.active) return this.fishing.press(); // a tap anywhere reels in
       this.path = null;
       this.wantsTree = false;
@@ -130,15 +129,6 @@ export class ValleyScene extends WalkScene {
       { const t = cam.getWorldPoint(p.x, p.y), ft = this.forestTreeAt(t.x, t.y); if (ft) return this.walkToChop(ft); }
       const wp = cam.getWorldPoint(p.x, p.y);
       if (inRect(wp.x, wp.y, DOCK) || inRect(wp.x, wp.y, DOCK_END)) { this.useDock(); return; }
-      const tapped = PLOTS.findIndex((pl) => Math.abs(wp.x - pl.x) < 8 && Math.abs(wp.y - pl.y) < 6);
-      if (tapped >= 0) {
-        // Walk to just below the plot, then use it.
-        this.walkPath(this.findPath({ x: PLOTS[tapped].x, y: PLOTS[tapped].y + 4 }, WORLD_W, VALLEY_H));
-        this.wantsPlot = tapped;
-        this.wantsDoor = this.wantsHome = false;
-        return;
-      }
-      this.wantsPlot = -1;
       if (inRect(wp.x, wp.y, HOME_DOOR) || inRect(wp.x, wp.y, HOME_ZONE)) {
         this.walkPath(this.findPath({ x: 58, y: 114 }, WORLD_W, VALLEY_H));
         this.wantsHome = true;
@@ -161,7 +151,6 @@ export class ValleyScene extends WalkScene {
         else if (this.atDoor()) this.enterPetHouse();
         else if (this.atHomeDoor()) this.enterCottage();
         else if (this.fishing.active || this.atDock()) this.fishing.press();
-        else if (this.nearPlot() >= 0) this.usePlot(this.nearPlot());
         else if (this.nearTree()) this.waterOurTree();
         else if (this.obs.near()) this.obs.use();
         else if (this.nearForestTree()) this.swingAt(this.nearForestTree());
@@ -204,84 +193,6 @@ export class ValleyScene extends WalkScene {
     this.doorPrompt.setSize(w, h).setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => {
       e.stopPropagation();
       this.atDoor() ? this.enterPetHouse() : ((this.moveTarget = { x: 240, y: 121 }), (this.wantsDoor = true));
-    });
-  }
-
-  // ---------- garden ----------
-  setupPlots() {
-    this.plotBeds = this.add.graphics().setDepth(-900);
-    this.plotCrops = PLOTS.map((p) => this.add.image(p.x, p.y + 3, cropTexture(this, 'carrot', 0)).setOrigin(0.5, 1).setDepth(p.y + 3).setVisible(false));
-    this.plotPrompt = this.makeDynamicPrompt(0, 0, () => { const i = this.nearPlot(); if (i >= 0) this.usePlot(i); });
-    this.bedCount = -1;
-    this.wantsPlot = -1;
-    this.nextPlotTick = 0;
-  }
-
-  nearPlot() {
-    const c = this.me.container;
-    let best = -1, bd = Infinity;
-    PLOTS.forEach((p, i) => {
-      const dx = Math.abs(c.x - p.x), dy = c.y - p.y;
-      if (dx < 9 && dy > -6 && dy < 9 && dx + Math.abs(dy) < bd) { best = i; bd = dx + Math.abs(dy); }
-    });
-    return best;
-  }
-
-  usePlot(i) {
-    const { session } = this, store = session.store;
-    if (i >= plotCount(store)) return session.ui.toast?.('This plot is locked. Buy more garden plots in the Shop!');
-    const p = plotData(store, i);
-    if (!p) return session.garden?.open(i);
-    const g = growth(p);
-    if (!g.ready) return session.ui.toast?.(`${CROPS[p.crop].name} will be ready in ${formatLeft(g.left)}.`);
-    const crop = harvest(session, i);
-    if (crop) {
-      session.ui.toast?.(`Harvested ${HARVEST} ${CROPS[crop].name.toLowerCase()}s! Sell them or feed your pets (Bag).`);
-      for (let k = 0; k < 4; k++) this.sparkleAt(PLOTS[i].x + (Math.random() - 0.5) * 10, PLOTS[i].y - Math.random() * 6);
-    }
-  }
-
-  sparkleAt(x, y) {
-    const sp = this.add.image(x, y, sparkleTexture(this)).setDepth(y + 1).setScale(0.6);
-    this.tweens.add({ targets: sp, y: y - 5, alpha: 0, scale: 0.2, duration: 800, onComplete: () => sp.destroy() });
-  }
-
-  updatePlots(time) {
-    const store = this.session.store, count = plotCount(store);
-    if (count !== this.bedCount) {
-      this.bedCount = count;
-      const g = this.plotBeds.clear();
-      PLOTS.forEach((p, i) => {
-        if (i >= count) return;
-        g.fillStyle(0x5c3a27).fillRect(p.x - 7, p.y - 4, 14, 9);
-        g.fillStyle(0x734a31).fillRect(p.x - 6, p.y - 3, 12, 7);
-        g.fillStyle(0x5c3a27);
-        for (let k = -2; k <= 2; k += 2) g.fillRect(p.x - 5, p.y + k, 10, 1);
-      });
-    }
-    // The prompt follows the plot you're at.
-    const near = this.nearPlot();
-    if (near >= 0) {
-      const p = plotData(store, near);
-      let text;
-      if (near >= count) text = 'Plot · more in the Shop';
-      else if (!p) text = 'Plot · Space to plant';
-      else { const g = growth(p); text = g.ready ? `${CROPS[p.crop].name} · Space to harvest` : `${CROPS[p.crop].name} · ${formatLeft(g.left)}`; }
-      this.plotPrompt.set(text);
-      this.plotPrompt.chip.setPosition(PLOTS[near].x, PLOTS[near].y - 12);
-    }
-    this.plotPrompt.chip.setVisible(near >= 0);
-    if (this.wantsPlot >= 0 && !this.moveTarget) { const i = this.wantsPlot; this.wantsPlot = -1; if (this.nearPlot() === i) this.usePlot(i); }
-    if (time < this.nextPlotTick) return;
-    this.nextPlotTick = time + 250;
-    PLOTS.forEach((pl, i) => {
-      const img = this.plotCrops[i], p = i < count ? plotData(store, i) : null;
-      img.setVisible(!!p);
-      if (!p) return;
-      const g = growth(p);
-      img.setTexture(cropTexture(this, p.crop, g.stage));
-      img.setScale(1, g.ready ? 1 + Math.sin(time / 300 + i) * 0.06 : 1);
-      if (g.ready && Math.random() < 0.15) this.sparkleAt(pl.x + (Math.random() - 0.5) * 8, pl.y - 2 - Math.random() * 6);
     });
   }
 
@@ -495,7 +406,8 @@ export class ValleyScene extends WalkScene {
 
   free(x, y) {
     const w = this.world;
-    if (x < 4 || x > WORLD_W - FOREST.EDGE || y < 8 || y > VALLEY_H - 1) return false;
+    const toFarm = y > FARM_PATH.y + 1 && y < FARM_PATH.y + FARM_PATH.h - 1; // the path west leaves off the edge
+    if (x < (toFarm ? -2 : 4) || x > WORLD_W - FOREST.EDGE || y < 8 || y > VALLEY_H - 1) return false;
     const fx = x - FEET.w / 2, fy = y - FEET.h;
     for (const s of this.solids) {
       if (fx < s.x + s.w && fx + FEET.w > s.x && fy < s.y + s.h && fy + FEET.h > s.y) return false;
@@ -531,7 +443,6 @@ export class ValleyScene extends WalkScene {
     this.updateAnimalTags();
     this.updateLighting();
     this.updateDecor();
-    this.updatePlots(time);
     this.updateTree();
     this.updateWoods(time);
     this.obs.update();
@@ -552,5 +463,7 @@ export class ValleyScene extends WalkScene {
     if (this.atHomeDoor() && ((dy < 0 && !this.moveTarget) || (this.wantsHome && !this.moveTarget))) this.enterCottage();
     this.townPrompt.setVisible(Math.abs(c.x - 148) < 14 && c.y < 66 && c.y > 34);
     if (inRect(c.x, c.y, STAIRS_TOP) && dy <= 0) this.goTo('town', null, { x: 148, y: 20, zoom: 5 });
+    this.farmPrompt.setVisible(c.x < 46 && Math.abs(c.y - 152) < 14);
+    if (c.x <= 4.5) this.goTo('farm', FARM.SPAWN);
   }
 }

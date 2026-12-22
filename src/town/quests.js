@@ -41,7 +41,7 @@ const RARE_LEVEL = { Rare: 3, Epic: 6 };
 export function requestPool(store) {
   const level = homeLevel(store), pool = [];
   for (const [id, c] of Object.entries(CROPS)) {
-    if (c.level > level) continue;
+    if (c.level > level || c.season || c.wild) continue; // only crops you can always grow
     const max = id === 'carrot' ? 3 + Math.floor(level / 2) : id === 'strawberry' ? 2 + Math.floor(level / 3) : id === 'pumpkin' ? 3 : 2;
     pool.push({ key: `crop_${id}`, kind: 'crop', id, value: c.value, min: 1 + (id === 'carrot'), max: Math.min(8, max), weight: 3 });
   }

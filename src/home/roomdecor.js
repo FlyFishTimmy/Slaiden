@@ -11,6 +11,7 @@ const BLUE = '#8fd0f0', BLUE_D = '#5aa6d0', LILAC = '#c9b3ef', LILAC_D = '#9f86d
 const LEAF = '#6cb85c', LEAF_D = '#4f8f45', STEEL = '#c9d3dc', STEEL_D = '#97a6b4', RED = '#e0525a';
 
 import { WINTER_DECOR } from '../winter/decor.js';
+import { FARM_DECOR } from '../farm/decor.js';
 
 export const ROOM_DECOR = {
   // ---------- kitchen ----------
@@ -214,7 +215,7 @@ export const ROOM_SEATS = {
 
 /** Turn an item's draw() into pixels with a dark outline: { w, h, pixels }. */
 // Frostfall's paddock decor and the holiday gifts (winter/decor.js)
-Object.assign(ROOM_DECOR, WINTER_DECOR);
+Object.assign(ROOM_DECOR, WINTER_DECOR, FARM_DECOR);
 
 export function drawItem(def) {
   const { w, h } = def, P = new Array(w * h).fill(null);

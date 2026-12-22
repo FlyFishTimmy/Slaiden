@@ -21,6 +21,7 @@ export const PLACES = { valley: 'Outdoors', cottage: 'Cottage', pethouse: 'Pet H
 for (const [id, r] of Object.entries(ROOMS)) PLACES[id] = r.name; // the extra rooms
 for (const [id, t] of Object.entries(TANK_PLACES)) PLACES[id] = t.name; // the fish tanks
 PLACES.winter = 'Snowy Paddock'; // in Frostfall: the pets' winter home
+PLACES.farm = 'Meadow Farm'; // west of the valley: the garden
 
 /** Whether an item can go in a place: its own place, a room of its house, or a tank in that scene. */
 export const fitsIn = (key, place) => {
@@ -46,7 +47,7 @@ export const FURNITURE = {
   fence_short: { name: 'Short Fence', price: 15, place: 'valley', from: 'valley' },
   fence: { name: 'Long Fence', price: 45, place: 'valley', from: 'valley' },
   fence_post: { name: 'Fence Post', price: 6, place: 'valley', from: 'valley' },
-  garden_sign: { name: 'Garden Sign', price: 25, place: 'valley', from: 'valley' },
+  garden_sign: { name: 'Farm Signpost', price: 25, place: 'valley', from: 'valley' },
   mailbox: { name: 'Mailbox', price: 40, place: 'valley', from: 'valley' },
   bench: { name: 'Park Bench', price: 70, place: 'valley', from: 'valley' },
   lamp: { name: 'Street Lamp', price: 90, place: 'valley', from: 'valley', glow: [0, -25, 18, 0] },

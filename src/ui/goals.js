@@ -14,7 +14,7 @@ const ever = (store, type, skip = []) => Object.keys(store.save.entities[type] |
 
 export const GOALS = [
   { id: 'fish', icon: '🐟', title: 'Keep a fish in the Pond tank', how: 'Catch a fish off the dock, then choose “Keep in the Pond tank”. The tank is in the Pet House.', done: (s) => ever(s, 'aquarium') },
-  { id: 'plant', icon: '🌱', title: 'Plant something in the garden', how: 'Buy seeds from Posy in town (up the stairs), then tap a garden plot by the cottage.', done: (s) => ever(s, 'plots') },
+  { id: 'plant', icon: '🌱', title: 'Plant something in the garden', how: 'Take the path west from the valley to Meadow Farm: 3 carrot seeds are waiting in your Bag (more from Posy in town or the seed cart at the farm). Tap a plot in the field.', done: (s) => ever(s, 'plots') },
   { id: 'town', icon: '🏘️', title: 'Visit the town', how: 'Take the stairs at the top of the valley.', done: (s) => !!s.get('goals', 'town') },
   { id: 'decor', icon: '🪴', title: 'Place a decoration', how: 'Buy something in the Shop, then put it anywhere with Decorate.', done: (s) => ever(s, 'placed') },
   { id: 'pet', icon: '🥚', title: 'Welcome a new pet', how: 'Buy an egg at the Egg Shrine in the Pet House (and warm it together), or adopt one at the shelter in town.', done: (s) => ever(s, 'pets', ['mochi']) },

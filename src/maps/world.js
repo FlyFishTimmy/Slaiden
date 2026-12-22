@@ -86,6 +86,7 @@ export function buildWorld(opts = {}) {
   pr(54, 114, 94, 12); pr(52, 104, 13, 12);
   pr(148, 118, 98, 12); pr(232, 112, 15, 8);
   pr(118, 134, 30, 12);
+  pr(52, 124, 12, 26); pr(0, 146, 64, 12); // west to Meadow Farm
   if (!BARE) pr(262, 128, 12, 8); // the path through the yard gate
   // nibble edges
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (P[i] && (!P[i - 1] || !P[i + 1]) && (!P[i - W] || !P[i + W]) && rnd() < 0.6) P[i] = 2; }
@@ -117,10 +118,7 @@ export function buildWorld(opts = {}) {
   rect(79, 172, 2, 2, '#ff9fb2'); px(79, 171, '#ffd6df'); px(80, 172, '#ffd6df');
   [[56, 150], [140, 156], [62, 178], [134, 176], [98, 145]].forEach(([sx, sy]) => { ell(sx, sy, 3, 2, '#9c968c'); ell(sx - 0.5, sy - 0.6, 2, 1.2, '#c4beb2'); });
 
-  // ---------- garden ----------
-  const GX0 = 8, GX1 = 44, GY0 = 134, GY1 = 176;
-  for (let y = GY0; y < GY1; y++) for (let x = GX0; x < GX1; x++) { const r = (y - GY0) % 7; let c = '#8f5e3f'; if (r === 0) c = '#a8714b'; if (r === 5 || r === 6) c = '#734a31'; if (rnd() < 0.05) c = '#a8714b'; px(x, y, c); }
-  rect(GX0, GY1, GX1 - GX0, 1, '#5c3a27');
+  // (the garden moved west to Meadow Farm: maps/farm.js)
   const crops = [];
   // (crops are planted by you now: see garden.js)
   if (false) for (let row = 0; row < 6; row++) for (let k = 0; k < 4; k++) crops.push({ x: GX0 + 5 + k * 9 + (row % 2) * 2, y: GY0 + 5 + row * 7, kind: (row + k) % 3 });
@@ -260,8 +258,8 @@ export function buildWorld(opts = {}) {
     else if (c.kind === 1) { ell(c.x, c.y - 2, 3.4, 2.6, '#d97a22'); ell(c.x - 0.5, c.y - 2.3, 2.6, 1.8, '#f29a3a'); px(c.x - 1, c.y - 3, '#ffc070'); px(c.x, c.y - 4, '#4f8f45'); px(c.x + 1, c.y - 5, '#5f9f50'); px(c.x, c.y - 1, '#b86018'); }
     else { px(c.x, c.y - 1, '#f2a03a'); px(c.x - 1, c.y - 3, '#5f9f50'); px(c.x, c.y - 4, '#82c96a'); px(c.x + 1, c.y - 3, '#5f9f50'); px(c.x, c.y - 2, '#4f8f45'); px(c.x - 1, c.y - 2, '#82c96a'); }
   }));
-  // scarecrow-ish sign for garden
-  add(146, () => shE(52, 146, 3, 1), () => { rect(51, 136, 2, 10, '#8a5a3c'); rect(46, 132, 12, 6, '#6b4430'); rect(47, 133, 10, 4, '#d9a066'); sprite(['.g.', 'ggg', '.g.'], { g: '#5f9f50' }, 52, 137); }, { x: 49, y: 143, w: 6, h: 4 }, { key: 'garden_sign', x: 52, by: 146 });
+  // the signpost to Meadow Farm (an arrow pointing west, with a carrot)
+  add(144, () => shE(30, 144, 3, 1), () => { rect(29, 132, 2, 12, '#8a5a3c'); rect(22, 128, 16, 6, '#6b4430'); px(21, 130, '#6b4430'); px(21, 131, '#6b4430'); px(20, 130, '#6b4430'); rect(23, 129, 14, 4, '#d9a066'); px(22, 130, '#d9a066'); px(22, 131, '#d9a066'); sprite(['.g', 'oo', 'o.'], { g: '#5f9f50', o: '#ff9f45' }, 30, 129); }, { x: 27, y: 141, w: 6, h: 4 }, { key: 'garden_sign', x: 30, by: 144 });
 
   // lamps
   const lamp = (lx, by) => (add(by, () => shE(lx + 4, by, 4, 1.5), () => {

@@ -97,16 +97,78 @@ export const GARDEN = [
   { plots: 2 },
   { plots: 4, price: 150, level: 2, name: 'Two more garden plots' },
   { plots: 6, price: 400, level: 4, name: 'Two more garden plots' },
+  { plots: 8, price: 800, level: 6, name: 'Two more garden plots' },
+  { plots: 10, price: 1500, level: 8, name: 'Two more garden plots' },
+  { plots: 12, price: 2500, level: 10, name: 'Two more garden plots' },
 ];
+// The greenhouse at Meadow Farm: seasonal crops can be planted in any season.
+export const GREENHOUSE = { name: 'Greenhouse', price: 1200, wood: 12, level: 5, desc: 'Plant seasonal crops in any season.' };
+export const hasGreenhouse = (store) => !!store.get('upgrades', 'greenhouse');
 
 // ---------- garden crops ----------
+// Two crops for a seed, so a harvest sells for ~4.3× the seed price; later crops pay more per
+// minute of growing. Everything sells through the shared daily market limit (MARKET).
+// season: only plants in that season (or in the greenhouse), paying a little more for it.
+// wild: no seeds for sale; pets find them on adventures (Crystal Caves, Sky Isles).
 export const CROPS = {
   carrot: { name: 'Carrot', seed: 10, min: 4, value: 22, level: 1, food: 10, color: '#ff9f45' },
+  potato: { name: 'Potato', seed: 12, min: 6, value: 26, level: 1, food: 10, color: '#c9a06a' },
   strawberry: { name: 'Strawberry', seed: 25, min: 8, value: 50, level: 2, food: 15, color: '#ff5a6e' },
+  wheat: { name: 'Wheat', seed: 15, min: 10, value: 32, level: 2, food: 6, color: '#f2c46d' },
+  tomato: { name: 'Tomato', seed: 35, min: 12, value: 75, level: 3, food: 14, color: '#ff6a5a' },
   pumpkin: { name: 'Pumpkin', seed: 60, min: 15, value: 120, level: 4, food: 20, color: '#f2a93b' },
+  blueberry: { name: 'Blueberry', seed: 80, min: 18, value: 170, level: 5, food: 25, color: '#5a7fe0' },
   moonberry: { name: 'Moonberry', seed: 120, min: 24, value: 240, level: 6, food: 40, color: '#9f8fff' },
+  peapod: { name: 'Sweet Peas', seed: 30, min: 10, value: 70, level: 2, food: 14, color: '#7cc461', season: 'Spring' },
+  melon: { name: 'Watermelon', seed: 50, min: 16, value: 115, level: 3, food: 18, color: '#57a254', season: 'Summer' },
+  cranberry: { name: 'Cranberry', seed: 45, min: 14, value: 100, level: 3, food: 16, color: '#c0304a', season: 'Fall' },
+  frostmint: { name: 'Frost Mint', seed: 30, min: 10, value: 70, level: 2, food: 12, color: '#9fe0d8', season: 'Winter' },
+  crystalroot: { name: 'Crystal Root', seed: 0, min: 30, value: 300, level: 5, food: 45, color: '#b9a8e6', wild: 'caves' },
+  stardrop: { name: 'Stardrop Melon', seed: 0, min: 40, value: 500, level: 8, food: 60, color: '#ffd27f', wild: 'sky' },
 };
 export const HARVEST = 2; // crops per plot
+export const GOLDEN = { chance: 0.04, value: 3, food: 2 }; // now and then a harvest comes in golden
+export const isWild = (id) => !!CROPS[id]?.wild;
+
+// ---------- the Crop Log and the Cookbook: rewards for filling them ----------
+export const CROP_LOG_REWARD = {
+  grown: { coins: 500, tokens: 5, item: 'prize_scarecrow', text: 'You have grown every crop there is!' },
+  golden: { coins: 800, tokens: 6, item: 'gold_can', text: 'A golden harvest of every crop!' },
+};
+
+// ---------- cooking (the stove in the Kitchen room) ----------
+// A dish sells for ~1.25× its ingredients and feeds ~1.3× their bond (fish count as a third of
+// their value). XP only for the first of each dish; sharing a meal together is capped a day.
+const FISH_VAL = { carp: 8, trout: 14, salmon: 70, clownfish: 22, sardines: 16, icefish: 16 };
+const RECIPE_LIST = {
+  carrot_soup: { name: 'Carrot Soup', needs: { carrot: 2 } },
+  baked_potato: { name: 'Baked Potato', needs: { potato: 2 } },
+  bread: { name: 'Fresh Bread', needs: { wheat: 2 } },
+  jam_toast: { name: 'Jam Toast', needs: { wheat: 1, strawberry: 1 } },
+  fish_chips: { name: 'Fish & Chips', needs: { potato: 2, fish_carp: 1 } },
+  tomato_soup: { name: 'Tomato Soup', needs: { tomato: 2, potato: 1 } },
+  pea_risotto: { name: 'Spring Pea Risotto', needs: { peapod: 2, wheat: 1 } },
+  melon_ice: { name: 'Melon Ice', needs: { melon: 1, strawberry: 1 } },
+  cranberry_roast: { name: 'Cranberry Roast', needs: { cranberry: 1, potato: 2 } },
+  mint_cocoa: { name: 'Mint Cocoa', needs: { frostmint: 2 } },
+  trout_supper: { name: 'Riverside Supper', needs: { fish_trout: 1, potato: 1, carrot: 1 } },
+  pumpkin_pie: { name: 'Pumpkin Pie', needs: { pumpkin: 1, wheat: 2 } },
+  berry_tart: { name: 'Berry Tart', needs: { blueberry: 1, strawberry: 1, wheat: 1 } },
+  moon_pudding: { name: 'Moon Pudding', needs: { moonberry: 2, wheat: 1 } },
+  star_feast: { name: 'Stardrop Feast', needs: { stardrop: 1, crystalroot: 1, pumpkin: 1 } },
+};
+const ingValue = (k) => (k.startsWith('fish_') ? FISH_VAL[k.slice(5)] || 10 : CROPS[k].value);
+const ingFood = (k) => (k.startsWith('fish_') ? Math.round((FISH_VAL[k.slice(5)] || 10) / 3) : CROPS[k].food);
+export const RECIPES = Object.fromEntries(Object.entries(RECIPE_LIST).map(([id, r]) => {
+  const parts = Object.entries(r.needs);
+  const value = Math.round(1.25 * parts.reduce((a, [k, n]) => a + ingValue(k) * n, 0));
+  const food = Math.round(1.3 * parts.reduce((a, [k, n]) => a + ingFood(k) * n, 0));
+  const level = Math.max(2, ...parts.map(([k]) => (k.startsWith('fish_') ? 1 : CROPS[k].level)));
+  return [id, { ...r, value, food, level }];
+}));
+export const COOKBOOK_REWARD = { coins: 600, tokens: 6, item: 'recipe_shelf', text: 'Every dish in the cookbook, cooked!' };
+export const MEALS_PER_DAY = 3;   // shared meals that give XP, a day
+export const MEAL_XP = 20;
 
 // ---------- pet food ----------
 export const KIBBLE = { name: 'Kibble', price: 8, food: 8 };
@@ -116,8 +178,8 @@ export const BOND_HEARTS = [20, 60, 120, 200, 300]; // bond points for ♥1 … 
 export const TRIPS = {
   meadow: { name: 'Meadow Stroll', min: 10, level: 1, coins: [30, 60], token: 0.03, find: 'carrot', desc: 'A gentle walk through the flowers.' },
   woods: { name: 'Whisper Woods', min: 30, level: 3, coins: [90, 160], token: 0.1, find: 'strawberry', desc: 'Old trees that hum softly.' },
-  caves: { name: 'Crystal Caves', min: 60, level: 5, coins: [220, 360], token: 0.25, find: 'pumpkin', desc: 'Glittering tunnels. Brave pets do best.' },
-  sky: { name: 'Sky Isles', min: 120, level: 8, coins: [450, 700], token: 0.6, find: 'moonberry', desc: 'Islands above the clouds.' },
+  caves: { name: 'Crystal Caves', min: 60, level: 5, coins: [220, 360], token: 0.25, find: 'pumpkin', seed: ['crystalroot', 0.3], desc: 'Glittering tunnels. Brave pets do best.' },
+  sky: { name: 'Sky Isles', min: 120, level: 8, coins: [450, 700], token: 0.6, find: 'moonberry', seed: ['stardrop', 0.3], desc: 'Islands above the clouds.' },
 };
 export const RARITY_BOOST = { Common: 1, Uncommon: 1.15, Rare: 1.3, Epic: 1.5, Legendary: 1.8 };
 

@@ -11,6 +11,9 @@ export function gameTime(now = Date.now()) {
   return { day, hour: (d - day) * 24 };
 }
 
+/** 'Spring' | 'Summer' | 'Fall' | 'Winter', on the shared clock (each lasts 28 game days, ~11 real hours). */
+export const seasonName = (now = Date.now()) => SEASONS[Math.floor(gameTime(now).day / 28) % 4];
+
 export function clockLabel(now = Date.now()) {
   const { day, hour } = gameTime(now);
   const h = Math.floor(hour), m = Math.floor((hour - h) * 6) * 10;

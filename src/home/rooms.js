@@ -13,7 +13,7 @@ import { TEST } from '../core/testmode.js';
 
 // style: the wall, its pattern, the floor and the window(s) (see maps/room.js).
 export const ROOMS = {
-  kitchen: { house: 'cottage', name: 'Kitchen', emoji: '🍳', price: 400, wood: 8, level: 2, blurb: 'A sunny kitchen for cooking up something sweet.',
+  kitchen: { house: 'cottage', name: 'Kitchen', emoji: '🍳', price: 400, wood: 8, level: 2, blurb: 'A sunny kitchen. Put a Cozy Stove in it and cook your crops into dishes.',
     style: { wall: '#cfeadb', wall2: '#b8dcc8', trim: '#8fbfa6', pattern: 'tiles', floor: 'checker', floorA: '#f3ead8', floorB: '#d8c7a8', windows: 1 } },
   bedroom: { house: 'cottage', name: 'Bedroom', emoji: '🛏️', price: 600, wood: 12, level: 3, blurb: 'Somewhere cozy to sleep in on lazy days.',
     style: { wall: '#e3d3f5', wall2: '#d2bdee', trim: '#a990cf', pattern: 'stars', floor: 'carpet', floorA: '#c9a8d8', floorB: '#b896c9', windows: 1 } },

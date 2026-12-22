@@ -6,6 +6,8 @@ import { CoastScene } from './scenes/CoastScene.js';
 import { AquaHouseScene, IceHouseScene } from './scenes/AquaHouseScene.js';
 import { WinterScene } from './scenes/WinterScene.js';
 import { setupGifts } from './winter/gifts.js';
+import { FarmScene } from './scenes/FarmScene.js';
+import { setupFarm } from './farm/farm.js';
 import { ShelterScene } from './scenes/ShelterScene.js';
 import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
@@ -267,6 +269,7 @@ async function start(code, { fresh = false } = {}) {
   setupDailyGames(session);
   setupWaters(session);
   setupGifts(session);
+  setupFarm(session);
   setupShelter(session);
   setupBackup(session);
   setupCloud(session);
@@ -328,7 +331,7 @@ async function start(code, { fresh = false } = {}) {
   let pos = null;
   try { pos = JSON.parse(localStorage.getItem(`slaiden.pos.${code}`) || 'null'); } catch { /* ignore */ }
   const roomId = ROOMS[pos?.scene] ? pos.scene : null; // you were in one of the extra rooms
-  const startKey = roomId ? 'room' : ['valley', 'pethouse', 'cottage', 'town', 'coast', 'aquahouse', 'shelterhouse', 'winter', 'icehouse'].includes(pos?.scene) ? pos.scene : 'valley';
+  const startKey = roomId ? 'room' : ['valley', 'pethouse', 'cottage', 'town', 'coast', 'aquahouse', 'shelterhouse', 'winter', 'icehouse', 'farm'].includes(pos?.scene) ? pos.scene : 'valley';
   const spawn = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x, y: pos.y } : undefined;
   game.scene.add('pethouse', PetHouseScene, startKey === 'pethouse', startKey === 'pethouse' ? { session, spawn } : undefined);
   game.scene.add('cottage', CottageScene, startKey === 'cottage', startKey === 'cottage' ? { session, spawn } : undefined);
@@ -338,6 +341,7 @@ async function start(code, { fresh = false } = {}) {
   game.scene.add('aquahouse', AquaHouseScene, startKey === 'aquahouse', startKey === 'aquahouse' ? { session, spawn } : undefined);
   game.scene.add('winter', WinterScene, startKey === 'winter', startKey === 'winter' ? { session, spawn } : undefined);
   game.scene.add('icehouse', IceHouseScene, startKey === 'icehouse', startKey === 'icehouse' ? { session, spawn } : undefined);
+  game.scene.add('farm', FarmScene, startKey === 'farm', startKey === 'farm' ? { session, spawn } : undefined);
   game.scene.add('valley', ValleyScene, startKey === 'valley', startKey === 'valley' ? { session, spawn } : undefined);
   game.scene.add('room', RoomScene, startKey === 'room', startKey === 'room' ? { session, spawn, roomId } : undefined);
   setupRoomsPanel(session, (id) => game.scene.getScenes(true)[0]?.goTo('room', ROOM.SPAWN, null, { roomId: id }));

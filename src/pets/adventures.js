@@ -39,7 +39,9 @@ export function tripLoot(trip, pet) {
   while (tokenChance > 0) { if (r() < Math.min(1, tokenChance)) tokens++; tokenChance -= 1; }
   const cropChance = traits.includes('Foodie') ? 0.9 : 0.45;
   const crops = r() < cropChance ? 1 + Math.floor(r() * 2) : 0;
-  return { coins, tokens, crop: crops ? t.find : null, crops };
+  // the deep trips sometimes bring back seeds for wild crops you can't buy
+  const seed = t.seed && r() < t.seed[1] ? t.seed[0] : null;
+  return { coins, tokens, crop: crops ? t.find : null, crops, seed };
 }
 
 export function startTrip(session, petId, dest) {
@@ -66,12 +68,13 @@ export function collectTrip(session, petId) {
   store.add('coins', loot.coins);
   if (loot.tokens) store.add('tokens', loot.tokens);
   if (loot.crop) store.add(`crop_${loot.crop}`, loot.crops);
+  if (loot.seed) store.add(`seed_${loot.seed}`, 1);
   if (pet) store.put('pets', petId, { ...pet, bondXp: (pet.bondXp || 0) + 5 });
   gainXp(store, XP.trip + TRIPS[trip.dest].level * 5);
   return { ...loot, pet };
 }
 
-const lootText = (l) => [`${l.coins} coins`, l.tokens ? `${l.tokens} token${l.tokens > 1 ? 's' : ''}` : '', l.crop ? `${l.crops} ${CROPS[l.crop].name.toLowerCase()}${l.crops > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
+const lootText = (l) => [`${l.coins} coins`, l.tokens ? `${l.tokens} token${l.tokens > 1 ? 's' : ''}` : '', l.crop ? `${l.crops} ${CROPS[l.crop].name.toLowerCase()}${l.crops > 1 ? 's' : ''}` : '', l.seed ? `a ${CROPS[l.seed].name} seed 🌱` : ''].filter(Boolean).join(', ');
 
 export function setupAdventures(session) {
   const { store, ui } = session;

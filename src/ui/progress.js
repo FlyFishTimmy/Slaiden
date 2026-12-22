@@ -5,7 +5,7 @@
 import { PETS } from '../art/sprites.js';
 import { FURNITURE } from '../home/furniture.js';
 import { CLOTHES } from '../town/clothes.js';
-import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp, PADDOCK, WINTER_LEVELS } from '../core/catalog.js';
+import { levelFromXp, homeXp, migrateXp, HABITATS, RODS, GARDEN, CROPS, TRIPS, XP, todayKey, gainXp, PADDOCK, WINTER_LEVELS, GREENHOUSE, RECIPES } from '../core/catalog.js';
 import { EGGS } from '../pets/hatching.js';
 import { BUILD } from '../home/observatory.js';
 
@@ -20,7 +20,10 @@ export function unlocksAt(level) {
   for (const c of Object.values(CLOTHES)) if (c.level === level) out.push(`👕 ${c.name}`);
   for (const r of RODS) if (r.level === level) out.push(`🎣 ${r.name}`);
   for (const g of GARDEN) if (g.level === level) out.push('🌱 More garden plots');
-  for (const c of Object.values(CROPS)) if (c.level === level && level > 1) out.push(`🌾 ${c.name} seeds`);
+  for (const c of Object.values(CROPS)) if (c.level === level && level > 1 && !c.wild) out.push(`🌾 ${c.name} seeds${c.season ? ` (${c.season})` : ''}`);
+  if (GREENHOUSE.level === level) out.push('🌱 The greenhouse at Meadow Farm');
+  const dishes = Object.values(RECIPES).filter((r) => r.level === level && level > 2).map((r) => r.name);
+  if (dishes.length) out.push(`🍳 New recipes: ${dishes.join(', ')}`);
   for (const t of Object.values(TRIPS)) if (t.level === level && level > 1) out.push(`🧭 ${t.name} adventures`);
   if (level === 5 || level === 8) out.push('🧭 One more pet can go on adventures at once');
   for (const b of BUILD) if (b.level === level) out.push(`🔭 The Old Observatory: ${b.name} (in the Whispering Woods)`);

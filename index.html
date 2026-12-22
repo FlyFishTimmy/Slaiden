@@ -254,7 +254,8 @@
             <dt>Fish &amp; tanks</dt><dd>Keep one of every pond fish in the Pond tank to open the River (east of town), then fill the River tank to unlock the sea gate in the hedge past the Aquarium house: the dune path behind it leads down to the beach and the pier. The 🐟 Fish Log in the Bag shows what's missing</dd>
             <dt>Town</dt><dd>Up the stone stairs at the top of the valley: Bramble's Tailor sells clothes, Posy sells seeds</dd>
             <dt>Wardrobe</dt><dd>In the Cottage: change into any clothes you own</dd>
-            <dt>Garden</dt><dd>Plant seeds from town in the plots by the cottage; they grow even while you're away</dd>
+            <dt>Meadow Farm</dt><dd>Take the path west from the valley. Plant seeds in the field (Posy in town and the farm's seed cart sell them); they grow even while you're away. Some crops only grow in their season, unless you build the greenhouse. Now and then a harvest comes in golden. The Crop Log board keeps track of everything you've grown</dd>
+            <dt>Cooking</dt><dd>Build the kitchen in the cottage and place a Cozy Stove in it, then cook crops (and fish) into dishes: they feed pets better, sell for more, and can be eaten together</dd>
             <dt>Pet card</dt><dd>Pet and feed your pets to grow your bond. Every new heart pays a reward</dd>
             <dt>Together bonus</dt><dd>Both online on a new day? You each get tokens and coins</dd>
           </dl>
@@ -291,6 +292,16 @@
       <p id="who-note" class="bag-sub"></p>
       <div id="who-list" class="who-list"></div>
       <button type="button" id="who-back" class="btn small">Back</button>
+    </div>
+  </section>
+
+  <section id="farm-panel" class="modal" hidden>
+    <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="farm-title">
+      <div class="modal-head">
+        <h2 id="farm-title">Crop Log</h2>
+        <button type="button" id="farm-close" class="btn small" aria-label="Close">Close</button>
+      </div>
+      <div id="farm-body" class="bag-list"></div>
     </div>
   </section>
 
@@ -342,7 +353,7 @@
         <span id="seeds-coins" class="shop-coins"></span>
         <button type="button" id="seeds-close" class="btn small" aria-label="Close seed shop">Close</button>
       </div>
-      <p class="bag-aquarium">Seeds go in your Bag. Plant them in the garden plots in the valley.</p>
+      <p class="bag-aquarium">Seeds go in your Bag. Plant them in the field at Meadow Farm, west of the valley.</p>
       <div id="seeds-list" class="bag-list"></div>
     </div>
   </section>

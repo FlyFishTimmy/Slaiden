@@ -1,7 +1,7 @@
 // Everything about "us" that outlives a single scene: who is online, where they
 // are, and the one-off events (emotes, chat) that scenes turn into bubbles.
 
-export const PLACE_NAMES = { valley: 'the valley', pethouse: 'the Pet House', cottage: 'the cottage', town: 'town', winter: 'Frostfall', icehouse: 'the Glacier Aquarium' };
+export const PLACE_NAMES = { valley: 'the valley', pethouse: 'the Pet House', cottage: 'the cottage', town: 'town', winter: 'Frostfall', icehouse: 'the Glacier Aquarium', farm: 'Meadow Farm' };
 const SEND_EVERY_MS = 66;
 
 export function createSession(net, profile, ui) {

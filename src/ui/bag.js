@@ -4,7 +4,8 @@
 import { FISH, RARITY_COLOR } from '../fishing/fishing.js';
 import { fishCanvas } from '../art/sprites.js';
 import { keepFish, aquariumFish, tankCapacity, waterOpen, missingFish } from '../fishing/aquarium.js';
-import { CROPS, KIBBLE, sellFish, sellGoods, marketLeft, MARKET } from '../core/catalog.js';
+import { CROPS, KIBBLE, RECIPES, GOLDEN, sellFish, sellGoods, marketLeft, MARKET } from '../core/catalog.js';
+import { dishCanvas } from '../farm/farm.js';
 import { WATERS, WATER_ORDER } from '../fishing/fishing.js';
 import { cropCanvas } from '../home/garden.js';
 import { openAnimalCard } from '../pets/cards.js';
@@ -24,6 +25,8 @@ export function setupBag(session) {
     const rows = Object.entries(FISH).map(([id, f]) => [id, f, store.balance(`fish_${id}`)]).filter(([, , n]) => n > 0);
     $('bag-aquarium').textContent = WATER_ORDER.filter((w) => waterOpen(store, w)).map((w) => `${WATERS[w].tank}: ${aquariumFish(store, w).length} / ${tankCapacity(store, w)}`).join(' · ');
     const extras = [
+      ...Object.entries(RECIPES).map(([id, r]) => ({ key: `dish_${id}`, name: r.name, value: r.value, dish: true, art: () => dishCanvas(id, 3) })),
+      ...Object.entries(CROPS).map(([id, c]) => ({ key: `gold_${id}`, name: `Golden ${c.name}`, value: c.value * GOLDEN.value, art: () => cropCanvas(id, 4, true) })),
       ...Object.entries(CROPS).map(([id, c]) => ({ key: `crop_${id}`, name: c.name, value: c.value, art: () => cropCanvas(id, 4) })),
       { key: 'food_kibble', name: KIBBLE.name, value: 0, art: () => cropCanvas('kibble', 4) },
       { key: 'wood', name: 'Wood', value: 0, wood: true, art: () => woodCanvas() },
@@ -39,7 +42,7 @@ export function setupBag(session) {
       name.textContent = `${x.name} × ${x.n}`;
       const sub = document.createElement('div');
       sub.className = 'bag-sub';
-      sub.textContent = x.wood ? 'For building new rooms (the doorway in the cottage or the Pet House)' : x.seed ? 'Plant in a garden plot in the valley' : x.value ? `${x.value} coins each at the market · or feed a pet, or bring to a village request` : 'Pet food · feed a pet from their card';
+      sub.textContent = x.wood ? 'For building new rooms (the doorway in the cottage or the Pet House)' : x.seed ? 'Plant in the field at Meadow Farm (west of the valley)' : x.dish ? `${x.value} coins at the market · a treat for a pet, or eat it together at the stove` : x.value ? `${x.value} coins each at the market · or feed a pet, or bring to a village request` : 'Pet food · feed a pet from their card';
       info.append(name, sub);
       const btns = document.createElement('div');
       btns.className = 'bag-btns';
