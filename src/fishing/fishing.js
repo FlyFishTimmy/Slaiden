@@ -10,8 +10,9 @@ import { openAnimalCard } from '../pets/cards.js';
 import { RODS, rodLevel, gainXp, XP } from '../core/catalog.js';
 
 export const RARITY_COLOR = { Common: '#8a96a3', Uncommon: '#4fae6e', Rare: '#3f8de0', Epic: '#a463dd', Legendary: '#e39a26' };
-const ZONE = { Common: 0.3, Uncommon: 0.24, Rare: 0.18, Epic: 0.13, Legendary: 0.09 };
-const SPEED = { Common: 0.9, Uncommon: 1.1, Rare: 1.35, Epic: 1.6, Legendary: 1.9 }; // sweeps per second
+const ZONE = { Common: 0.26, Uncommon: 0.21, Rare: 0.155, Epic: 0.11, Legendary: 0.078 };
+const SPEED = { Common: 1.0, Uncommon: 1.22, Rare: 1.5, Epic: 1.78, Legendary: 1.95 }; // sweeps per second
+const BITE_MS = 850; // how long you have to react to a bite
 
 // Every fish lives in one water: the pond in the valley, the river and the sea
 // past the town. A water opens when the tank before it holds one of every fish
@@ -259,7 +260,7 @@ export class Fishing {
       const wait = (this.together || this.partnerFishing() ? 1800 : 2500) + Math.random() * 4500;
       this.set('waiting', wait);
     } else if (this.state === 'waiting' && now >= this.until) {
-      this.set('bite', 1000);
+      this.set('bite', BITE_MS);
     } else if (this.state === 'bite' && now >= this.until) {
       this.cancel('Too slow, it swam off!');
     } else if (this.state === 'reeling') {
