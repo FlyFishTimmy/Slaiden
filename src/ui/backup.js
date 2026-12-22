@@ -1,4 +1,4 @@
-// Backups: your place only lives in your two browsers, so you can download a
+// Backups: your place lives in the cloud and your two browsers; you can also download a
 // copy as a file and load it back. Loading merges it in, the same way your
 // partner's copy does, so an old backup can never erase newer progress; it
 // only brings back what's missing.
@@ -23,7 +23,7 @@ export function setupBackup(session) {
     const last = localStorage.getItem(lastKey(code));
     $('backup-note').textContent = last
       ? `Last backup from this browser: ${new Date(last).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}. Loading a backup only adds back what's missing; it never undoes newer progress.`
-      : 'Your place lives in your two browsers. Download a backup now and then, just in case. Loading one only adds back what\u2019s missing.';
+      : 'Your world is kept in the cloud and in both your browsers. A backup file is an extra copy, just in case. Loading one only adds back what\u2019s missing.';
   };
   $('backup-save').onclick = () => {
     const now = new Date();

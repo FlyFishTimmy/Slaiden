@@ -76,7 +76,7 @@ export class ValleyScene extends WalkScene {
     cam.centerOn(VALLEY_W / 2, VALLEY_H / 2);
     cam.fadeIn(350, 74, 58, 79);
 
-    this.setupWalk({ zoom: VALLEY_ZOOM, speed: 48, spawn: this.spawn || { x: 148 + Math.round(Math.random() * 16 - 8), y: 134 } });
+    this.setupWalk({ zoom: VALLEY_ZOOM, speed: 48, spawn: this.spawn || { x: (this.session.profile.style === 'girl' ? 168 : 128) + Math.round(Math.random() * 6 - 3), y: 134 } }); // side by side, a few steps apart
 
     // The camera stays put in the valley and only slides over when you walk toward the woods.
     cam.startFollow(this.me.container, true, 0.12, 0.12);

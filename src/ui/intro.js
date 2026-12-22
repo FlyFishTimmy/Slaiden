@@ -196,10 +196,26 @@ export function setupIntro(session, game, settings) {
     running = false;
   }
 
+  // Here first, alone: say what happens next, so the quiet valley isn't a puzzle.
+  let waitCard = false;
+  const showWait = (on) => {
+    if (on === waitCard) return;
+    waitCard = on;
+    const card = $('intro-card');
+    if (!on) { card.hidden = true; card.innerHTML = ''; return; }
+    card.innerHTML = '';
+    const add = (cls, text) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; card.append(e); return e; };
+    add('intro-kicker', 'Welcome to Slaiden');
+    add('intro-card-title', 'Waiting for your partner');
+    add('intro-card-text', `Send them your invite: tap “Copy invite” at the top (room ${code}). A little welcome tour starts as soon as you're both here. Until then, feel free to look around!`);
+    card.hidden = false;
+  };
+
   // Start once you're both here for the first time (in the valley, nothing open).
   setInterval(() => {
-    if (running || localStorage.getItem(seenKey(code))) return;
-    if (!session.remotes.size) { partnerSince = 0; return; }
+    if (running || localStorage.getItem(seenKey(code))) return showWait(false);
+    if (!session.remotes.size) { partnerSince = 0; showWait(!session.typing); return; }
+    showWait(false);
     partnerSince ||= Date.now();
     if (Date.now() - partnerSince < 2000) return; // give the partner a moment to appear
     if (scene()?.scene.key !== 'valley' || session.typing || session.deco?.active) return;

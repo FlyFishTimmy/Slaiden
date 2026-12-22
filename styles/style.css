@@ -397,6 +397,8 @@ body.decorating #game canvas { cursor: crosshair; }
 .dg-stars { color: #e0a020; font-size: 13px; letter-spacing: 1px; }
 .dg-row.dg-invite { opacity: 1; background: #ffe3ea; box-shadow: 0 0 0 2px #ff8fab; animation: dg-invite 1.2s ease-in-out infinite; }
 @keyframes dg-invite { 50% { box-shadow: 0 0 0 4px #ffc2d1; } }
+#continue-box { display: grid; gap: 4px; margin-bottom: 8px; }
+#continue-box .lobby-tip { margin: 0; text-align: center; }
 .dg-chat-box { border-top: 2px dashed #e8d6cf; padding-top: 6px; }
 .dg-chat-log { font-size: 13px; max-height: 64px; overflow-y: auto; opacity: .85; }
 .dg-chat { display: flex; gap: 6px; margin-top: 4px; }
@@ -459,6 +461,14 @@ body.decorating #game canvas { cursor: crosshair; }
 body.cinema #hud { opacity: 0; transition: opacity .5s; }
 #hud { transition: opacity .5s; }
 .intro-card { position: absolute; left: 12px; top: 128px; width: min(300px, calc(100vw - 24px)); padding: 12px 14px; pointer-events: auto; border: 3px solid #ff8fab; animation: intro-pop .35s ease; }
+.goals { position: absolute; left: 12px; top: 128px; width: min(290px, calc(100vw - 24px)); padding: 8px 12px; pointer-events: auto; border: 3px solid #b8e3d0; font-size: 14px; }
+.goals-head { border: 0; background: none; font: inherit; font-weight: 700; color: #4a3a4f; cursor: pointer; padding: 2px 0; text-align: left; width: 100%; }
+.goals-peek { font-size: 13px; opacity: .85; }
+.goal { padding: 3px 0; border-top: 1px dashed #e8d6cf; }
+.goal.done .goal-title { opacity: .5; text-decoration: line-through; }
+.goal-how { font-size: 12px; opacity: .8; margin-top: 2px; }
+.goals-foot { font-size: 11px; opacity: .65; margin-top: 4px; }
+body.cinema .goals { display: none; }
 .intro-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .intro-kicker { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #c0607e; }
 .intro-card-skip { border: 0; background: none; color: #8a7a86; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px; }

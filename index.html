@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
   <div id="game"></div>
@@ -39,6 +39,10 @@
       </div>
 
       <div class="actions">
+        <div id="continue-box" hidden>
+          <button id="continue" class="btn primary">Continue</button>
+          <p class="lobby-tip" id="continue-note"></p>
+        </div>
         <button id="create" class="btn primary">Create our room</button>
         <div class="or">or join with a code</div>
         <div class="join-row">
@@ -77,6 +81,7 @@
       <button type="button">Shop</button>
     </nav>
     <div id="toast" class="toast" role="status" hidden></div>
+    <div id="goals" class="card goals" hidden></div>
     <div id="intro-card" class="card intro-card" role="status" hidden></div>
 
     <!-- Fishing -->
@@ -141,7 +146,7 @@
       <div class="backup-row">
         <div class="backup-text">
           <div class="bag-name">Backup</div>
-          <div id="backup-note" class="bag-sub">Your place lives in your two browsers. Download a backup now and then, just in case.</div>
+          <div id="backup-note" class="bag-sub">Your world is kept in the cloud and in both your browsers. A backup file is an extra copy, just in case.</div>
           <div id="cloud-note" class="bag-sub"></div>
         </div>
         <button type="button" id="backup-save" class="btn small primary">💾 Download backup</button>

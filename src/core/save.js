@@ -113,9 +113,25 @@ export function createStore(code, net) {
   const key = `slaiden.save.${code}`;
   const me = deviceId();
   const listeners = new Set();
-  let save = merge(starterSave(), sanitize(JSON.parse(localStorage.getItem(key) || 'null'))).save;
+  // A copy that won't read (cut off mid-write, say) is kept aside, never thrown away, and the
+  // game starts from what your partner and the cloud have instead of refusing to load.
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(key) || 'null'); }
+  catch (err) {
+    console.warn('local save unreadable, kept aside', err);
+    try { localStorage.setItem(`${key}.unreadable.${Date.now()}`, localStorage.getItem(key)); } catch { /* no room to keep it */ }
+  }
+  let save = merge(starterSave(), sanitize(local)).save;
 
-  const persist = () => localStorage.setItem(key, JSON.stringify(save));
+  // If this browser runs out of storage space, keep playing: your partner and the cloud still have it all.
+  let warnedFull = false;
+  const persist = () => {
+    try { localStorage.setItem(key, JSON.stringify(save)); }
+    catch (err) {
+      console.warn('could not keep the save in this browser', err);
+      if (!warnedFull) { warnedFull = true; store.onFull?.(); }
+    }
+  };
   const notify = () => { for (const fn of listeners) fn(store); };
   const broadcast = () => {
     try { Promise.resolve(net.save.send(save)).catch((err) => console.warn('save sync failed', err)); }

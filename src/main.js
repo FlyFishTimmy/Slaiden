@@ -11,6 +11,7 @@ import { setupBackup } from './ui/backup.js';
 import { setupCloud } from './core/cloud.js';
 import { setupTree } from './home/ourtree.js';
 import { setupIntro } from './ui/intro.js';
+import { setupGoals } from './ui/goals.js';
 import { setupSounds } from './ui/sounds.js';
 import { setupLetters } from './ui/letters.js';
 import { setupHatchShow } from './pets/hatchshow.js';
@@ -45,7 +46,7 @@ const PROFILE_KEY = 'slaiden.profile';
 // ---------- profile ----------
 const profile = {
   name: '', hair: HAIR[0], shirt: SHIRT[0], style: 'boy', top: null, hat: null, acc: null,
-  ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'),
+  ...(() => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch { return {}; } })(),
 };
 // Starting clothes: the tee for your character (or the outfit colour you'd already picked).
 if (!TOPS[profile.top]) profile.top = Object.keys(TOPS).find((k) => TOPS[k].color === profile.shirt && k.startsWith('tee_')) || (profile.style === 'girl' ? 'tee_pink' : 'tee_blue');
@@ -103,7 +104,29 @@ document.querySelectorAll('#style-picker button').forEach((btn) => btn.addEventL
 buildSwatches('hair-swatches', HAIR, 'hair');
 drawPreview();
 
-$('create').addEventListener('click', () => start(newRoomCode()));
+// Rooms you've played in, newest first, so coming back never means starting over by mistake.
+const ROOMS_KEY = 'slaiden.rooms';
+const knownRooms = () => { try { return (JSON.parse(localStorage.getItem(ROOMS_KEY) || '[]') || []).filter((r) => /^[A-Z]+-\d{4}$/.test(r?.code)); } catch { return []; } };
+const rememberRoom = (code) => { try { localStorage.setItem(ROOMS_KEY, JSON.stringify([{ code, at: Date.now() }, ...knownRooms().filter((r) => r.code !== code)].slice(0, 5))); } catch { /* full */ } };
+const lastRoom = knownRooms()[0]?.code;
+if (lastRoom && !params.get('room')) {
+  $('continue-box').hidden = false;
+  $('continue').textContent = `Continue in ${lastRoom}`;
+  $('continue-note').textContent = 'Your world is waiting. (Keep this code somewhere safe: it’s the key to your world on any device.)';
+  $('continue').onclick = () => start(lastRoom);
+  $('code').value = lastRoom;
+  $('create').className = 'btn';
+}
+let confirmNew = false;
+$('create').addEventListener('click', () => {
+  // Already have a world? Starting a new room is a fresh, empty world, so make sure that's what you want.
+  if (lastRoom && !confirmNew) {
+    confirmNew = true;
+    $('create').textContent = 'Yes, start a brand-new world';
+    return showError(`A new room starts from scratch. Your world is in ${lastRoom}: use Continue to go back to it.`);
+  }
+  start(newRoomCode());
+});
 $('join').addEventListener('click', () => {
   const code = normalizeCode($('code').value);
   if (!/^[A-Z]+-\d{4}$/.test(code)) return showError('Codes look like MOCHI-1234.');
@@ -168,11 +191,13 @@ async function start(code) {
   $('lobby').hidden = true;
   $('hud').hidden = false;
   $('room-code').textContent = code;
+  rememberRoom(code);
   session = createSession(net, { ...profile, scene: 'valley' }, ui);
   session.code = code;
   session.saveProfile = () => saveProfile(session.profile);
   session.music = createMusic();
   session.store = createStore(code, net);
+  session.store.onFull = () => toast('This browser is out of storage space. Your world is still safe with your partner and in the cloud; a backup (⚙ Settings) is a good idea.');
   setupBuddies(session, code);
   session.store.onChange((store) => {
     $('coins').textContent = store.balance('coins').toLocaleString();
@@ -307,6 +332,7 @@ async function start(code) {
   setInterval(pickTune, 1000);
 
   setupIntro(session, game, settings);
+  setupGoals(session);
   setupChat();
 }
 
