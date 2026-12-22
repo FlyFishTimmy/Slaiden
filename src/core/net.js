@@ -3,15 +3,24 @@
 import { joinRoom } from 'https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm';
 
 const APP_ID = 'slaiden-cozy-coop-v1';
-const WORDS = ['MOCHI', 'BOBA', 'TOFU', 'PEACH', 'CLOUD', 'HONEY', 'BEAN', 'MUFFIN', 'SPROUT', 'PUDDING'];
+// A room code is the only key to a world (the cloud save and the peer-to-peer room both
+// go by it), so it must be impossible to guess: two words out of 40 and six digits make
+// 1.6 billion codes, far too many to try one by one.
+const WORDS = ['MOCHI', 'BOBA', 'TOFU', 'PEACH', 'CLOUD', 'HONEY', 'BEAN', 'MUFFIN', 'SPROUT', 'PUDDING',
+  'MAPLE', 'COCOA', 'DAISY', 'PICKLE', 'BISCUIT', 'NOODLE', 'PEBBLE', 'WAFFLE', 'BUTTON', 'CLOVER',
+  'POPPY', 'TULIP', 'MANGO', 'KIWI', 'PLUM', 'FIG', 'LATTE', 'SUGAR', 'CANDY', 'COOKIE',
+  'BUNNY', 'OTTER', 'PANDA', 'FOX', 'ROBIN', 'WREN', 'SNOW', 'MOSS', 'FERN', 'STAR'];
 
 export function newRoomCode() {
-  const n = crypto.getRandomValues(new Uint32Array(2));
-  return `${WORDS[n[0] % WORDS.length]}-${String(n[1] % 10000).padStart(4, '0')}`;
+  const n = crypto.getRandomValues(new Uint32Array(3));
+  return `${WORDS[n[0] % WORDS.length]}-${WORDS[n[1] % WORDS.length]}-${String(n[2] % 1000000).padStart(6, '0')}`;
 }
 
+/** WORD-WORD-123456 */
+export const isRoomCode = (code) => /^[A-Z]+-[A-Z]+-\d{6}$/.test(code);
+
 export function normalizeCode(raw) {
-  return raw.trim().toUpperCase().replace(/\s+/g, '-');
+  return raw.trim().toUpperCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-');
 }
 
 /**

@@ -20,6 +20,9 @@ import { merge, sanitize, emptySave } from '../src/core/save.js';
 const LEASE_MS = 6000;   // a lock not released by then (closed tab) expires
 const WAIT_MS = 8000;    // how long a lock request waits in line before giving up
 const MAX_BYTES = 2_000_000;
+// A world's save may not grow past this (the store refuses a single value over 2 MB, and a
+// world that couldn't be stored would stop saving). A real world after years is far smaller.
+const MAX_SAVE = 1_500_000;
 // Cost safety: this runs on Cloudflare's free plan, which simply refuses requests
 // past its daily limits (100k) and never bills. On top of that, one room may make
 // at most this many requests a day, so even a stuck loop can't eat the allowance.
@@ -39,12 +42,15 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, game: 'slaiden' });
-    const m = url.pathname.match(/^\/room\/([A-Za-z0-9-]{3,40})\/(save|lock|unlock)$/);
+    const m = url.pathname.match(/^\/room\/([A-Z]+-[A-Z]+-\d{6})\/(save|lock|unlock)$/i);
     if (!m) return json({ error: 'not found' }, 404);
     if (req.method !== 'POST') return json({ error: 'use POST' }, 405);
     if (Number(req.headers.get('Content-Length') || 0) > MAX_BYTES) return json({ error: 'too big' }, 413);
+    // Content-Length can be left out (a chunked upload), so measure what actually came.
+    const body = await req.text();
+    if (body.length > MAX_BYTES) return json({ error: 'too big' }, 413);
     const stub = env.WORLDS.get(env.WORLDS.idFromName(m[1].toUpperCase()));
-    const res = await stub.fetch(new Request(`https://room/${m[2]}`, { method: 'POST', body: await req.text() }));
+    const res = await stub.fetch(new Request(`https://room/${m[2]}`, { method: 'POST', body }));
     return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', ...CORS } });
   },
 };
@@ -69,6 +75,7 @@ export class World {
     if (!raw) return;
     const result = merge(await this.load(), sanitize(raw));
     if (result.changed) {
+      if (JSON.stringify(result.save).length > MAX_SAVE) return; // would be too big to store: keep what we have
       this.save = result.save;
       await this.ctx.storage.put('save', this.save);
     }

@@ -22,7 +22,7 @@ import { setupClothes } from './town/clothes.js';
 import { setupDecorate } from './home/decorate.js';
 import { setupDailyGames } from './town/daily/daily.js';
 import { HAIR, SHIRT, STYLES, TOPS, drawToCanvas, playerPalette, playerRows, petCanvas, fishCanvas } from './art/sprites.js';
-import { connect, newRoomCode, normalizeCode } from './core/net.js';
+import { connect, newRoomCode, normalizeCode, isRoomCode } from './core/net.js';
 import { createSession } from './core/session.js';
 import { createStore } from './core/save.js';
 import { setupBag } from './ui/bag.js';
@@ -113,7 +113,7 @@ drawPreview();
 
 // Rooms you've played in, newest first, so coming back never means starting over by mistake.
 const ROOMS_KEY = 'slaiden.rooms';
-const knownRooms = () => { try { return (JSON.parse(localStorage.getItem(ROOMS_KEY) || '[]') || []).filter((r) => /^[A-Z]+-\d{4}$/.test(r?.code)); } catch { return []; } };
+const knownRooms = () => { try { return (JSON.parse(localStorage.getItem(ROOMS_KEY) || '[]') || []).filter((r) => isRoomCode(r?.code)); } catch { return []; } };
 const rememberRoom = (code) => { try { localStorage.setItem(ROOMS_KEY, JSON.stringify([{ code, at: Date.now() }, ...knownRooms().filter((r) => r.code !== code)].slice(0, 5))); } catch { /* full */ } };
 const lastRoom = knownRooms()[0]?.code;
 if (lastRoom && !params.get('room')) {
@@ -137,7 +137,7 @@ $('create').addEventListener('click', () => {
 });
 $('join').addEventListener('click', () => {
   const code = normalizeCode($('code').value);
-  if (!/^[A-Z]+-\d{4}$/.test(code)) return showError('Codes look like MOCHI-1234.');
+  if (!isRoomCode(code)) return showError('Codes look like PEACH-MOCHI-482193.');
   start(code);
 });
 $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join').click(); });
