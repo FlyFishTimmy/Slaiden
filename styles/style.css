@@ -392,6 +392,11 @@ body.decorating #game canvas { cursor: crosshair; }
 .dg-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
 .dg-btn { min-width: 160px; user-select: none; -webkit-user-select: none; touch-action: none; }
 .dg-btn.held { transform: translateY(2px); filter: brightness(.92); }
+#dg-panel:has(#dg-stage[hidden]) #dg-ping { display: none; }
+#dg-ping.active { background: #ffd27f; box-shadow: 0 0 0 2px #e0a83a; }
+.dg-stars { color: #e0a020; font-size: 13px; letter-spacing: 1px; }
+.dg-row.dg-invite { opacity: 1; background: #ffe3ea; box-shadow: 0 0 0 2px #ff8fab; animation: dg-invite 1.2s ease-in-out infinite; }
+@keyframes dg-invite { 50% { box-shadow: 0 0 0 4px #ffc2d1; } }
 .dg-chat-box { border-top: 2px dashed #e8d6cf; padding-top: 6px; }
 .dg-chat-log { font-size: 13px; max-height: 64px; overflow-y: auto; opacity: .85; }
 .dg-chat { display: flex; gap: 6px; margin-top: 4px; }

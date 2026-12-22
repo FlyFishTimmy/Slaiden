@@ -78,13 +78,16 @@ export const PIPES = {
     const tiles = pz.start.slice();
     const turns = new Array(COLS * ROWS).fill(0); // turns made per tile (each tile's owner counts it)
     const mine = (x) => (api.role === 0 ? x < COLS / 2 : x >= COLS / 2);
-    let left = TIME, ended = false, state = flow(tiles, pz.well, pz.flowers);
+    let left = TIME, ended = false, state = flow(tiles, pz.well, pz.flowers), bloom = 0;
     const used = () => turns.reduce((a, b) => a + b, 0);
     api.hint('Tap a pipe on your half to turn it. Water flows from the well on the left to the flowers on the right.');
     const check = () => {
+      const before = state.watered.filter(Boolean).length;
       state = flow(tiles, pz.well, pz.flowers);
+      if (state.watered.filter(Boolean).length > before) { api.sfx?.('sparkle'); bloom = 0.6; }
       if (ended) return;
-      if (state.done) { ended = true; api.win(); }
+      // ★★★ for a few spare turns, ★★ for any to spare
+      if (state.done) { ended = true; const spare = pz.budget - used(); api.win({ stars: spare >= SLACK - 3 ? 3 : spare >= 2 ? 2 : 1 }); }
       else if (used() >= pz.budget && api.host) { ended = true; api.fail('Out of turns!'); }
     };
     return {
@@ -96,6 +99,7 @@ export const PIPES = {
         tiles[i] = rot(tiles[i], 1);
         turns[i]++;
         api.send({ t: 'rot', i, m: tiles[i], n: turns[i] });
+        api.sfx?.('tick');
         check();
       },
       msg(m) {
@@ -105,8 +109,9 @@ export const PIPES = {
         check();
       },
       tick(dt) {
+        bloom = Math.max(0, bloom - dt);
         if (!ended) { left -= dt; if (left <= 0 && api.host) { ended = true; api.fail("Time's up!"); } }
-        api.hud(`⏱ ${mmss(left)} · turns left <b>${Math.max(0, pz.budget - used())}</b> · flowers ${state.watered.filter(Boolean).length} / ${pz.flowers.length}`);
+        api.hud(`⏱ ${mmss(left)} · turns left <b>${Math.max(0, pz.budget - used())}</b> (★★★ with ${SLACK - 3} to spare) · flowers ${state.watered.filter(Boolean).length} / ${pz.flowers.length}`);
       },
       draw(g) {
         rect(g, 0, 0, 240, 150, '#a7dc7f');
@@ -116,8 +121,9 @@ export const PIPES = {
         pz.flowers.forEach((r, k) => {
           const y = OY + r * T + 10, ok = state.watered[k];
           rect(g, 224, y - 1, 2, 9, C.grassDk);
-          for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) circle(g, 225 + dx, y - 4 + dy, 2.5, ok ? C.pink : '#c9b9a9');
-          circle(g, 225, y - 4, 2, ok ? C.gold : '#a89888');
+          const s = ok ? 1 + bloom * 0.6 : 1;
+          for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) circle(g, 225 + dx * s, y - 4 + dy * s, 2.5 * s, ok ? C.pink : '#c9b9a9');
+          circle(g, 225, y - 4, 2 * s, ok ? C.gold : '#a89888');
         });
         for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
           const i = y * COLS + x, X = OX + x * T, Y = OY + y * T, m = tiles[i];

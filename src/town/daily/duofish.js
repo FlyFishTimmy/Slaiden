@@ -11,12 +11,22 @@ import { C, rect, circle, text, hearts, mmss } from './gfx.js';
 const TIME = 100;
 export const SWEET = [35, 80];
 
+/** A different legendary fish each day, each with its own temper. */
+export const BIG_FISH = [
+  { name: 'Old Whiskers', body: '#6b5a3a', fin: '#4a3e28', pull: 0.45, dive: 0.30, strength: 24, len: 16, whiskers: true },
+  { name: 'Silver Dart', body: '#9fb3c8', fin: '#6f86a0', pull: 0.60, dive: 0.15, strength: 18, len: 13, quick: true },
+  { name: 'Moonfin', body: '#b9a8e6', fin: '#8f7cc9', pull: 0.30, dive: 0.50, strength: 22, len: 15, glow: true },
+  { name: 'Ember Koi', body: '#ff8a5c', fin: '#e05a3a', pull: 0.50, dive: 0.25, strength: 28, len: 17, spots: true },
+];
+export const fishFor = (seed) => BIG_FISH[(seed >>> 4) % BIG_FISH.length];
+
 /** The fish and the line. step(dt, reel, slack) → events ('snap', 'slip', 'landed'). */
-export function createSim(rng) {
+export function createSim(rng, kind = BIG_FISH[0]) {
   const s = { tension: 45, progress: 0, phase: 'calm', phaseLeft: 2.5, warn: 0, slackFor: 0, fishX: 0, nextPhase: null };
   const pickNext = () => {
     const r = rng();
-    return r < 0.45 ? ['pull', 1.4 + rng() * 1.4] : r < 0.75 ? ['dive', 1.5 + rng() * 1.5] : ['calm', 1.5 + rng() * 2];
+    const dur = kind.quick ? 0.7 : 1;
+    return r < kind.pull ? ['pull', (1.4 + rng() * 1.4) * dur] : r < kind.pull + kind.dive ? ['dive', 1.5 + rng() * 1.5] : ['calm', (1.5 + rng() * 2) * dur];
   };
   s.nextPhase = pickNext();
   s.step = (dt, reel, slack) => {
@@ -28,7 +38,7 @@ export function createSim(rng) {
     let dT = -7;
     if (reel) dT += 16;
     if (slack) dT -= 34;
-    if (s.phase === 'pull') dT += reel ? 40 : 24;
+    if (s.phase === 'pull') dT += kind.strength + (reel ? 16 : 0);
     if (s.phase === 'dive') dT += 8;
     s.tension = Math.max(0, s.tension + dT * dt);
     const sweet = s.tension >= SWEET[0] && s.tension <= SWEET[1];
@@ -52,9 +62,11 @@ export const DUO_FISH = {
   blurb: 'Reel in the legendary pond fish together: one reels, one minds the line.',
   roles: ['Reeler', 'Line keeper'],
   reward: { coins: 150, tokens: 2 },
+  today: (seed) => `Today's fish: ${fishFor(seed).name}.`,
   create(api) {
     const me = api.role; // 0 reels, 1 minds the line
-    const sim = createSim(api.rng);
+    const fish = fishFor(api.seed), sim = createSim(api.rng, fish);
+    let warned = false;
     let lives = 3, left = TIME, holding = false, partnerHolds = false, ended = false, sendCd = 0, flash = 0, flashText = '', time = 0;
     const view = { tension: 45, progress: 0, warn: 0, phase: 'calm', fishX: 0 };
     const set = (v) => { if (v === holding) return; holding = v; if (!api.host) api.send({ t: 'hold', v }); };
@@ -63,8 +75,9 @@ export const DUO_FISH = {
       ? 'Hold Space (or the button) to reel. You can see the fish, but only your partner sees the exact tension!'
       : "Hold Space (or the button) to let out line when it's too tight. Watch for the ! warning before the fish pulls. Tell your partner when to stop reeling!");
     const event = (e) => {
-      if (e === 'landed') { ended = true; return api.win(); }
+      if (e === 'landed') { ended = true; return api.win({ stars: lives }); }
       lives--; flash = 1.5; flashText = e === 'snap' ? 'Snap! The line broke!' : 'Too slack! It slipped off!';
+      api.sfx?.(e === 'snap' ? 'crack' : 'miss'); api.shake?.();
       if (lives <= 0) { ended = true; api.fail('The legendary fish got away!'); }
     };
     return {
@@ -90,7 +103,9 @@ export const DUO_FISH = {
           if (sendCd <= 0 || ev.length) { sendCd = 0.08; api.send({ t: 'state', tension: Math.round(sim.tension * 10) / 10, progress: Math.round(sim.progress * 10) / 10, warn: sim.warn, phase: sim.phase, fishX: Math.round(sim.fishX), ev }); }
           for (const e of ev) event(e);
         }
-        api.hud(`⏱ ${mmss(left)} · ${hearts(lives)}${me === 0 ? ` · reeled in <b>${Math.floor(view.progress)}%</b>` : ''}`);
+        if (view.warn && !warned && me === 1) api.sfx?.('pulse');
+        warned = !!view.warn;
+        api.hud(`${fish.name} · ⏱ ${mmss(left)} · ${hearts(lives)}${me === 0 ? ` · reeled in <b>${Math.floor(view.progress)}%</b>` : ''}`);
       },
       draw(g) {
         // sky, pond, dock
@@ -104,9 +119,14 @@ export const DUO_FISH = {
         const fx = 210 - view.progress * 1.5 + Math.sin(time * 2) * 4 + (view.phase === 'pull' ? Math.sin(time * 20) * 3 : 0);
         const fy = 100 + Math.sin(time * 1.3) * 10;
         g.globalAlpha = me === 0 ? 1 : 0.35;
-        g.fillStyle = '#2f6fb0'; g.beginPath(); g.ellipse(fx, fy, 16, 7, 0, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.moveTo(fx + 14, fy); g.lineTo(fx + 24, fy - 7); g.lineTo(fx + 24, fy + 7); g.fill();
-        circle(g, fx - 9, fy - 2, 1.5, C.cream);
+        const L = fish.len;
+        if (fish.glow) { g.fillStyle = 'rgba(255,246,234,.25)'; g.beginPath(); g.ellipse(fx, fy, L + 6, 12, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = fish.fin; g.beginPath(); g.moveTo(fx + L - 2, fy); g.lineTo(fx + L + 9, fy - 7); g.lineTo(fx + L + 9, fy + 7); g.fill();
+        g.beginPath(); g.moveTo(fx - 4, fy - 6); g.lineTo(fx + 4, fy - 11); g.lineTo(fx + 6, fy - 5); g.fill();
+        g.fillStyle = fish.body; g.beginPath(); g.ellipse(fx, fy, L, 7, 0, 0, Math.PI * 2); g.fill();
+        if (fish.spots) for (const [dx, dy] of [[-2, -2], [4, 1], [8, -3]]) circle(g, fx + dx, fy + dy, 1.6, C.cream);
+        if (fish.whiskers) { g.strokeStyle = fish.fin; g.lineWidth = 1; g.beginPath(); g.moveTo(fx - L + 2, fy + 2); g.lineTo(fx - L - 6, fy + 6); g.moveTo(fx - L + 2, fy + 3); g.lineTo(fx - L - 5, fy + 9); g.stroke(); }
+        circle(g, fx - L + 6, fy - 2, 1.5, C.cream); rect(g, fx - L + 6, fy - 2, 1, 1, C.ink);
         g.globalAlpha = 1;
         // the line: colour hints at tension for the reeler; exact for the keeper
         const t = view.tension;

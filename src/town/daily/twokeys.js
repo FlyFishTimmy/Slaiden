@@ -45,7 +45,26 @@ export const LEVELS = [
     '#.....#....G.#.#',
     '################',
   ],
+  [
+    '################',
+    '#@..#....g#...e#',
+    '#...R.....Y..p.#',
+    '#...#.....#....#',
+    '#####.....######',
+    '#...#.....#....#',
+    '#.r.G..y..P..e.#',
+    '#&..#.....#....#',
+    '#...#..1..#....#',
+    '################',
+  ],
 ];
+/** Today's maze: one of the levels, sometimes mirrored, so it changes day to day. */
+export const mazeFor = (seed) => {
+  const k = seed % (LEVELS.length * 2), map = LEVELS[k % LEVELS.length];
+  return k < LEVELS.length ? map : map.map((row) => [...row].reverse().join(''));
+};
+/** Stars for a win: how close your steps together came to the fewest possible. */
+export const starsFor = (steps, par) => (steps <= par + 8 ? 3 : steps <= par * 1.7 ? 2 : 1);
 export const TILE = 15;
 const TIME = 240; // seconds
 
@@ -93,10 +112,13 @@ export const TWO_KEYS = {
   roles: ['Pink (can walk on pink)', 'Blue (can walk on blue)'],
   reward: { coins: 120, tokens: 1 },
   create(api) {
-    const map = LEVELS[api.seed % LEVELS.length];
+    const map = mazeFor(api.seed), par = solve(map);
     const pos = [startOf(map, '@'), startOf(map, '&')];
     const me = api.role, other = 1 - me;
-    let steps = 0, left = TIME, won = false, moveCd = 0;
+    let steps = 0, partnerSteps = 0, left = TIME, won = false, moveCd = 0;
+    const plates = () => pos.map(([x, y]) => (PLATE[map[y][x]] ? map[y][x] : '')).join();
+    let lastPlates = plates();
+    const plateSound = () => { const now = plates(); if (now !== lastPlates && /[rgyp]/.test(now.replace(lastPlates, ''))) api.sfx?.('pop'); lastPlates = now; };
     const held = new Set();
     api.hint('Walk with the arrow keys (or tap next to you). Stand on a plate to open its gates for your partner.');
     const step = (dx, dy) => {
@@ -106,6 +128,7 @@ export const TWO_KEYS = {
       pos[me] = n;
       steps++;
       api.send({ t: 'pos', p: n, steps });
+      plateSound();
     };
     const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
     return {
@@ -117,16 +140,16 @@ export const TWO_KEYS = {
         if (Math.abs(tx - mx) >= Math.abs(ty - my)) step(dx, 0); else step(0, dy);
       },
       msg(m) {
-        if (m.t === 'pos' && Array.isArray(m.p) && map[m.p[1]]?.[m.p[0]]) { pos[other] = [m.p[0] | 0, m.p[1] | 0]; }
+        if (m.t === 'pos' && Array.isArray(m.p) && map[m.p[1]]?.[m.p[0]]) { pos[other] = [m.p[0] | 0, m.p[1] | 0]; partnerSteps = Math.max(partnerSteps, m.steps | 0); plateSound(); }
       },
       tick(dt) {
         if (won) return;
         left -= dt;
         // keep walking while a key is held
         if (held.size) { moveCd -= dt; if (moveCd <= 0) { moveCd = 0.14; const k = [...held].pop(); step(...dirs[k]); } }
-        if (solved(map, pos[0], pos[1])) { won = true; api.win(); }
+        if (solved(map, pos[0], pos[1])) { won = true; api.win({ stars: starsFor(steps + partnerSteps, par) }); }
         else if (left <= 0 && api.host) api.fail("Time's up!");
-        api.hud(`⏱ ${mmss(left)} · steps ${steps}`);
+        api.hud(`⏱ ${mmss(left)} · steps together <b>${steps + partnerSteps}</b> · ★★★ in ${par + 8} or fewer`);
       },
       draw(g) {
         rect(g, 0, 0, 240, 150, C.grassDk);

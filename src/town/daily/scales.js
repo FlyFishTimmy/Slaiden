@@ -64,6 +64,7 @@ export const SCALES = {
       result = { ok, L, R };
       reveal = 2.2;
       tilt = ok ? 0 : Math.max(-0.35, Math.min(0.35, (R - L) * 0.03));
+      if (ok) api.sfx?.('sparkle'); else { api.sfx?.('thump'); api.shake?.(); }
       ready = [false, false];
       refreshBtn();
       sync();
@@ -73,7 +74,7 @@ export const SCALES = {
       result = null;
       setTimeout(sync, 0);
       if (ok) {
-        if (round + 1 >= ROUNDS.length) return api.win(); // stay on the last round's stones
+        if (round + 1 >= ROUNDS.length) return api.win({ stars: lives }); // stay on the last round's stones
         round++;
         reset();
         api.hint(`Balanced! Round ${round + 1}: new stones.`);
@@ -100,6 +101,7 @@ export const SCALES = {
             if (picked >= 0) { pegs[me][d] = picked; picked = there >= 0 ? there : -1; }
             else if (there >= 0) { pegs[me][d] = -1; picked = there; }
             ready[me] = false; refreshBtn(); sync();
+            api.sfx?.('place');
             return;
           }
         }
