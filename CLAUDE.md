@@ -30,7 +30,7 @@ Keep this file current: when you add a file, scene, save type or "how to add" st
   - Panels attach themselves to it: `session.garden/seedShop/farm/gifts/deco/...`.
 - `src/core/catalog.js` is **the balance file**: XP, `MARKET`, habitats, decor, rods, `GARDEN` plots, `GREENHOUSE`, `CROPS`, `GOLDEN`, `RECIPES`, eggs, `TRIPS`, `PADDOCK`, `WINTER_LEVELS`, `homeLevel`, `gainXp`, `todayKey`, `unlockedSpecies`, `habitatOf`.
 - `src/core/lighting.js`: shared clock (`gameTime`, `seasonName()`, `clockLabel`; one game day is 24 real minutes, one season is 28 game days) and `addLighting`.
-- `src/core/net.js`: room codes `WORD-WORD-123456` (`newRoomCode`, `isRoomCode`). `cloud.js` handles cloud sync. `testmode.js`: `TEST` (`?test`).
+- `src/core/net.js`: room codes `WORD-WORD-123456` (`newRoomCode`, `isRoomCode`). The `game` channel fans out, so daily games and the Game Corner both listen; Trystero's own `onMessage` keeps only the last listener. `cloud.js` handles cloud sync. `testmode.js`: `TEST` (`?test`).
 
 ## Scenes (`src/scenes/`, all extend `WalkScene`)
 
@@ -81,7 +81,11 @@ Keep this file current: when you add a file, scene, save type or "how to add" st
   - `shop.js`, `decorate.js`.
   - `together.js`: seats and moments.
   - `ourtree.js`, `observatory.js`, `woods.js`.
-- **Town:** `town/quests.js` (village requests and `requestPool`), `clothes.js`, `daily/*` (co-op daily games).
+- **Town:** `town/quests.js` (village requests and `requestPool`), `clothes.js`, `daily/*` (co-op daily games, with rewards; the framework is `daily.js`, the drawing helpers `gfx.js`).
+- **Game Corner** (🎮 in the top bar, `#vs-panel`): versus games, just for fun, no coins or XP.
+  - `versus/corner.js`: framework (join, countdown, rematch, win tally in save type `versus`). The host picks the seed and calls the winner.
+  - Games: `quickpaws.js` (reaction), `paddle.js` (pong; the host runs the ball), `berrydrop.js` (four in a row), `fruit.js` (catching race).
+  - Same game shape as the daily games, plus `begin()` and `api.over(winner)`.
 - **Frostfall:** `winter/gifts.js` (wrap and open gifts, `buildPaddock`, `#winter-panel`), `winter/decor.js`.
 - **UI:**
   - `ui/bag.js`: sell / keep, plus extras rows for crops, golden crops and dishes.
@@ -96,7 +100,7 @@ Keep this file current: when you add a file, scene, save type or "how to add" st
 - **Server:** `server/worker.js`: Durable Object `World` per room code, `MAX_SAVE`, `ROOM_DAILY_CAP`. Deploy with `npx wrangler deploy` from `server/`.
 
 ## Save entity types
-pets, trips, tripday, eggs, eggpats, hatches, met, habitats, decor, placed, upgrades (rod, garden, greenhouse), plots (p0–p11), croplog, croprewards, cookbook, meals, aquarium, tanks, waters, rooms, orders, orderday, market, letters, gifts, winter (paddock), players, goals, flags, wardrobe, daily, dailygames, dailybest, stars, shelter, treewater, treeprize, observatory, skyprize, felled, chops, together, exchange.
+pets, trips, tripday, eggs, eggpats, hatches, met, habitats, decor, placed, upgrades (rod, garden, greenhouse), plots (p0–p11), croplog, croprewards, cookbook, meals, aquarium, tanks, waters, rooms, orders, orderday, market, letters, gifts, winter (paddock), players, goals, flags, wardrobe, daily, dailygames, dailybest, stars, versus, shelter, treewater, treeprize, observatory, skyprize, felled, chops, together, exchange.
 
 Counters: `coins`, `tokens`, `xp`, `wood`, `fish_<id>`, `crop_<id>`, `gold_<id>`, `seed_<id>`, `dish_<id>`, `food_kibble`, `furn_<item>`.
 
@@ -132,5 +136,6 @@ Counters: `coins`, `tokens`, `xp`, `wood`, `fish_<id>`, `crop_<id>`, `gold_<id>`
    - `wktour` visits every scene. `wkfh` is the two-player first hour.
    - `wkcover` is the phone check (844×390): every tap label must be tappable.
    - Feature scripts: `wkwinter`, `wkfarm`, `wkmusic`.
+   - Two-player scripts (second player clicks `join`): `wkvs` plays every versus game; `wkdvs` checks the daily games and the Game Corner side by side.
 3. Check `__errs` is empty, and review the screenshots.
 4. Worker logic is tested in Node (`wtest.mjs`, using a fake storage).

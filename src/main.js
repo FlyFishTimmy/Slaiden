@@ -8,6 +8,7 @@ import { WinterScene } from './scenes/WinterScene.js';
 import { setupGifts } from './winter/gifts.js';
 import { FarmScene } from './scenes/FarmScene.js';
 import { setupFarm } from './farm/farm.js';
+import { setupVersus } from './versus/corner.js';
 import { ShelterScene } from './scenes/ShelterScene.js';
 import { setupShelter } from './pets/shelter.js';
 import { setupRequests } from './town/quests.js';
@@ -270,6 +271,7 @@ async function start(code, { fresh = false } = {}) {
   setupWaters(session);
   setupGifts(session);
   setupFarm(session);
+  setupVersus(session);
   setupShelter(session);
   setupBackup(session);
   setupCloud(session);

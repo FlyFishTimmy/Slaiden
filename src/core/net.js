@@ -23,6 +23,13 @@ export function normalizeCode(raw) {
   return raw.trim().toUpperCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-');
 }
 
+/** An action whose onMessage adds a listener instead of replacing the last one. */
+function fanOut(action) {
+  const subs = [];
+  action.onMessage((...args) => { for (const fn of subs) fn(...args); });
+  return { send: (...a) => action.send(...a), onMessage: (fn) => { subs.push(fn); } };
+}
+
 /**
  * Joins the two-player room for `code`.
  * `?test` in the URL gives each tab its own identity, so two tabs in one
@@ -43,7 +50,8 @@ export function connect(code, initialPlayer) {
     chat: room.makeAction('chat'),
     // The shared save (see save.js).
     save: room.makeAction('save'),
-    // Daily co-op games (see daily/).
-    game: room.makeAction('game'),
+    // Daily co-op games (town/daily/) and the Game Corner (versus/) share this
+    // channel: every listener gets every message (each ignores other games' ids).
+    game: fanOut(room.makeAction('game')),
   };
 }

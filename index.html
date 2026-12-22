@@ -76,6 +76,7 @@
       </div>
       <div class="hud-group">
         <div class="pill clock"><span id="clock-icon" class="ico sun" aria-hidden="true"></span><span id="clock-date"></span><span id="clock-time" class="clock-time"></span></div>
+        <button type="button" class="pill letters-btn" id="vs-open" aria-label="Game Corner" title="Game Corner: games against each other">🎮</button>
         <button type="button" class="pill letters-btn" id="letters-open" aria-label="Letters" title="Letters">💌<span id="letters-badge" class="letters-badge" hidden>0</span></button>
         <button type="button" class="pill dark settings-btn" id="settings-open" aria-label="Settings and help" title="Settings & help (H)">⚙</button>
       </div>
@@ -248,6 +249,7 @@
             <dt>A blank start</dt><dd>Your valley starts empty: buy trees, flowers, fences, lamps and furniture and make it yours together</dd>
             <dt>★ Home Level</dt><dd>Everything you do earns shared XP. New levels unlock eggs, habitats, decor, clothes and more. Tap the ★ to see what's next</dd>
             <dt>Daily Games</dt><dd>The noticeboard in town: five co-op games, each paying a reward once a day. Finish all five for a bonus, and keep your streak going. Wins earn 1-3 stars: more stars pay more, and replaying for more stars pays the difference. When one of you waits in a game the other gets a nudge; point at things with 📍 or a right-click</dd>
+            <dt>Game Corner 🎮</dt><dd>Tap the controller at the top for games against each other, just for fun: Quick Paws, Paddle Pals, Berry Drop and Fruit Frenzy. No coins, only a tally of who's winning</dd>
             <dt>Letters 💌</dt><dd>Tap the envelope at the top (or use the writing desk in the cottage) to write to each other. If your partner isn't on, the letter waits for them, with a little chime when they arrive</dd>
             <dt>Village Requests</dt><dd>The board by the stairs in town. Villagers ask for crops and fish you can already get. Deliver for coins, some XP and now and then a decoration. A new request comes 40 minutes after you fill one, and the board grows as your Home Level does</dd>
             <dt>Animal Shelter</dt><dd>In town, bottom left. A few named animals wait there every day, often with coats and extras you can't hatch. Read their notes and adopt one! Only animals whose habitats you've built come by</dd>
@@ -370,6 +372,24 @@
       </div>
       <div id="clothes-tabs" class="shop-tabs"></div>
       <div id="clothes-list" class="clothes-grid"></div>
+    </div>
+  </section>
+
+  <section id="vs-panel" class="modal" hidden>
+    <div class="card modal-card dg-card" role="dialog" aria-modal="true" aria-labelledby="vs-title">
+      <div class="modal-head">
+        <h2 id="vs-title">🎮 Game Corner</h2>
+        <span id="vs-role" class="shop-coins"></span>
+        <button type="button" id="vs-close" class="btn small" aria-label="Close games">Close</button>
+      </div>
+      <p id="vs-note" class="bag-aquarium"></p>
+      <div id="vs-list" class="bag-list"></div>
+      <div id="vs-stage" hidden>
+        <div id="vs-hud" class="dg-hud"></div>
+        <canvas id="vs-canvas" class="dg-canvas"></canvas>
+        <p id="vs-hint" class="dg-hint"></p>
+        <div id="vs-buttons" class="dg-buttons"></div>
+      </div>
     </div>
   </section>
 
