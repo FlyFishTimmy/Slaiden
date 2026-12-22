@@ -71,18 +71,20 @@ export function createSession(net, profile, ui) {
   };
   net.player.onChange(onPlayer);
   net.room.onUserLeave(({ userId }) => { session.remotes.delete(userId); refreshStatus(); });
+  net.room.onUserJoin(() => session.republish());
 
   net.emote.onMessage((glyph, { userId }) => session.emit({ type: 'bubble', userId, text: String(glyph).slice(0, 4) }));
   net.chat.onMessage((text, { userId }) => session.emit({ type: 'bubble', userId, text: String(text).slice(0, 60) }));
 
   // Learn our own id, and pick up a partner who was already in the room.
-  net.room.getSelf().then(({ userId }) => {
+  net.room.onSelf((userId) => {
     session.selfId = userId;
     for (const [id, state] of Object.entries(net.player.getAll() || {})) {
       if (id !== userId && state) session.remotes.set(id, { ...state, _rx: Date.now() });
     }
     refreshStatus();
-  }).catch((err) => console.warn('could not read room state', err));
+    session.republish();
+  });
 
   // A quiet heartbeat (peer to peer only), so your partner's copy always knows how long you've been here.
   setInterval(() => session.republish(), 3000);

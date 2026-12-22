@@ -155,6 +155,15 @@ const ui = {
     const el = $('status');
     el.classList.toggle('online', !!name);
     el.textContent = !name ? 'Waiting for your partner…' : where ? `${name} is in ${where}` : `${name} is here`;
+    // Still alone after a while: a tap on the pill says what to try, with a code that tells us what went wrong.
+    clearTimeout(ui.waitTimer);
+    el.onclick = null;
+    if (!name) ui.waitTimer = setTimeout(() => {
+      el.textContent = 'Waiting for your partner… (tap)';
+      el.onclick = () => toast(ui.netTrouble === 'peer-connect-failed'
+        ? 'Found your partner, but your two networks blocked the direct link (code: blocked). Try a phone hotspot on one side, or turn off a VPN.'
+        : `Both in the world but can\u2019t see each other? Close any other Slaiden tabs, then both reload the page (Cmd+Shift+R, or close and reopen it on a phone). (code: ${ui.netTrouble || 'not found'})`);
+    }, 45000);
   },
 };
 
@@ -194,6 +203,7 @@ async function start(code, { fresh = false } = {}) {
   }
   net.room.onError((err) => {
     console.warn('room error', err);
+    ui.netTrouble = err.code || 'error';
     if (err.code === 'room-full') toast('That room already has two players.');
   });
 
